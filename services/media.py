@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import random
+import time
 import uuid
 
 import aio_pika
@@ -25,6 +26,8 @@ logging.getLogger("livekit").setLevel(logging.ERROR)
 log = logging.getLogger("find_it_frenzy.media")
 
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
+SCAN_HZ = float(os.environ.get("SCAN_HZ", "4"))
+SCAN_INTERVAL = 1 / SCAN_HZ if SCAN_HZ > 0 else 0
 NODE_ID = os.environ.get("MEDIA_NODE_ID", uuid.uuid4().hex[:8])
 BASE_URL = os.environ.get("MEDIA_BASE_URL", "http://127.0.0.1:8090")
 MATCHUP = os.environ.get("MATCHUP_GRPC", "127.0.0.1:50052")
@@ -314,6 +317,7 @@ class MediaApp:
             feed.nsfw_inflight = False
 
     async def publish(self, feed: Feed) -> None:
+        next_scan = 0.0
         while not feed.closed:
             await feed.frame_event.wait()
             if feed.closed:
@@ -321,6 +325,14 @@ class MediaApp:
             if not feed.room.inference:
                 feed.frame_event.clear()
                 continue
+            delay = next_scan - time.monotonic()
+            if delay > 0:
+                await asyncio.sleep(delay)
+                if feed.closed:
+                    return
+                if not feed.room.inference:
+                    feed.frame_event.clear()
+                    continue
             if feed.inflight:
                 await asyncio.sleep(0.05)
                 continue
@@ -354,6 +366,8 @@ class MediaApp:
             except Exception:
                 log.exception("frame publish failed")
                 feed.inflight = False
+            else:
+                next_scan = time.monotonic() + SCAN_INTERVAL
 
     async def on_reply(self, message: aio_pika.abc.AbstractIncomingMessage) -> None:
         async with message.process(requeue=False):
