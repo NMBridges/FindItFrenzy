@@ -13,7 +13,7 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 from hh import broker
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.nsfw_worker")
+log = logging.getLogger("find_it_frenzy.nsfw_worker")
 
 MODEL_ID = "Falconsai/nsfw_image_detection"
 

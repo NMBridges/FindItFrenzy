@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { connectSocket } from "./call/socket";
 import { createSession, type CallSession } from "./call/session";
@@ -24,6 +25,12 @@ import {
   useSolo,
 } from "./queries";
 import type { Game, RoundResult, Screen } from "./types";
+
+const pageMotion: Variants = {
+  enter: (direction: number) => ({ opacity: 0, x: 20 * direction }),
+  center: { opacity: 1, x: 0, transition: { duration: 0.22, ease: "easeOut" } },
+  exit: (direction: number) => ({ opacity: 0, x: -20 * direction, transition: { duration: 0.14, ease: "easeIn" } }),
+};
 
 function problem(...sources: Array<{ isError: boolean; error: unknown } | null | undefined>) {
   for (const source of sources) {
@@ -80,9 +87,19 @@ export default function App() {
         setScreen("play");
         void startCallRef.current?.(message);
       },
+      onCountdown: (message) => {
+        setGame((current) => (
+          current && current.game_id === message.game_id
+            ? { ...current, countdown_seconds: message.seconds, live: false }
+            : current
+        ));
+        setStatus("Get ready");
+      },
       onStarted: (message) => {
         setGame((current) => (
-          current && current.game_id === message.game_id ? { ...current, ...message, live: true } : current
+          current && current.game_id === message.game_id
+            ? { ...current, ...message, countdown_seconds: undefined, live: true }
+            : current
         ));
         setStatus("Live");
       },
@@ -166,16 +183,20 @@ export default function App() {
 
   startCallRef.current = startCall;
 
-  async function queue() {
+  async function queue(done?: () => void) {
     resetErrors();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       stream.getTracks().forEach((track) => track.stop());
     } catch {
       setNotice("Allow the camera before joining the queue.");
+      done?.();
       return;
     }
-    joinQueue.mutate(undefined, { onSuccess: () => setStatus("Waiting for an opponent") });
+    joinQueue.mutate(undefined, {
+      onSuccess: () => setStatus("Waiting for an opponent"),
+      onSettled: () => done?.(),
+    });
   }
 
   function leave() {
@@ -188,12 +209,22 @@ export default function App() {
     solo.mutate(difficulty);
   }
 
-  function requeue() {
-    sessionRef.current?.stop();
+  function leavePlay() {
     setResult(null);
     setGame(null);
     setScreen("lobby");
-    queue();
+  }
+
+  function requeue() {
+    sessionRef.current?.stop();
+    // Stay on the result until the queue answers, so the lobby opens straight onto the right screen.
+    void queue(leavePlay);
+  }
+
+  function menu() {
+    sessionRef.current?.stop();
+    setStatus("Idle");
+    leavePlay();
   }
 
   function logout() {
@@ -210,6 +241,8 @@ export default function App() {
   const error = notice || problem(guest, joinQueue, leaveQueue, solo, offer, answer, screen === "board" ? board : null);
   const waiting = !user && (session.isPending || guest.isPending);
   const back = () => setScreen(game ? "play" : "lobby");
+  const page = screen === "board" || screen === "profile" ? screen : "main";
+  const direction = page === "main" ? -1 : 1;
 
   return (
     <main className="app">
@@ -229,33 +262,53 @@ export default function App() {
           <Auth login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
         </div>
       ) : null}
-      {screen === "lobby" && user ? (
-        <Lobby
-          status={status}
-          joining={joinQueue.isPending}
-          leaving={leaveQueue.isPending}
-          starting={solo.isPending}
-          onQueue={queue}
-          onLeave={leave}
-          onSolo={startSolo}
-        />
-      ) : null}
-      {screen === "profile" && user?.kind === "account" ? (
-        <Profile
-          user={user}
-          loggingOut={logoutMutation.isPending}
-          onLogout={logout}
-        />
-      ) : null}
-      {screen === "board" && user ? (
-        <Leaderboard
-          rows={board.data?.ratings || []}
-          loading={board.isPending}
-          guest={user.kind !== "account"}
-          onAccount={() => setAccountOpen(true)}
-        />
-      ) : null}
-      {screen === "play" && game ? <Play game={game} result={result} remaining={remaining} onRequeue={requeue} /> : null}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div
+            key={page}
+            custom={direction}
+            variants={pageMotion}
+            initial="enter"
+            animate="center"
+            exit="exit"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {screen === "lobby" && user ? (
+                <Lobby
+                  key="lobby"
+                  status={status}
+                  joining={joinQueue.isPending}
+                  leaving={leaveQueue.isPending}
+                  starting={solo.isPending}
+                  onQueue={() => void queue()}
+                  onLeave={leave}
+                  onSolo={startSolo}
+                />
+              ) : null}
+              {screen === "play" && game ? (
+                <motion.div key="play" exit={{ opacity: 0, transition: { duration: 0.28, ease: "easeIn" } }}>
+                  <Play game={game} result={result} remaining={remaining} onRequeue={requeue} onMenu={menu} />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+            {screen === "profile" && user?.kind === "account" ? (
+              <Profile
+                user={user}
+                loggingOut={logoutMutation.isPending}
+                onLogout={logout}
+              />
+            ) : null}
+            {screen === "board" && user ? (
+              <Leaderboard
+                rows={board.data?.ratings || []}
+                loading={board.isPending}
+                guest={user.kind !== "account"}
+                onAccount={() => setAccountOpen(true)}
+              />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
+      </MotionConfig>
     </main>
   );
 }

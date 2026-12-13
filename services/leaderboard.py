@@ -8,7 +8,7 @@ from hh import db, elo
 from hh.gen import leaderboard_pb2, leaderboard_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.leaderboard")
+log = logging.getLogger("find_it_frenzy.leaderboard")
 
 
 class LeaderboardService(leaderboard_pb2_grpc.LeaderboardServicer):

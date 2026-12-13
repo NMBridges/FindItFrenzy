@@ -1,4 +1,4 @@
-# Find it first
+# Find it frenzy
 
 A webcam game. Two players are matched over video and asked to find the same household object. The first to show it to their camera wins. There is also a solo mode against the clock.
 

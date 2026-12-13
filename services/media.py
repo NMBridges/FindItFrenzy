@@ -20,7 +20,7 @@ from hh.gen import matchup_pb2, matchup_pb2_grpc
 from hh.scan import ScanState
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.media")
+log = logging.getLogger("find_it_frenzy.media")
 
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
 ADVERTISE = os.environ.get("MEDIA_ADVERTISE_HOST", "")
@@ -30,8 +30,9 @@ MATCHUP = os.environ.get("MATCHUP_GRPC", "127.0.0.1:50052")
 MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
 MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
 MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
-MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfirst")
+MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfrenzy")
 MINIO_SECURE = os.environ.get("MINIO_SECURE", "0") == "1"
+COUNTDOWN_SECONDS = 3
 
 relay = MediaRelay()
 
@@ -242,12 +243,31 @@ class MediaApp:
             if peer.pc.connectionState in ("failed", "closed"):
                 asyncio.create_task(self.drop(peer))
 
+    async def announce_countdown(self, room: Room) -> None:
+        payload = json.dumps({"game_id": room.game_id, "seconds": COUNTDOWN_SECONDS})
+        for peer in list(room.peers.values()):
+            if peer.closed:
+                continue
+            try:
+                await self.matchup.PublishToUser(
+                    matchup_pb2.PublishRequest(user_id=peer.user_id, type="countdown", payload_json=payload)
+                )
+            except Exception:
+                log.exception("could not announce countdown for %s", room.game_id)
+
     async def maybe_start(self, room: Room) -> None:
         if room.started or room.over or not room.ready():
             return
         room.started = True
-        room.inference = True
-        peer = next(iter(room.peers.values()))
+        await self.announce_countdown(room)
+        await asyncio.sleep(COUNTDOWN_SECONDS)
+        if room.over:
+            room.started = False
+            return
+        peer = next((item for item in room.peers.values() if not item.closed), None)
+        if peer is None:
+            room.started = False
+            return
         try:
             await self.matchup.StartClock(
                 matchup_pb2.PlayerGameRequest(game_id=room.game_id, user_id=peer.user_id)
@@ -255,8 +275,11 @@ class MediaApp:
         except Exception:
             log.exception("could not start %s", room.game_id)
             room.started = False
-            room.inference = False
             return
+        room.inference = True
+        for item in room.peers.values():
+            if not item.closed:
+                item.frame_event.set()
         log.info("game %s started", room.game_id)
 
     async def recv(self, peer: Peer, track) -> None:

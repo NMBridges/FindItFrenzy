@@ -58,5 +58,5 @@ fi
 
 npm run dev --prefix web &
 
-echo "find it first dev: http://localhost:5173"
+echo "find it frenzy dev: http://localhost:5173"
 wait

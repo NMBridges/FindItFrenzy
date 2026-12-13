@@ -18,7 +18,7 @@ from hh import signing, tokens, turn
 from hh.gen import account_pb2, account_pb2_grpc, leaderboard_pb2, leaderboard_pb2_grpc, matchup_pb2, matchup_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.gateway")
+log = logging.getLogger("find_it_frenzy.gateway")
 
 ACCOUNT = os.environ.get("ACCOUNT_GRPC", "127.0.0.1:50051")
 MATCHUP = os.environ.get("MATCHUP_GRPC", "127.0.0.1:50052")
@@ -26,7 +26,7 @@ LEADERBOARD = os.environ.get("LEADERBOARD_GRPC", "127.0.0.1:50053")
 MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
 MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
 MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
-MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfirst")
+MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfrenzy")
 MINIO_SECURE = os.environ.get("MINIO_SECURE", "0") == "1"
 
 HITS: dict[str, deque] = defaultdict(deque)

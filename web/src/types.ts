@@ -47,6 +47,7 @@ export type Game = {
   difficulty?: string;
   limit_seconds?: number;
   deadline_at?: string;
+  countdown_seconds?: number;
   live?: boolean;
 };
 
@@ -78,10 +79,16 @@ export type Renegotiate = {
   sdp_type?: string;
 };
 
+export type Countdown = {
+  game_id: string;
+  seconds: number;
+};
+
 export type ServerMessage =
   | { type: "idle" }
   | { type: "queued" }
   | ({ type: "matched" | "solo" | "started" } & Game)
+  | ({ type: "countdown" } & Countdown)
   | ({ type: "renegotiate" } & Renegotiate)
   | ({ type: "ended" } & RoundResult)
   | { type: "opponent_left" }
@@ -91,6 +98,7 @@ export type SocketHandlers = {
   onIdle: () => void;
   onQueued: () => void;
   onPlay: (message: Game) => void;
+  onCountdown: (message: Countdown) => void;
   onStarted: (message: Game) => void;
   onRenegotiate: (message: Renegotiate) => void;
   onEnded: (message: RoundResult) => void;

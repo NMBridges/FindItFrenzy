@@ -16,6 +16,9 @@ export function connectSocket(access: string, handlers: SocketHandlers) {
       case "solo":
         handlers.onPlay(message);
         break;
+      case "countdown":
+        handlers.onCountdown(message);
+        break;
       case "started":
         handlers.onStarted(message);
         break;

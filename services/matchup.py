@@ -14,7 +14,7 @@ from hh.llm import choose_target
 from hh.gen import account_pb2, account_pb2_grpc, leaderboard_pb2, leaderboard_pb2_grpc, matchup_pb2, matchup_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.matchup")
+log = logging.getLogger("find_it_frenzy.matchup")
 
 SOLO_LIMITS = {
     "impossible": 15,

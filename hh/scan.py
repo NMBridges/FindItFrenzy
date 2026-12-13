@@ -16,7 +16,7 @@ class ScanState:
         self.kicked = False
         self.last_small = None
 
-    def should_scan(self, small: np.ndarray, threshold: float = 8.0) -> bool:
+    def should_scan(self, small: np.ndarray, threshold: float = 1.5) -> bool:
         if self.won or self.kicked:
             return False
         if self.last_small is None or self.confirming:

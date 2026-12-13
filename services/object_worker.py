@@ -12,7 +12,7 @@ from ultralytics import YOLOE
 from hh import broker
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("find_it_first.object_worker")
+log = logging.getLogger("find_it_frenzy.object_worker")
 
 DETECTOR = os.environ.get("DETECTOR", "yoloe-26s-seg.pt")
 CONFIDENCE = float(os.environ.get("CONFIDENCE", "0.25"))
