@@ -57,7 +57,9 @@ function Start({ joining, starting, onQueue, onSolo }: StartProps) {
         <motion.div className="lobby-intro" variants={rise}>
           <h1>Find it first.</h1>
           <p className="muted">
-            You and an opponent are asked to find the same household object. First to show it to the camera wins.
+            You and an opponent are asked to find the same object.
+            <br></br>
+            First to show it to the camera wins.
           </p>
         </motion.div>
         <motion.button type="button" className="play" variants={rise} onClick={onQueue} disabled={joining}>

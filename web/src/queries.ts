@@ -53,6 +53,10 @@ export function useOutline(url: string | null | undefined) {
 function storeSession(queryClient: QueryClient, body: Session) {
   setToken(body.access_token);
   queryClient.setQueryData(sessionKey, body);
+  // The cached profile belongs to whoever was signed in before, and it overrides the session in the UI.
+  const { access_token: _token, ...profile } = body;
+  queryClient.setQueryData(meKey, profile);
+  void queryClient.invalidateQueries({ queryKey: meKey });
 }
 
 export function useLogin() {

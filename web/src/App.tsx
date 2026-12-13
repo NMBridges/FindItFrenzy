@@ -260,6 +260,7 @@ export default function App() {
     <main className="app">
       <Header
         user={user}
+        wordmark={screen !== "board"}
         onBack={screen === "board" || screen === "profile" ? back : undefined}
         onBoard={() => setScreen("board")}
         onProfile={() => setScreen("profile")}
@@ -269,11 +270,11 @@ export default function App() {
       {guest.isError && !user ? (
         <button type="button" onClick={() => guest.mutate()}>Play as guest</button>
       ) : null}
-      {accountOpen && user?.kind !== "account" ? (
-        <div className="overlay">
-          <Auth login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {accountOpen && user?.kind !== "account" ? (
+          <Auth key="auth" login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
+        ) : null}
+      </AnimatePresence>
       <MotionConfig reducedMotion="user">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div

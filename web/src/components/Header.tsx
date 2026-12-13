@@ -3,16 +3,17 @@ import type { Profile } from "../types";
 
 type HeaderProps = {
   user: Profile | null;
+  wordmark: boolean;
   onBack?: () => void;
   onBoard: () => void;
   onProfile: () => void;
 };
 
-export function Header({ user, onBack, onBoard, onProfile }: HeaderProps) {
+export function Header({ user, wordmark, onBack, onBoard, onProfile }: HeaderProps) {
   return (
     <header>
       <div className="header-start">
-        <img className="wordmark" src="/wordmark.svg" alt="Find it Frenzy" />
+        {wordmark ? <img className="wordmark" src="/wordmark.svg" alt="Find it Frenzy" /> : null}
         <MotionConfig reducedMotion="user">
           <AnimatePresence initial={false}>
             {onBack ? (

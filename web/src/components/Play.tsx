@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { attachLocal, attachRemote } from "../call/session";
 import { useFrame, useOutline } from "../queries";
 import type { Game, RoundResult } from "../types";
+import { article } from "../victory";
 import { TimePicker } from "./TimePicker";
 import { VictoryFrame } from "./VictoryFrame";
 
@@ -81,7 +82,7 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
   return (
     <section className="stage">
       <motion.div className="stage-main" {...settle}>
-        <p className="target">{game.live ? `Find a ${game.target}` : "Get ready"}</p>
+        <p className="target">{game.live ? `Find ${article(game.target)} ${game.target}` : "Get ready"}</p>
         <div className={solo ? "videos solo" : "videos"}>
           <div className="video-card">
             <video ref={attachLocal} className="mirror" autoPlay playsInline muted />
@@ -136,7 +137,11 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
               >
                 {result?.you_won ? "You found it!" : "They found it!"}
               </motion.h2>
-              <VictoryFrame frame={frame.data} outline={outline.data ?? null} />
+              <VictoryFrame
+                frame={frame.data}
+                outline={outline.data ?? null}
+                found={result?.you_won ? result.target || game.target : undefined}
+              />
               {actions}
             </motion.div>
           </motion.div>

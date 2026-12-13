@@ -1,28 +1,80 @@
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Outline } from "../types";
-import { maskVertices } from "../victory";
+import { article, captionOnTop, loadCaptionFonts, maskVertices, paintCaption, renderShare } from "../victory";
 
 type VictoryFrameProps = {
   frame: Blob;
   outline: Outline | null;
+  // The object the viewer found. Set only for the winner, who can then caption and copy the image.
+  found?: string;
 };
 
-export function VictoryFrame({ frame, outline }: VictoryFrameProps) {
+const CAPTIONS_KEY = "finditfrenzy.captions";
+const NO_MASK: number[][] = [];
+const COPY_LABELS = {
+  idle: "Copy image",
+  busy: "Copying…",
+  done: "Copied!",
+  failed: "Couldn’t copy",
+};
+
+function storedCaptions() {
+  try {
+    return window.localStorage.getItem(CAPTIONS_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+export function VictoryFrame({ frame, outline, found }: VictoryFrameProps) {
   const [url, setUrl] = useState("");
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [captions, setCaptions] = useState(storedCaptions);
+  const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
   useEffect(() => {
     const next = URL.createObjectURL(frame);
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [frame]);
-  const points = maskVertices(outline?.mask ?? []);
+  useEffect(() => {
+    if (copy !== "done" && copy !== "failed") return undefined;
+    const timer = window.setTimeout(() => setCopy("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copy]);
+  const mask = outline?.mask ?? NO_MASK;
+  const points = maskVertices(mask);
   const polygon = points.length >= 3 ? points.map((point) => `${point[0]},${point[1]}`).join(" ") : "";
+  const caption = found && captions ? found : null;
+
+  function toggleCaptions() {
+    const next = !captions;
+    setCaptions(next);
+    try {
+      window.localStorage.setItem(CAPTIONS_KEY, next ? "on" : "off");
+    } catch {
+      // Without storage the choice still holds until the page reloads.
+    }
+  }
+
+  function copyImage() {
+    setCopy("busy");
+    try {
+      // The item is created inside the click, with the image still rendering, because Safari only allows that.
+      const item = new ClipboardItem({ "image/png": renderShare(frame, mask, caption) });
+      navigator.clipboard.write([item]).then(() => setCopy("done"), () => setCopy("failed"));
+    } catch {
+      setCopy("failed");
+    }
+  }
+
   if (!url) return null;
   return (
     <div className="victory">
       <motion.img
         src={url}
         alt="Winning frame"
+        onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
         initial={{ opacity: 0, scale: 1.08 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.55, ease: "easeOut" }}
@@ -45,6 +97,62 @@ export function VictoryFrame({ frame, outline }: VictoryFrameProps) {
           />
         </svg>
       ) : null}
+      {caption && size ? <Caption width={size.width} height={size.height} mask={mask} word={caption} /> : null}
+      {found ? (
+        // The controls keep to the edge the caption does not use, whether or not it is showing.
+        <div className={captionOnTop(mask) ? "victory-tools low" : "victory-tools"}>
+          <button type="button" className="switch" role="switch" aria-checked={captions} onClick={toggleCaptions}>
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            Captions
+          </button>
+          <button type="button" className="export" disabled={copy === "busy"} onClick={copyImage}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+            </svg>
+            <span role="status">{COPY_LABELS[copy]}</span>
+          </button>
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+type CaptionProps = {
+  width: number;
+  height: number;
+  mask: number[][];
+  word: string;
+};
+
+// Painted with the same routine as the copied image, so the two always match.
+function Caption({ width, height, mask, word }: CaptionProps) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void loadCaptionFonts().then(() => {
+      const canvas = ref.current;
+      if (cancelled || !canvas) return;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) paintCaption(ctx, width, height, mask, word);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [width, height, mask, word]);
+  return (
+    <motion.canvas
+      ref={ref}
+      className="caption"
+      role="img"
+      aria-label={`Today I found ${article(word)}: ${word}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    />
   );
 }
