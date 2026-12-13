@@ -1,21 +1,25 @@
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { attachLocal, attachRemote } from "../call/session";
 import { useFrame, useOutline } from "../queries";
 import type { Game, RoundResult } from "../types";
+import { TimePicker } from "./TimePicker";
 import { VictoryFrame } from "./VictoryFrame";
 
 type PlayProps = {
   game: Game;
   result: RoundResult | null;
   remaining: number | null;
+  starting: boolean;
   onRequeue: () => void;
+  onSolo: (difficulty: string) => void;
   onMenu: () => void;
 };
 
-export function Play({ game, result, remaining, onRequeue, onMenu }: PlayProps) {
+export function Play({ game, result, remaining, starting, onRequeue, onSolo, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [count, setCount] = useState<number | null>(null);
+  const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
   const outline = useOutline(result?.outline_url);
   const solo = Boolean(game.solo);
@@ -59,6 +63,21 @@ export function Play({ game, result, remaining, onRequeue, onMenu }: PlayProps) 
     animate: present ? { y: 0, scale: 1 } : { y: 14, scale: 0.985 },
     transition: { duration: 0.26, ease: "easeIn" },
   } as const;
+  const actions = (
+    <div className="result-actions">
+      <div className="again">
+        {solo ? (
+          <>
+            <ActionButton disabled={starting} onClick={() => onSolo(difficulty)}>Play again</ActionButton>
+            <TimePicker value={difficulty} onChange={setDifficulty} />
+          </>
+        ) : (
+          <ActionButton onClick={onRequeue}>Requeue</ActionButton>
+        )}
+      </div>
+      <button type="button" className="menu-link" onClick={onMenu}>Return to menu</button>
+    </div>
+  );
   return (
     <section className="stage">
       <motion.div className="stage-main" {...settle}>
@@ -81,25 +100,18 @@ export function Play({ game, result, remaining, onRequeue, onMenu }: PlayProps) 
           {showClock ? <p className="clock">{deadline}</p> : null}
         </div>
       </motion.div>
-      <motion.aside className="stage-bar" {...settle}>
-        {game.live ? (
-          solo ? <p className="muted">{game.difficulty}</p> : <p className="muted">First to show the object wins.</p>
-        ) : game.countdown_seconds ? (
-          <p className="muted">Get ready</p>
-        ) : (
-          <p className="muted">Waiting for the call</p>
-        )}
-        {result ? (
+      {result ? (
+        <motion.aside className="stage-bar result-bar" {...settle}>
           <div className="row">
             <p>{result.you_kicked ? "You were removed for NSFW content." : result.you_won ? "You won." : result.end_reason === "timeout" ? "Time ran out." : "You lost."}</p>
             {result.rating_before != null && result.rating_after != null ? (
               <p className="muted">{result.rating_before} → {result.rating_after}</p>
             ) : null}
             {remaining != null ? <p className="muted">{remaining}s left in this room</p> : null}
-            <ResultActions onRequeue={onRequeue} onMenu={onMenu} />
           </div>
-        ) : null}
-      </motion.aside>
+          {actions}
+        </motion.aside>
+      ) : null}
       <AnimatePresence>
         {frame.data && present ? (
           <motion.div
@@ -125,7 +137,7 @@ export function Play({ game, result, remaining, onRequeue, onMenu }: PlayProps) 
                 {result?.you_won ? "You found it!" : "They found it!"}
               </motion.h2>
               <VictoryFrame frame={frame.data} outline={outline.data ?? null} />
-              <ResultActions onRequeue={onRequeue} onMenu={onMenu} />
+              {actions}
             </motion.div>
           </motion.div>
         ) : null}
@@ -134,36 +146,28 @@ export function Play({ game, result, remaining, onRequeue, onMenu }: PlayProps) 
   );
 }
 
-function ResultActions({ onRequeue, onMenu }: { onRequeue: () => void; onMenu: () => void }) {
+type ActionButtonProps = {
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+function ActionButton({ disabled, onClick, children }: ActionButtonProps) {
   return (
-    <div className="result-actions">
-      <motion.button
-        type="button"
-        className="action primary"
-        onClick={onRequeue}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.97 }}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-          <path d="M21 3v6h-6" />
-        </svg>
-        Requeue
-      </motion.button>
-      <motion.button
-        type="button"
-        className="action quiet"
-        onClick={onMenu}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.97 }}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 11l9-8 9 8" />
-          <path d="M5 10v10h14V10" />
-        </svg>
-        Return to menu
-      </motion.button>
-    </div>
+    <motion.button
+      type="button"
+      className="action primary"
+      disabled={disabled}
+      onClick={onClick}
+      whileHover={disabled ? undefined : { y: -2 }}
+      whileTap={disabled ? undefined : { scale: 0.97 }}
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </svg>
+      {children}
+    </motion.button>
   );
 }
 

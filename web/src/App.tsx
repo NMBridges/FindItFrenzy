@@ -11,6 +11,7 @@ import { Play } from "./components/Play";
 import { Profile } from "./components/Profile";
 import {
   meKey,
+  sessionKey,
   useAnswer,
   useGuest,
   useJoinQueue,
@@ -60,9 +61,11 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [accountOpen, setAccountOpen] = useState(false);
   const guestAttempt = useRef(false);
-  const socketRef = useRef<WebSocket | null>(null);
+  const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
   const sessionRef = useRef<CallSession | null>(null);
   const startCallRef = useRef<((message: Game) => Promise<void>) | null>(null);
+  const latest = useRef({ game, result, status });
+  latest.current = { game, result, status };
   const board = useLeaderboard(screen === "board" && Boolean(session.data));
   const user = session.data ? { ...session.data, ...profile.data } : null;
   const access = session.data?.access_token || "";
@@ -71,10 +74,18 @@ export default function App() {
     if (!access) return undefined;
     const socket = connectSocket(access, {
       onIdle: () => {
+        // Opens every connection, reconnects included, when the server holds no queue entry or round for us.
+        const seen = latest.current;
+        if (seen.result) return;
+        if (seen.game) {
+          sessionRef.current?.stop();
+          setNotice("You were disconnected, so the round ended.");
+        } else if (seen.status === "Waiting for an opponent") {
+          setNotice("You were disconnected and left the queue.");
+        }
         setStatus("Idle");
         setGame(null);
-        setResult(null);
-        setScreen("lobby");
+        setScreen((current) => (current === "play" ? "lobby" : current));
       },
       onQueued: () => {
         setStatus("Waiting for an opponent");
@@ -118,6 +129,7 @@ export default function App() {
         setScreen("lobby");
         void queryClient.invalidateQueries({ queryKey: meKey });
       },
+      onUnauthorized: () => void queryClient.refetchQueries({ queryKey: sessionKey }),
     });
     socketRef.current = socket;
     return () => {
@@ -287,7 +299,15 @@ export default function App() {
               ) : null}
               {screen === "play" && game ? (
                 <motion.div key="play" exit={{ opacity: 0, transition: { duration: 0.28, ease: "easeIn" } }}>
-                  <Play game={game} result={result} remaining={remaining} onRequeue={requeue} onMenu={menu} />
+                  <Play
+                    game={game}
+                    result={result}
+                    remaining={remaining}
+                    starting={solo.isPending}
+                    onRequeue={requeue}
+                    onSolo={startSolo}
+                    onMenu={menu}
+                  />
                 </motion.div>
               ) : null}
             </AnimatePresence>

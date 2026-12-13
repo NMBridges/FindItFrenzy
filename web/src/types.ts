@@ -104,6 +104,7 @@ export type SocketHandlers = {
   onEnded: (message: RoundResult) => void;
   onOpponentLeft: () => void;
   onClosed: () => void;
+  onUnauthorized: () => void;
 };
 
 export type Screen = "lobby" | "board" | "profile" | "play";

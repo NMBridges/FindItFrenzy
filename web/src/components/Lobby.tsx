@@ -1,5 +1,6 @@
 import { AnimatePresence, MotionConfig, PresenceContext, motion, type Variants } from "framer-motion";
 import { useContext, useEffect, useRef, useState } from "react";
+import { TimePicker } from "./TimePicker";
 
 type LobbyProps = {
   status: string;
@@ -10,13 +11,6 @@ type LobbyProps = {
   onLeave: () => void;
   onSolo: (difficulty: string) => void;
 };
-
-const DIFFICULTIES = [
-  { value: "easy", label: "Easy", seconds: 120 },
-  { value: "medium", label: "Medium", seconds: 60 },
-  { value: "hard", label: "Hard", seconds: 30 },
-  { value: "impossible", label: "Impossible", seconds: 15 },
-];
 
 const fade = {
   initial: { opacity: 0, y: 10 },
@@ -78,123 +72,6 @@ function Start({ joining, starting, onQueue, onSolo }: StartProps) {
         </motion.div>
       </div>
     </motion.section>
-  );
-}
-
-const menuMotion = {
-  closed: { opacity: 0, y: 6, scale: 0.96 },
-  open: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.16, ease: "easeOut", staggerChildren: 0.03 } },
-} as const;
-
-const optionMotion = {
-  closed: { opacity: 0, x: -6 },
-  open: { opacity: 1, x: 0 },
-};
-
-function TimePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const current = DIFFICULTIES.find((option) => option.value === value) ?? DIFFICULTIES[1];
-  useEffect(() => {
-    if (!open) return undefined;
-    const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-  return (
-    <div className="time-picker" ref={root}>
-      <button
-        ref={trigger}
-        type="button"
-        className="secondary time-button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Solo time limit: ${current.label}, ${current.seconds} seconds`}
-        onClick={() => setOpen((shown) => !shown)}
-      >
-        <ClockIcon />
-        <span className="time-value">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={current.seconds}
-              initial={{ y: 8, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -8, opacity: 0 }}
-              transition={{ duration: 0.12 }}
-            >
-              {current.seconds}s
-            </motion.span>
-          </AnimatePresence>
-        </span>
-        <motion.svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <path d="M6 15l6-6 6 6" />
-        </motion.svg>
-      </button>
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            className="time-menu"
-            role="menu"
-            aria-label="Solo time limit"
-            variants={menuMotion}
-            initial="closed"
-            animate="open"
-            exit="closed"
-          >
-            {DIFFICULTIES.map((option) => (
-              <motion.button
-                key={option.value}
-                type="button"
-                role="menuitemradio"
-                aria-checked={option.value === value}
-                variants={optionMotion}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                  trigger.current?.focus();
-                }}
-              >
-                {option.label}
-                <span className="time-option">{option.seconds}s</span>
-              </motion.button>
-            ))}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function ClockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
   );
 }
 

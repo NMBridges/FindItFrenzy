@@ -355,17 +355,24 @@ async def ws(websocket: WebSocket):
     try:
         claims = tokens.decode_access(token)
     except Exception:
+        # A close code only reaches the browser on an accepted socket.
+        await websocket.accept()
         await websocket.close(code=4401)
         return
     await websocket.accept()
     call = app.state.matchup.Watch(matchup_pb2.UserRequest(user_id=claims["sub"]))
 
     async def pump() -> None:
-        async for event in call:
-            payload = json.loads(event.payload_json or "{}")
-            if event.type in ("matched", "solo"):
-                payload["ice_servers"] = turn.ice_servers(claims["sub"])
-            await websocket.send_json({"type": event.type, **payload})
+        try:
+            async for event in call:
+                payload = json.loads(event.payload_json or "{}")
+                if event.type in ("matched", "solo"):
+                    payload["ice_servers"] = turn.ice_servers(claims["sub"])
+                await websocket.send_json({"type": event.type, **payload})
+        except grpc.aio.AioRpcError as exc:
+            log.warning("watch for %s dropped: %s", claims["sub"], exc.code())
+        # A socket with no stream behind it delivers nothing, so close it and let the browser reconnect.
+        await websocket.close(code=1012)
 
     pump_task = asyncio.create_task(pump())
     try:
