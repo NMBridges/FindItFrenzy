@@ -14,7 +14,7 @@ from hh import broker
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.object_worker")
 
-DETECTOR = os.environ.get("DETECTOR", "yoloe-26s-seg.pt")
+DETECTOR = os.environ.get("DETECTOR", "yoloe-26m-seg.pt")
 CONFIDENCE = float(os.environ.get("CONFIDENCE", "0.25"))
 MASK_EPSILON = 0.004
 MASK_POINTS = 64

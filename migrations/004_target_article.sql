@@ -1,0 +1,2 @@
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS target_article TEXT;
+ALTER TABLE solo_runs ADD COLUMN IF NOT EXISTS target_article TEXT;

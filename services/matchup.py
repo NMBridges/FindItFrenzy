@@ -111,6 +111,7 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
         return {
             "game_id": str(row["id"]),
             "target": row["target_text"],
+            "target_article": row["target_article"],
             "opponent_id": opponent,
             "opponent_name": names.get(opponent, "Opponent"),
             "pool": row["pool"],
@@ -121,6 +122,7 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
         return {
             "game_id": str(row["id"]),
             "target": row["target_text"],
+            "target_article": row["target_article"],
             "difficulty": row["difficulty"],
             "limit_seconds": row["limit_seconds"],
             "deadline_at": _iso(row["deadline_at"]),
@@ -147,6 +149,7 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
             "rating_before": before,
             "rating_after": after,
             "target": row["target_text"],
+            "target_article": row["target_article"],
         }
 
     def _ended_solo(self, row) -> dict:
@@ -163,6 +166,7 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
             "outline_url": outline,
             "open_until": None,
             "target": row["target_text"],
+            "target_article": row["target_article"],
         }
 
     def _has_left(self, row, user_id) -> bool:
@@ -303,14 +307,17 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
                     await conn.execute("DELETE FROM queue_entries WHERE user_id = ANY($1::uuid[])", ids)
                     created = await conn.fetchrow(
                         """
-                        INSERT INTO matches (pool, status, player_a, player_b, target_text, media_node_id)
-                        VALUES ($1, 'live', $2, $3, $4, $5)
+                        INSERT INTO matches (
+                            pool, status, player_a, player_b, target_text, target_article, media_node_id
+                        )
+                        VALUES ($1, 'live', $2, $3, $4, $5, $6)
                         RETURNING *
                         """,
                         pool_name,
                         ids[0],
                         ids[1],
-                        target,
+                        target.name,
+                        target.article,
                         node["id"],
                     )
                     for player in ids:
@@ -406,15 +413,17 @@ class MatchupService(matchup_pb2_grpc.MatchupServicer):
                 created = await conn.fetchrow(
                     """
                     INSERT INTO solo_runs (
-                        user_id, difficulty, limit_seconds, target_text, media_node_id, status, deadline_at
+                        user_id, difficulty, limit_seconds, target_text, target_article, media_node_id,
+                        status, deadline_at
                     )
-                    VALUES ($1, $2, $3, $4, $5, 'live', NULL)
+                    VALUES ($1, $2, $3, $4, $5, $6, 'live', NULL)
                     RETURNING *
                     """,
                     user_id,
                     request.difficulty,
                     limit,
-                    target,
+                    target.name,
+                    target.article,
                     node["id"],
                 )
                 if not await self._claim(conn, user_id, created["id"], "solo"):

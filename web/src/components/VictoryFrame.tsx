@@ -1,13 +1,15 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { Outline } from "../types";
-import { article, captionOnTop, loadCaptionFonts, maskVertices, paintCaption, renderShare } from "../victory";
+import { captionOnTop, captionPrompt, loadCaptionFonts, maskVertices, paintCaption, renderShare } from "../victory";
 
 type VictoryFrameProps = {
   frame: Blob;
   outline: Outline | null;
   // The object the viewer found. Set only for the winner, who can then caption and copy the image.
   found?: string;
+  // The article that goes with the found object, if it takes one.
+  article?: string | null;
 };
 
 const CAPTIONS_KEY = "finditfrenzy.captions";
@@ -27,7 +29,7 @@ function storedCaptions() {
   }
 }
 
-export function VictoryFrame({ frame, outline, found }: VictoryFrameProps) {
+export function VictoryFrame({ frame, outline, found, article = null }: VictoryFrameProps) {
   const [url, setUrl] = useState("");
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [captions, setCaptions] = useState(storedCaptions);
@@ -61,7 +63,7 @@ export function VictoryFrame({ frame, outline, found }: VictoryFrameProps) {
     setCopy("busy");
     try {
       // The item is created inside the click, with the image still rendering, because Safari only allows that.
-      const item = new ClipboardItem({ "image/png": renderShare(frame, mask, caption) });
+      const item = new ClipboardItem({ "image/png": renderShare(frame, mask, caption, article) });
       navigator.clipboard.write([item]).then(() => setCopy("done"), () => setCopy("failed"));
     } catch {
       setCopy("failed");
@@ -97,7 +99,7 @@ export function VictoryFrame({ frame, outline, found }: VictoryFrameProps) {
           />
         </svg>
       ) : null}
-      {caption && size ? <Caption width={size.width} height={size.height} mask={mask} word={caption} /> : null}
+      {caption && size ? <Caption width={size.width} height={size.height} mask={mask} word={caption} article={article} /> : null}
       {found ? (
         // The controls keep to the edge the caption does not use, whether or not it is showing.
         <div className={captionOnTop(mask) ? "victory-tools low" : "victory-tools"}>
@@ -125,10 +127,11 @@ type CaptionProps = {
   height: number;
   mask: number[][];
   word: string;
+  article: string | null;
 };
 
 // Painted with the same routine as the copied image, so the two always match.
-function Caption({ width, height, mask, word }: CaptionProps) {
+function Caption({ width, height, mask, word, article }: CaptionProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let cancelled = false;
@@ -138,18 +141,18 @@ function Caption({ width, height, mask, word }: CaptionProps) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (ctx) paintCaption(ctx, width, height, mask, word);
+      if (ctx) paintCaption(ctx, width, height, mask, word, article);
     });
     return () => {
       cancelled = true;
     };
-  }, [width, height, mask, word]);
+  }, [width, height, mask, word, article]);
   return (
     <motion.canvas
       ref={ref}
       className="caption"
       role="img"
-      aria-label={`Today I found ${article(word)}: ${word}`}
+      aria-label={`${captionPrompt(article)}${word}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}

@@ -6,8 +6,9 @@ export function maskVertices(mask: number[][]) {
   return mask.filter((point) => point.length >= 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
 }
 
-export function article(word: string) {
-  return /^[aeiou]/i.test(word) ? "an" : "a";
+// "Today I found a: " for a target with an article, "Today I found: " for one without, such as "keys".
+export function captionPrompt(article: string | null) {
+  return article ? `Today I found ${article}: ` : "Today I found: ";
 }
 
 // The caption takes whichever half of the picture the object is not in: the top when the object sits low.
@@ -31,8 +32,9 @@ export function paintCaption(
   height: number,
   mask: number[][],
   word: string,
+  article: string | null,
 ) {
-  const prompt = `Today I found ${article(word)}: `;
+  const prompt = captionPrompt(article);
   let size = width * 0.075;
   const measure = () => {
     ctx.font = `${size}px ${SCRIPT}`;
@@ -78,7 +80,12 @@ export function paintCaption(
 }
 
 // Draws the winning frame with its outline, an optional caption and the watermark, and returns it as a PNG.
-export async function renderShare(frame: Blob, mask: number[][], caption: string | null): Promise<Blob> {
+export async function renderShare(
+  frame: Blob,
+  mask: number[][],
+  caption: string | null,
+  article: string | null,
+): Promise<Blob> {
   const image = await createImageBitmap(frame);
   const width = image.width;
   const height = image.height;
@@ -108,7 +115,7 @@ export async function renderShare(frame: Blob, mask: number[][], caption: string
 
   if (caption) {
     await loadCaptionFonts();
-    paintCaption(ctx, width, height, mask, caption);
+    paintCaption(ctx, width, height, mask, caption, article);
   }
 
   const mark = Math.max(12, Math.round(width * 0.024));

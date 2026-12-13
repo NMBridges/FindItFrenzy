@@ -39,6 +39,8 @@ export type Sdp = {
 export type Game = {
   game_id: string;
   target: string;
+  // "a" or "an", or null when the target takes no article, as with "keys".
+  target_article?: string | null;
   solo: boolean;
   ice_servers?: IceServer[];
   opponent_id?: string;
@@ -65,6 +67,7 @@ export type RoundResult = {
   rating_before?: number | null;
   rating_after?: number | null;
   target?: string;
+  target_article?: string | null;
 };
 
 export type Outline = {
