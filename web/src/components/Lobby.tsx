@@ -148,7 +148,7 @@ function CameraPreview() {
     };
   }, []);
   if (failed) return <p className="card-note muted">Camera preview unavailable</p>;
-  return <video ref={video} autoPlay playsInline muted />;
+  return <video ref={video} className="mirror" autoPlay playsInline muted />;
 }
 
 function Dots() {

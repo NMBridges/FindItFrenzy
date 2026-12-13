@@ -84,7 +84,7 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
         <p className="target">{game.live ? `Find a ${game.target}` : "Get ready"}</p>
         <div className={solo ? "videos solo" : "videos"}>
           <div className="video-card">
-            <video ref={attachLocal} autoPlay playsInline muted />
+            <video ref={attachLocal} className="mirror" autoPlay playsInline muted />
             <span>You</span>
           </div>
           {solo ? null : (

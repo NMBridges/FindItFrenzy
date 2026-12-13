@@ -415,6 +415,10 @@ video, .shot {
   display: block;
 }
 
+video.mirror {
+  transform: scaleX(-1);
+}
+
 .video-overlay {
   position: absolute;
   inset: 0;
