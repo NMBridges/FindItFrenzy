@@ -1,0 +1,5 @@
+**/__pycache__
+**/.venv
+web/node_modules
+web/dist
+hh/gen

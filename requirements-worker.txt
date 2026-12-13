@@ -1,0 +1,17 @@
+# YOLOE text prompts import clip. Ultralytics does not depend on it; it pip-installs
+# a GitHub repo the first time set_classes() runs. The PyPI project named "clip" is unrelated.
+clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40
+
+# Runtime libraries ultralytics imports. opencv-python (the GUI wheel ultralytics
+# declares) installs the same cv2 package as the headless wheel, so only this one is listed.
+numpy>=1.23.0
+matplotlib>=3.3.0
+opencv-python-headless>=4.10,!=4.13.0.90
+pillow>=7.1.2
+pyyaml>=5.3.1
+requests>=2.23.0
+psutil>=5.8.0
+polars>=0.20.4
+ultralytics-thop>=2.2.4
+ultralytics-platform>=0.2.0
+pika>=1.3

@@ -1,0 +1,21 @@
+# Local secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Web
+web/node_modules/
+web/dist/
+
+# Dev logs
+.logs/
+
+# Model weights, downloaded on first run
+*.pt
+/mobileclip2_b.ts
+
+# macOS
+.DS_Store

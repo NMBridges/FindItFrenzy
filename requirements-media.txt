@@ -1,0 +1,6 @@
+-r requirements-core.txt
+aio-pika>=9
+aiortc>=1.11
+av>=14
+numpy>=2
+opencv-python-headless>=4.10

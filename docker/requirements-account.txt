@@ -1,0 +1,6 @@
+grpcio>=1.68
+grpcio-tools>=1.68
+asyncpg>=0.30
+pyjwt>=2.9
+argon2-cffi>=23.1
+protobuf>=5

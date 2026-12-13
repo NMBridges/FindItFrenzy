@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package househunt.account;
+
+service Account {
+  rpc Register(RegisterRequest) returns (TokenPair);
+  rpc Login(LoginRequest) returns (TokenPair);
+  rpc IssueGuest(Empty) returns (TokenPair);
+  rpc Refresh(RefreshRequest) returns (TokenPair);
+  rpc Logout(LogoutRequest) returns (Empty);
+  rpc AddViolation(AddViolationRequest) returns (Empty);
+  rpc GetUser(GetUserRequest) returns (User);
+}
+
+message Empty {}
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+  string display_name = 3;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message TokenPair {
+  string access_token = 1;
+  string refresh_token = 2;
+  string user_id = 3;
+  string kind = 4;
+  string display_name = 5;
+  int32 rating = 6;
+  int32 wins = 7;
+  int32 losses = 8;
+  bool has_rating = 9;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message User {
+  string user_id = 1;
+  string kind = 2;
+  string display_name = 3;
+  string email = 4;
+  int32 rating = 5;
+  int32 wins = 6;
+  int32 losses = 7;
+  bool has_rating = 8;
+}
+
+message AddViolationRequest {
+  string user_id = 1;
+  string game_id = 2;
+  string reason = 3;
+}

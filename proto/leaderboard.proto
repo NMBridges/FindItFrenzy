@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package househunt.leaderboard;
+
+service Leaderboard {
+  rpc Top(TopRequest) returns (TopResponse);
+  rpc ApplyResult(ApplyResultRequest) returns (ApplyResultResponse);
+  rpc GetRating(GetRatingRequest) returns (Rating);
+}
+
+message TopRequest {
+  int32 limit = 1;
+}
+
+message Rating {
+  string user_id = 1;
+  string display_name = 2;
+  int32 rating = 3;
+  int32 wins = 4;
+  int32 losses = 5;
+}
+
+message TopResponse {
+  repeated Rating ratings = 1;
+}
+
+message ApplyResultRequest {
+  string match_id = 1;
+  string player_a = 2;
+  string player_b = 3;
+  string winner_id = 4;
+}
+
+message ApplyResultResponse {
+  int32 rating_a_before = 1;
+  int32 rating_a_after = 2;
+  int32 rating_b_before = 3;
+  int32 rating_b_after = 4;
+}
+
+message GetRatingRequest {
+  string user_id = 1;
+}

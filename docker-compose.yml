@@ -1,0 +1,213 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: house
+      POSTGRES_PASSWORD: house
+      POSTGRES_DB: househunt
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U house -d househunt"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: house
+      MINIO_ROOT_PASSWORD: househunt-secret
+    ports:
+      - "9000:9000"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "5349:5349/tcp"
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-dev-turn-secret}
+      - --realm=finditfirst
+      - --no-multicast-peers
+      - --no-cli
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+
+  account:
+    build:
+      context: .
+      dockerfile: docker/account.Dockerfile
+    environment: &backend
+      DATABASE_URL: postgresql://house:house@postgres:5432/househunt
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50051),2)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  leaderboard:
+    build:
+      context: .
+      dockerfile: docker/leaderboard.Dockerfile
+    environment: *backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50053),2)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  matchup:
+    build:
+      context: .
+      dockerfile: docker/matchup.Dockerfile
+    environment:
+      <<: *backend
+      ACCOUNT_GRPC: account:50051
+      LEADERBOARD_GRPC: leaderboard:50053
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      account:
+        condition: service_healthy
+      leaderboard:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50052),2)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  media:
+    build:
+      context: .
+      dockerfile: docker/media.Dockerfile
+    environment:
+      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      MATCHUP_GRPC: matchup:50052
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: house
+      MINIO_SECRET_KEY: househunt-secret
+      MINIO_BUCKET: finditfirst
+      MEDIA_NODE_ID: media-1
+      MEDIA_BASE_URL: http://media:8090
+      MEDIA_ADVERTISE_HOST: ${MEDIA_ADVERTISE_HOST:-127.0.0.1}
+      MEDIA_UDP_MIN: 50000
+      MEDIA_UDP_MAX: 50100
+      FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
+    ports:
+      - "50000-50100:50000-50100/udp"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      matchup:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  object_worker:
+    build:
+      context: .
+      dockerfile: docker/object_worker.Dockerfile
+    environment:
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      CONFIDENCE: ${CONFIDENCE:-0.25}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  nsfw_worker:
+    build:
+      context: .
+      dockerfile: docker/nsfw_worker.Dockerfile
+    environment:
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/gateway.Dockerfile
+    environment:
+      ACCOUNT_GRPC: account:50051
+      MATCHUP_GRPC: matchup:50052
+      LEADERBOARD_GRPC: leaderboard:50053
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
+      TURN_SECRET: ${TURN_SECRET:-dev-turn-secret}
+      TURN_PUBLIC_HOST: ${TURN_PUBLIC_HOST:-127.0.0.1}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: house
+      MINIO_SECRET_KEY: househunt-secret
+      MINIO_BUCKET: finditfirst
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
+    ports:
+      - "8000:8000"
+    depends_on:
+      account:
+        condition: service_healthy
+      matchup:
+        condition: service_healthy
+      leaderboard:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - gateway
+
+volumes:
+  postgres-data:
+  minio-data:
