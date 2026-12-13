@@ -11,7 +11,7 @@ COPY requirements-worker.txt .
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir -r requirements-worker.txt \
  && pip install --no-cache-dir --no-deps "ultralytics>=8.4" \
- && python -c "import cv2, clip; from ultralytics import YOLOE; YOLOE('yoloe-26s-seg.pt').set_classes(['object'])"
+ && python -c "import cv2, clip; from ultralytics import YOLOE; YOLOE('yoloe-26m-seg.pt').set_classes(['object'])"
 COPY hh/__init__.py hh/broker.py hh/
 COPY services/__init__.py services/object_worker.py services/
 ENV PYTHONPATH=/app
