@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, setToken } from "./api";
-import type { Sdp, Session } from "./types";
+import type { Session } from "./types";
 
 export const sessionKey = ["session"];
 export const meKey = ["me"];
@@ -111,10 +111,6 @@ export function useSolo() {
   return useMutation({ mutationFn: (difficulty: string) => api.solo(difficulty) });
 }
 
-export function useOffer() {
-  return useMutation({ mutationFn: ({ gameId, sdp }: { gameId: string; sdp: Sdp }) => api.offer(gameId, sdp) });
-}
-
-export function useAnswer() {
-  return useMutation({ mutationFn: ({ gameId, sdp }: { gameId: string; sdp: Sdp }) => api.answer(gameId, sdp) });
+export function useJoin() {
+  return useMutation({ mutationFn: (gameId: string) => api.join(gameId) });
 }

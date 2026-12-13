@@ -12,15 +12,14 @@ import { Profile } from "./components/Profile";
 import {
   meKey,
   sessionKey,
-  useAnswer,
   useGuest,
+  useJoin,
   useJoinQueue,
   useLeaderboard,
   useLeaveQueue,
   useLogin,
   useLogout,
   useMe,
-  useOffer,
   useRegister,
   useSession,
   useSolo,
@@ -51,8 +50,7 @@ export default function App() {
   const joinQueue = useJoinQueue();
   const leaveQueue = useLeaveQueue();
   const solo = useSolo();
-  const offer = useOffer();
-  const answer = useAnswer();
+  const joinCall = useJoin();
   const [screen, setScreen] = useState<Screen>("lobby");
   const [game, setGame] = useState<Game | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
@@ -114,7 +112,6 @@ export default function App() {
         ));
         setStatus("Live");
       },
-      onRenegotiate: (message) => sessionRef.current?.acceptOffer(message),
       onEnded: (message) => {
         setResult(message);
         setStatus(message.you_kicked ? "Removed" : message.you_won ? "You found it" : "Round over");
@@ -161,7 +158,7 @@ export default function App() {
 
   function resetErrors() {
     setNotice("");
-    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, offer, answer]) {
+    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, joinCall]) {
       mutation.reset();
     }
   }
@@ -179,11 +176,9 @@ export default function App() {
     }
     const call = createSession({
       media,
-      game: message,
-      onStatus: setStatus,
+      gameId: message.game_id,
       onError: (err) => setNotice(err.message || "The connection failed."),
-      sendOffer: (gameId, sdp) => offer.mutateAsync({ gameId, sdp }),
-      sendAnswer: (gameId, sdp) => answer.mutateAsync({ gameId, sdp }),
+      join: (gameId) => joinCall.mutateAsync(gameId),
     });
     sessionRef.current = call;
     try {
@@ -250,7 +245,7 @@ export default function App() {
   }
 
   const remaining = result?.open_until ? Math.max(0, Math.ceil((Date.parse(result.open_until) - now) / 1000)) : null;
-  const error = notice || problem(guest, joinQueue, leaveQueue, solo, offer, answer, screen === "board" ? board : null);
+  const error = notice || problem(guest, joinQueue, leaveQueue, solo, joinCall, screen === "board" ? board : null);
   const waiting = !user && (session.isPending || guest.isPending);
   const back = () => setScreen(game ? "play" : "lobby");
   const page = screen === "board" || screen === "profile" ? screen : "main";

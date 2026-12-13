@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from minio import Minio
 
 
-from hh import signing, tokens, turn
+from hh import signing, tokens
 from hh.gen import account_pb2, account_pb2_grpc, leaderboard_pb2, leaderboard_pb2_grpc, matchup_pb2, matchup_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -55,11 +55,6 @@ class LoginBody(BaseModel):
 
 class SoloBody(BaseModel):
     difficulty: str
-
-
-class SdpBody(BaseModel):
-    sdp: str
-    type: str
 
 
 def limit(key: str, count: int, window: float = 60) -> None:
@@ -236,7 +231,6 @@ async def start_solo(body: SoloBody, request: Request):
         )
     )
     payload = json.loads(event.payload_json or "{}")
-    payload["ice_servers"] = turn.ice_servers(claims["sub"])
     payload["type"] = event.type
     return payload
 
@@ -264,19 +258,10 @@ async def _game(user_id: str, game_id: str):
     )
 
 
-async def _proxy_sdp(user_id: str, game_id: str, body: SdpBody, path: str):
-    info = await _game(user_id, game_id)
+async def _post_media(info, game_id: str, user_id: str, path: str, payload: dict):
     if not info.media_base_url:
         raise HTTPException(status_code=503, detail="The media server is not available.")
-    payload = {
-        "sdp": body.sdp,
-        "type": body.type,
-        "game_id": game_id,
-        "user_id": user_id,
-        "target": info.target,
-        "mode": info.mode,
-    }
-    async with httpx.AsyncClient(timeout=10) as client:
+    async with httpx.AsyncClient(timeout=15) as client:
         response = await client.post(
             f"{info.media_base_url.rstrip('/')}{path}",
             json=payload,
@@ -294,18 +279,18 @@ async def _proxy_sdp(user_id: str, game_id: str, body: SdpBody, path: str):
     return response.json()
 
 
-@api.post("/matches/{game_id}/offer")
-async def offer(game_id: str, body: SdpBody, request: Request):
+@api.post("/matches/{game_id}/join")
+async def join(game_id: str, request: Request):
     claims = bearer(request)
-    limit(f"offer:{claims['sub']}", 10)
-    return await _proxy_sdp(claims["sub"], game_id, body, "/internal/offer")
-
-
-@api.post("/matches/{game_id}/answer")
-async def answer(game_id: str, body: SdpBody, request: Request):
-    claims = bearer(request)
-    limit(f"offer:{claims['sub']}", 10)
-    return await _proxy_sdp(claims["sub"], game_id, body, "/internal/answer")
+    limit(f"join:{claims['sub']}", 10)
+    info = await _game(claims["sub"], game_id)
+    return await _post_media(
+        info,
+        game_id,
+        claims["sub"],
+        "/internal/join",
+        {"game_id": game_id, "user_id": claims["sub"], "target": info.target, "mode": info.mode},
+    )
 
 
 @api.get("/games/{game_id}/frame")
@@ -366,8 +351,6 @@ async def ws(websocket: WebSocket):
         try:
             async for event in call:
                 payload = json.loads(event.payload_json or "{}")
-                if event.type in ("matched", "solo"):
-                    payload["ice_servers"] = turn.ice_servers(claims["sub"])
                 await websocket.send_json({"type": event.type, **payload})
         except grpc.aio.AioRpcError as exc:
             log.warning("watch for %s dropped: %s", claims["sub"], exc.code())

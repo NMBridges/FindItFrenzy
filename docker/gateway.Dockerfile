@@ -1,11 +1,11 @@
-# Public HTTP and WebSocket gateway. Auth, rate limits, and a proxy for SDP to the media node.
-# The browser never talks to the gRPC services directly.
+# Public HTTP and WebSocket gateway. Auth, rate limits, and a proxy for call joins
+# to the media scanner. The browser never talks to the gRPC services directly.
 FROM python:3.11-slim
 WORKDIR /app
 COPY docker/requirements-gateway.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY proto/account.proto proto/matchup.proto proto/leaderboard.proto proto/
-COPY hh/__init__.py hh/signing.py hh/tokens.py hh/turn.py hh/
+COPY hh/__init__.py hh/signing.py hh/tokens.py hh/
 COPY services/__init__.py services/gateway.py services/
 # protoc emits top-level imports. Rewrite them so the stubs live in hh.gen.
 RUN mkdir -p hh/gen \

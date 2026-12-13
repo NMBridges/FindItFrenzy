@@ -1,5 +1,5 @@
-# One media node. Terminates each player's WebRTC connection and relays audio and video
-# to the other player. Publishes scan jobs; it does not run the models.
+# Scanner. Joins each game's LiveKit room, decodes one low video layer, and publishes
+# scan jobs. LiveKit forwards the call. This image does not run the models.
 FROM python:3.11-slim
 WORKDIR /app
 COPY requirements-core.txt requirements-media.txt ./

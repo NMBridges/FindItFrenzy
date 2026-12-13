@@ -25,24 +25,12 @@ export type Leaderboard = {
   ratings: RatingRow[];
 };
 
-export type IceServer = {
-  urls: string[];
-  username?: string;
-  credential?: string;
-};
-
-export type Sdp = {
-  sdp: string;
-  type: string;
-};
-
 export type Game = {
   game_id: string;
   target: string;
   // "a" or "an", or null when the target takes no article, as with "keys".
   target_article?: string | null;
   solo: boolean;
-  ice_servers?: IceServer[];
   opponent_id?: string;
   opponent_name?: string;
   pool?: string;
@@ -76,12 +64,6 @@ export type Outline = {
   mask: number[][];
 };
 
-export type Renegotiate = {
-  game_id: string;
-  sdp: string;
-  sdp_type?: string;
-};
-
 export type Countdown = {
   game_id: string;
   seconds: number;
@@ -92,7 +74,6 @@ export type ServerMessage =
   | { type: "queued" }
   | ({ type: "matched" | "solo" | "started" } & Game)
   | ({ type: "countdown" } & Countdown)
-  | ({ type: "renegotiate" } & Renegotiate)
   | ({ type: "ended" } & RoundResult)
   | { type: "opponent_left" }
   | { type: "closed" };
@@ -103,7 +84,6 @@ export type SocketHandlers = {
   onPlay: (message: Game) => void;
   onCountdown: (message: Countdown) => void;
   onStarted: (message: Game) => void;
-  onRenegotiate: (message: Renegotiate) => void;
   onEnded: (message: RoundResult) => void;
   onOpponentLeft: () => void;
   onClosed: () => void;

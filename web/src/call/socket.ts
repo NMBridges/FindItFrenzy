@@ -36,9 +36,6 @@ export function connectSocket(access: string, handlers: SocketHandlers) {
         case "started":
           handlers.onStarted(message);
           break;
-        case "renegotiate":
-          handlers.onRenegotiate(message);
-          break;
         case "ended":
           handlers.onEnded(message);
           break;

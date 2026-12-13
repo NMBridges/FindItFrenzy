@@ -1,24 +1,22 @@
-import type { Game, Renegotiate, Sdp } from "../types";
-import { waitForIce } from "./ice";
+import { DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 
 export type CallSession = {
   media: MediaStream;
-  pc: RTCPeerConnection | null;
   stopping: boolean;
-  remoteStream: MediaStream | null;
-  chain: Promise<void>;
   start: () => Promise<void>;
-  acceptOffer: (message: Renegotiate) => void;
   stop: () => void;
 };
 
-function description(type: string | undefined, sdp: string): RTCSessionDescriptionInit {
-  const kind = type === "offer" || type === "answer" || type === "pranswer" || type === "rollback" ? type : "answer";
-  return { type: kind, sdp };
-}
+const QUIET = new Set<DisconnectReason>([
+  DisconnectReason.CLIENT_INITIATED,
+  DisconnectReason.ROOM_DELETED,
+  DisconnectReason.PARTICIPANT_REMOVED,
+  DisconnectReason.DUPLICATE_IDENTITY,
+]);
 
 const sessionHolder: { current: CallSession | null } = { current: null };
 const view: { local: HTMLVideoElement | null; remote: HTMLVideoElement | null } = { local: null, remote: null };
+let remoteVideo: RemoteTrack | null = null;
 
 export function attachLocal(node: HTMLVideoElement | null) {
   view.local = node;
@@ -27,77 +25,71 @@ export function attachLocal(node: HTMLVideoElement | null) {
 
 export function attachRemote(node: HTMLVideoElement | null) {
   view.remote = node;
-  if (node && sessionHolder.current?.remoteStream) node.srcObject = sessionHolder.current.remoteStream;
+  if (node && remoteVideo) remoteVideo.attach(node);
 }
 
 export function createSession({
   media,
-  game,
-  onStatus,
+  gameId,
   onError,
-  sendOffer,
-  sendAnswer,
+  join,
 }: {
   media: MediaStream;
-  game: Game;
-  onStatus: (status: string) => void;
+  gameId: string;
   onError: (err: Error) => void;
-  sendOffer: (gameId: string, sdp: Sdp) => Promise<Sdp>;
-  sendAnswer: (gameId: string, sdp: Sdp) => Promise<unknown>;
+  join: (gameId: string) => Promise<{ url: string; token: string }>;
 }): CallSession {
+  const room = new Room({ adaptiveStream: true, dynacast: true });
+  const audio: HTMLMediaElement[] = [];
   const session: CallSession = {
     media,
-    pc: null,
     stopping: false,
-    remoteStream: null,
-    chain: Promise.resolve(),
     start: async () => {
       if (view.local) view.local.srcObject = media;
-      const pc = new RTCPeerConnection({ iceServers: game.ice_servers || [] });
-      session.pc = pc;
-      for (const track of media.getTracks()) pc.addTrack(track, media);
-      pc.addEventListener("track", (event) => {
-        const [stream] = event.streams;
-        session.remoteStream = stream;
-        if (view.remote) view.remote.srcObject = stream;
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (session.stopping || sessionHolder.current !== session) return;
+        if (track.kind === Track.Kind.Video) {
+          remoteVideo = track;
+          if (view.remote) track.attach(view.remote);
+        } else if (track.kind === Track.Kind.Audio) {
+          audio.push(track.attach());
+        }
       });
-      pc.addEventListener("connectionstatechange", () => {
-        if (session.stopping) return;
-        if (pc.connectionState === "connected") onStatus("Live");
-        if (pc.connectionState === "failed") onError(new Error("The connection failed."));
+      room.on(RoomEvent.Disconnected, (reason) => {
+        if (session.stopping || (reason && QUIET.has(reason))) return;
+        onError(new Error("The connection failed."));
       });
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await waitForIce(pc);
-      const remote = await sendOffer(game.game_id, {
-        sdp: pc.localDescription?.sdp || "",
-        type: pc.localDescription?.type || offer.type,
-      });
-      if (session.stopping || !pc.localDescription) return;
-      await pc.setRemoteDescription(description(remote.type, remote.sdp));
-    },
-    acceptOffer: (message) => {
-      session.chain = session.chain.then(async () => {
-        if (!session.pc || session.stopping) return;
-        await session.pc.setRemoteDescription(description(message.sdp_type || "offer", message.sdp));
-        const reply = await session.pc.createAnswer();
-        await session.pc.setLocalDescription(reply);
-        await waitForIce(session.pc);
-        if (!session.pc.localDescription) return;
-        await sendAnswer(game.game_id, {
-          sdp: session.pc.localDescription.sdp,
-          type: session.pc.localDescription.type,
-        });
-      }).catch((err: unknown) => {
-        onError(err instanceof Error ? err : new Error("The connection failed."));
-      });
+      const creds = await join(gameId);
+      if (session.stopping) return;
+      await room.connect(creds.url, creds.token);
+      if (session.stopping) {
+        await room.disconnect();
+        return;
+      }
+      const video = media.getVideoTracks()[0];
+      const mic = media.getAudioTracks()[0];
+      if (video) {
+        await room.localParticipant.publishTrack(video, { source: Track.Source.Camera, simulcast: true });
+      }
+      if (mic) {
+        await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone });
+      }
     },
     stop: () => {
       if (session.stopping) return;
       session.stopping = true;
-      session.pc?.close();
+      for (const element of audio) {
+        element.pause();
+        element.srcObject = null;
+        element.remove();
+      }
+      if (sessionHolder.current === session) {
+        remoteVideo = null;
+        if (view.remote) view.remote.srcObject = null;
+        sessionHolder.current = null;
+      }
+      void room.disconnect();
       media.getTracks().forEach((track) => track.stop());
-      if (sessionHolder.current === session) sessionHolder.current = null;
     },
   };
   sessionHolder.current = session;

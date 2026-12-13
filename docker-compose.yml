@@ -68,6 +68,16 @@ services:
       - --denied-peer-ip=192.168.0.0-192.168.255.255
       - --denied-peer-ip=100.64.0.0-100.127.255.255
 
+  livekit:
+    image: livekit/livekit-server:latest
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "${LIVEKIT_NODE_IP:-127.0.0.1}"]
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+    volumes:
+      - ./docker/livekit.yaml:/etc/livekit.yaml:ro
+
   account:
     build:
       context: .
@@ -137,13 +147,14 @@ services:
       MINIO_BUCKET: finditfrenzy
       MEDIA_NODE_ID: media-1
       MEDIA_BASE_URL: http://media:8090
-      MEDIA_ADVERTISE_HOST: ${MEDIA_ADVERTISE_HOST:-127.0.0.1}
-      MEDIA_UDP_MIN: 50000
-      MEDIA_UDP_MAX: 50100
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
-    ports:
-      - "50000-50100:50000-50100/udp"
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
     depends_on:
+      livekit:
+        condition: service_started
       rabbitmq:
         condition: service_healthy
       matchup:

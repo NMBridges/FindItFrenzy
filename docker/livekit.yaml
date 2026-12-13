@@ -1,0 +1,14 @@
+# Dev keys. The media service and dev.sh use the same pair.
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+keys:
+  devkey: dev-livekit-secret-dev-livekit-secret
+room:
+  auto_create: true
+  empty_timeout: 120
+logging:
+  level: info
