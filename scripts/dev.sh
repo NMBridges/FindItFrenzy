@@ -47,22 +47,16 @@ trap cleanup EXIT INT TERM
 "$python" -m scripts.llm_stub &
 "$python" -m services.account &
 "$python" -m services.leaderboard &
-"$python" -m services.matchup &
+"$python" -m services.matching &
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir hh &
-"$python" -m uvicorn services.media:app --host 127.0.0.1 --port 8090 --reload --reload-dir services --reload-dir hh &
 
-if ! "$python" -c "import cv2, ultralytics, clip" >/dev/null 2>&1; then
-  echo "installing the object detector into .venv"
+if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
+  echo "installing the scanner models into .venv"
   "$python" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-  "$python" -m pip install -r requirements-worker.txt
+  "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
   "$python" -m pip install --no-deps "ultralytics>=8.4"
 fi
-"$python" -m services.object_worker &
-if "$python" -c "import cv2, transformers" >/dev/null 2>&1; then
-  "$python" -m services.nsfw_worker &
-else
-  echo "nsfw worker skipped: install requirements-nsfw.txt in .venv to sample frames" >&2
-fi
+"$python" -m services.scanner.worker &
 
 npm run dev --prefix web &
 

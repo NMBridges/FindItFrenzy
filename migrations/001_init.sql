@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS ratings (
 CREATE TABLE IF NOT EXISTS violations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users (id),
-    game_id UUID NOT NULL,
+    round_id UUID NOT NULL,
     reason TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -35,14 +35,6 @@ CREATE TABLE IF NOT EXISTS queue_entries (
     user_id UUID PRIMARY KEY REFERENCES users (id),
     pool TEXT NOT NULL CHECK (pool IN ('guest', 'account')),
     enqueued_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS media_nodes (
-    id TEXT PRIMARY KEY,
-    base_url TEXT NOT NULL,
-    advertise_host TEXT NOT NULL DEFAULT '',
-    load INT NOT NULL DEFAULT 0,
-    last_heartbeat TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS matches (

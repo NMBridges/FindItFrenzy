@@ -8,21 +8,26 @@ import { VictoryFrame } from "./VictoryFrame";
 
 type PlayProps = {
   game: Game;
+  userId: string;
   result: RoundResult | null;
   remaining: number | null;
   starting: boolean;
+  rematchWaiting: boolean;
+  onRematch: () => void;
   onRequeue: () => void;
   onSolo: (difficulty: string) => void;
   onMenu: () => void;
 };
 
-export function Play({ game, result, remaining, starting, onRequeue, onSolo, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, onRematch, onRequeue, onSolo, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [count, setCount] = useState<number | null>(null);
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
   const outline = useOutline(result?.outline_url);
   const solo = Boolean(game.solo);
+  const others = (game.participants ?? []).filter((person) => person.user_id !== userId);
+  const remoteName = others.map((person) => person.display_name).join(", ") || "Player";
   const deadlineAt = game.live && game.deadline_at ? game.deadline_at : null;
   const [syncedDeadline, setSyncedDeadline] = useState(deadlineAt);
   if (syncedDeadline !== deadlineAt) {
@@ -30,10 +35,10 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
     setTick(Date.now());
   }
   useEffect(() => {
-    if (!solo || !deadlineAt) return undefined;
+    if (!deadlineAt) return undefined;
     const timer = window.setInterval(() => setTick(Date.now()), 250);
     return () => window.clearInterval(timer);
-  }, [solo, deadlineAt]);
+  }, [deadlineAt]);
   useEffect(() => {
     const seconds = game.countdown_seconds;
     if (!seconds || game.live) {
@@ -52,11 +57,11 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
       setCount(left);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [game.countdown_seconds, game.live, game.game_id]);
+  }, [game.countdown_seconds, game.live, game.game_id, game.round_id]);
   const deadline = game.deadline_at ? Math.max(0, Math.ceil((Date.parse(game.deadline_at) - tick) / 1000)) : null;
   const showCountdown = count != null && !game.live && !result;
   const connecting = !game.live && !result && !game.countdown_seconds;
-  const showClock = Boolean(game.live && solo && deadline != null && !result);
+  const showClock = Boolean(game.live && deadline != null && !result);
   const present = useIsPresent();
   const settle = {
     initial: false,
@@ -72,7 +77,12 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
             <TimePicker value={difficulty} onChange={setDifficulty} />
           </>
         ) : (
-          <ActionButton onClick={onRequeue}>Requeue</ActionButton>
+          <>
+            <ActionButton disabled={rematchWaiting} onClick={onRematch}>
+              {rematchWaiting ? "Waiting" : "Rematch"}
+            </ActionButton>
+            <ActionButton onClick={onRequeue}>Requeue</ActionButton>
+          </>
         )}
       </div>
       <button type="button" className="menu-link" onClick={onMenu}>Return to menu</button>
@@ -90,7 +100,7 @@ export function Play({ game, result, remaining, starting, onRequeue, onSolo, onM
           {solo ? null : (
             <div className="video-card">
               <video ref={attachRemote} autoPlay playsInline />
-              <span>{game.opponent_name || "Opponent"}</span>
+              <span>{remoteName}</span>
             </div>
           )}
           <AnimatePresence>

@@ -8,8 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt \
  && python -c "import grpc"
 # Account and leaderboard stubs are included because this process calls those services.
 COPY proto/account.proto proto/matchup.proto proto/leaderboard.proto proto/
-COPY hh/__init__.py hh/db.py hh/llm.py hh/signing.py hh/
-COPY services/__init__.py services/matchup.py services/
+COPY hh/__init__.py hh/db.py hh/llm.py hh/signing.py hh/broker.py hh/
+COPY services/__init__.py services/
+COPY services/matching services/matching
 COPY migrations migrations
 # protoc emits top-level imports. Rewrite them so the stubs live in hh.gen.
 RUN mkdir -p hh/gen \
@@ -19,4 +20,4 @@ RUN mkdir -p hh/gen \
  && sed -i 's/^import \(.*\)_pb2 as/from hh.gen import \1_pb2 as/' hh/gen/*_pb2_grpc.py \
  && touch hh/gen/__init__.py
 ENV PYTHONPATH=/app
-CMD ["python", "-m", "services.matchup"]
+CMD ["python", "-m", "services.matching"]

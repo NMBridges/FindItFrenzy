@@ -114,3 +114,7 @@ export function useSolo() {
 export function useJoin() {
   return useMutation({ mutationFn: (gameId: string) => api.join(gameId) });
 }
+
+export function useRematch() {
+  return useMutation({ mutationFn: (lobbyId: string) => api.rematch(lobbyId) });
+}

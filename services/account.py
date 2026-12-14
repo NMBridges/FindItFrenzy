@@ -150,7 +150,7 @@ class AccountService(account_pb2_grpc.AccountServicer):
     async def AddViolation(self, request, context):
         try:
             user_id = uuid.UUID(request.user_id)
-            game_id = uuid.UUID(request.game_id)
+            round_id = uuid.UUID(request.round_id)
         except ValueError:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
         if request.reason != "nsfw":
@@ -161,9 +161,9 @@ class AccountService(account_pb2_grpc.AccountServicer):
             if not owner:
                 await context.abort(grpc.StatusCode.NOT_FOUND, "User not found.")
             await conn.execute(
-                "INSERT INTO violations (user_id, game_id, reason) VALUES ($1, $2, $3)",
+                "INSERT INTO violations (user_id, round_id, reason) VALUES ($1, $2, $3)",
                 user_id,
-                game_id,
+                round_id,
                 request.reason,
             )
         log.info("violation %s %s", user_id, request.reason)

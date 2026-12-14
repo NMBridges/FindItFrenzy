@@ -10,11 +10,11 @@ service Matchup {
   rpc ReportWin(ReportWinRequest) returns (GameEvent);
   rpc ReportDisconnect(PlayerGameRequest) returns (GameEvent);
   rpc StartClock(PlayerGameRequest) returns (GameEvent);
-  rpc ReportNsfw(PlayerGameRequest) returns (GameEvent);
-  rpc GetGame(GetGameRequest) returns (GameInfo);
+  rpc ReportNsfw(ReportNsfwRequest) returns (GameEvent);
+  rpc GetRound(GetRoundRequest) returns (RoundInfo);
+  rpc JoinCall(LobbyRequest) returns (JoinCredentials);
+  rpc VoteRematch(PlayerGameRequest) returns (GameEvent);
   rpc PublishToUser(PublishRequest) returns (Empty);
-  rpc RegisterMedia(MediaNode) returns (Empty);
-  rpc HeartbeatMedia(MediaNode) returns (Empty);
 }
 
 message Empty {}
@@ -34,10 +34,22 @@ message GameEvent {
 }
 
 message ReportWinRequest {
-  string game_id = 1;
+  string round_id = 1;
   string user_id = 2;
   string frame_key = 3;
   string outline_key = 4;
+  string secret = 5;
+}
+
+message ReportNsfwRequest {
+  string round_id = 1;
+  string user_id = 2;
+  string secret = 3;
+}
+
+message JoinCredentials {
+  string url = 1;
+  string token = 2;
 }
 
 message PlayerGameRequest {
@@ -45,31 +57,27 @@ message PlayerGameRequest {
   string user_id = 2;
 }
 
-message GetGameRequest {
-  string game_id = 1;
+message LobbyRequest {
+  string lobby_id = 1;
   string user_id = 2;
 }
 
-message GameInfo {
-  string game_id = 1;
+message GetRoundRequest {
+  string round_id = 1;
+  string user_id = 2;
+}
+
+message RoundInfo {
+  string lobby_id = 1;
   string mode = 2;
   string status = 3;
   string target = 4;
-  string media_base_url = 5;
-  string player_a = 6;
-  string player_b = 7;
-  string pool = 8;
+  string round_id = 5;
+  string kind = 6;
 }
 
 message PublishRequest {
   string user_id = 1;
   string type = 2;
   string payload_json = 3;
-}
-
-message MediaNode {
-  string id = 1;
-  string base_url = 2;
-  string advertise_host = 3;
-  int32 load = 4;
 }

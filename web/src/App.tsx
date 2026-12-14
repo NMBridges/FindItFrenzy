@@ -22,6 +22,7 @@ import {
   useMe,
   useRegister,
   useSession,
+  useRematch,
   useSolo,
 } from "./queries";
 import type { Game, RoundResult, Screen } from "./types";
@@ -51,12 +52,14 @@ export default function App() {
   const leaveQueue = useLeaveQueue();
   const solo = useSolo();
   const joinCall = useJoin();
+  const rematch = useRematch();
   const [screen, setScreen] = useState<Screen>("lobby");
   const [game, setGame] = useState<Game | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [status, setStatus] = useState("Idle");
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState("");
+  const [rematchWaiting, setRematchWaiting] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const guestAttempt = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
@@ -90,6 +93,7 @@ export default function App() {
         setScreen("lobby");
       },
       onPlay: (message) => {
+        setRematchWaiting(false);
         setResult(null);
         setGame({ ...message, live: false });
         setStatus("Connecting");
@@ -158,7 +162,7 @@ export default function App() {
 
   function resetErrors() {
     setNotice("");
-    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, joinCall]) {
+    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, joinCall, rematch]) {
       mutation.reset();
     }
   }
@@ -222,6 +226,12 @@ export default function App() {
     setScreen("lobby");
   }
 
+  function voteRematch() {
+    if (!game) return;
+    resetErrors();
+    rematch.mutate(game.game_id, { onSuccess: () => setRematchWaiting(true) });
+  }
+
   function requeue() {
     sessionRef.current?.stop();
     // Stay on the result until the queue answers, so the lobby opens straight onto the right screen.
@@ -245,7 +255,7 @@ export default function App() {
   }
 
   const remaining = result?.open_until ? Math.max(0, Math.ceil((Date.parse(result.open_until) - now) / 1000)) : null;
-  const error = notice || problem(guest, joinQueue, leaveQueue, solo, joinCall, screen === "board" ? board : null);
+  const error = notice || problem(guest, joinQueue, leaveQueue, solo, joinCall, rematch, screen === "board" ? board : null);
   const waiting = !user && (session.isPending || guest.isPending);
   const back = () => setScreen(game ? "play" : "lobby");
   const page = screen === "board" || screen === "profile" ? screen : "main";
@@ -293,13 +303,16 @@ export default function App() {
                   onSolo={startSolo}
                 />
               ) : null}
-              {screen === "play" && game ? (
+              {screen === "play" && game && user ? (
                 <motion.div key="play" exit={{ opacity: 0, transition: { duration: 0.28, ease: "easeIn" } }}>
                   <Play
                     game={game}
+                    userId={user.user_id}
                     result={result}
                     remaining={remaining}
                     starting={solo.isPending}
+                    rematchWaiting={rematchWaiting || rematch.isPending}
+                    onRematch={voteRematch}
                     onRequeue={requeue}
                     onSolo={startSolo}
                     onMenu={menu}

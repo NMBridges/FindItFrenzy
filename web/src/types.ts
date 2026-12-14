@@ -25,14 +25,19 @@ export type Leaderboard = {
   ratings: RatingRow[];
 };
 
+export type Participant = {
+  user_id: string;
+  display_name: string;
+};
+
 export type Game = {
   game_id: string;
+  round_id?: string;
   target: string;
   // "a" or "an", or null when the target takes no article, as with "keys".
   target_article?: string | null;
   solo: boolean;
-  opponent_id?: string;
-  opponent_name?: string;
+  participants?: Participant[];
   pool?: string;
   difficulty?: string;
   limit_seconds?: number;
@@ -43,6 +48,7 @@ export type Game = {
 
 export type RoundResult = {
   game_id: string;
+  round_id?: string;
   solo: boolean;
   winner_id?: string | null;
   end_reason?: string | null;

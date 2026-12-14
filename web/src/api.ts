@@ -55,7 +55,8 @@ export const api = {
   leaveQueue: () => request<{ type: string }>("/api/queue", { method: "DELETE" }),
   solo: (difficulty: string) => request<Game>("/api/solo", { method: "POST", body: JSON.stringify({ difficulty }) }),
   leaderboard: () => request<Leaderboard>("/api/leaderboard"),
-  join: (gameId: string) => request<{ url: string; token: string }>(`/api/matches/${gameId}/join`, { method: "POST" }),
+  join: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/join`, { method: "POST" }),
+  rematch: (lobbyId: string) => request<{ type: string }>(`/api/lobbies/${lobbyId}/rematch`, { method: "POST" }),
   frame: async (url: string) => {
     const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
     if (!response.ok) throw new Error("Could not load the winning frame.");

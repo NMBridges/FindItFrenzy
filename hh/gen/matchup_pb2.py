@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\rmatchup.proto\x12\x11househunt.matchup\"\x07\n\x05\x45mpty\"\x1e\n\x0bUserRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\"7\n\x10StartSoloRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x12\n\ndifficulty\x18\x02 \x01(\t\"/\n\tGameEvent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12\x14\n\x0cpayload_json\x18\x02 \x01(\t\"\\\n\x10ReportWinRequest\x12\x0f\n\x07game_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\x11\n\tframe_key\x18\x03 \x01(\t\x12\x13\n\x0boutline_key\x18\x04 \x01(\t\"5\n\x11PlayerGameRequest\x12\x0f\n\x07game_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"2\n\x0eGetGameRequest\x12\x0f\n\x07game_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"\x93\x01\n\x08GameInfo\x12\x0f\n\x07game_id\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x0e\n\x06target\x18\x04 \x01(\t\x12\x16\n\x0emedia_base_url\x18\x05 \x01(\t\x12\x10\n\x08player_a\x18\x06 \x01(\t\x12\x10\n\x08player_b\x18\x07 \x01(\t\x12\x0c\n\x04pool\x18\x08 \x01(\t\"E\n\x0ePublishRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x0c\n\x04type\x18\x02 \x01(\t\x12\x14\n\x0cpayload_json\x18\x03 \x01(\t\"O\n\tMediaNode\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08\x62\x61se_url\x18\x02 \x01(\t\x12\x16\n\x0e\x61\x64vertise_host\x18\x03 \x01(\t\x12\x0c\n\x04load\x18\x04 \x01(\x05\x32\xdf\x06\n\x07Matchup\x12I\n\tJoinQueue\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent\x12J\n\nLeaveQueue\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent\x12N\n\tStartSolo\x12#.househunt.matchup.StartSoloRequest\x1a\x1c.househunt.matchup.GameEvent\x12G\n\x05Watch\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent0\x01\x12N\n\tReportWin\x12#.househunt.matchup.ReportWinRequest\x1a\x1c.househunt.matchup.GameEvent\x12V\n\x10ReportDisconnect\x12$.househunt.matchup.PlayerGameRequest\x1a\x1c.househunt.matchup.GameEvent\x12P\n\nReportNsfw\x12$.househunt.matchup.PlayerGameRequest\x1a\x1c.househunt.matchup.GameEvent\x12I\n\x07GetGame\x12!.househunt.matchup.GetGameRequest\x1a\x1b.househunt.matchup.GameInfo\x12L\n\rPublishToUser\x12!.househunt.matchup.PublishRequest\x1a\x18.househunt.matchup.Empty\x12G\n\rRegisterMedia\x12\x1c.househunt.matchup.MediaNode\x1a\x18.househunt.matchup.Empty\x12H\n\x0eHeartbeatMedia\x12\x1c.househunt.matchup.MediaNode\x1a\x18.househunt.matchup.Emptyb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\rmatchup.proto\x12\x11househunt.matchup\"\x07\n\x05\x45mpty\"\x1e\n\x0bUserRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\"7\n\x10StartSoloRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x12\n\ndifficulty\x18\x02 \x01(\t\"/\n\tGameEvent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12\x14\n\x0cpayload_json\x18\x02 \x01(\t\"m\n\x10ReportWinRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\x11\n\tframe_key\x18\x03 \x01(\t\x12\x13\n\x0boutline_key\x18\x04 \x01(\t\x12\x0e\n\x06secret\x18\x05 \x01(\t\"F\n\x11ReportNsfwRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\x0e\n\x06secret\x18\x03 \x01(\t\"-\n\x0fJoinCredentials\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\"5\n\x11PlayerGameRequest\x12\x0f\n\x07game_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"1\n\x0cLobbyRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"4\n\x0fGetRoundRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"k\n\tRoundInfo\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x0e\n\x06target\x18\x04 \x01(\t\x12\x10\n\x08round_id\x18\x05 \x01(\t\x12\x0c\n\x04kind\x18\x06 \x01(\t\"E\n\x0ePublishRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x0c\n\x04type\x18\x02 \x01(\t\x12\x14\n\x0cpayload_json\x18\x03 \x01(\t2\xc5\x07\n\x07Matchup\x12I\n\tJoinQueue\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent\x12J\n\nLeaveQueue\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent\x12N\n\tStartSolo\x12#.househunt.matchup.StartSoloRequest\x1a\x1c.househunt.matchup.GameEvent\x12G\n\x05Watch\x12\x1e.househunt.matchup.UserRequest\x1a\x1c.househunt.matchup.GameEvent0\x01\x12N\n\tReportWin\x12#.househunt.matchup.ReportWinRequest\x1a\x1c.househunt.matchup.GameEvent\x12V\n\x10ReportDisconnect\x12$.househunt.matchup.PlayerGameRequest\x1a\x1c.househunt.matchup.GameEvent\x12P\n\nStartClock\x12$.househunt.matchup.PlayerGameRequest\x1a\x1c.househunt.matchup.GameEvent\x12P\n\nReportNsfw\x12$.househunt.matchup.ReportNsfwRequest\x1a\x1c.househunt.matchup.GameEvent\x12L\n\x08GetRound\x12\".househunt.matchup.GetRoundRequest\x1a\x1c.househunt.matchup.RoundInfo\x12O\n\x08JoinCall\x12\x1f.househunt.matchup.LobbyRequest\x1a\".househunt.matchup.JoinCredentials\x12Q\n\x0bVoteRematch\x12$.househunt.matchup.PlayerGameRequest\x1a\x1c.househunt.matchup.GameEvent\x12L\n\rPublishToUser\x12!.househunt.matchup.PublishRequest\x1a\x18.househunt.matchup.Emptyb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -40,17 +40,21 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GAMEEVENT']._serialized_start=134
   _globals['_GAMEEVENT']._serialized_end=181
   _globals['_REPORTWINREQUEST']._serialized_start=183
-  _globals['_REPORTWINREQUEST']._serialized_end=275
-  _globals['_PLAYERGAMEREQUEST']._serialized_start=277
-  _globals['_PLAYERGAMEREQUEST']._serialized_end=330
-  _globals['_GETGAMEREQUEST']._serialized_start=332
-  _globals['_GETGAMEREQUEST']._serialized_end=382
-  _globals['_GAMEINFO']._serialized_start=385
-  _globals['_GAMEINFO']._serialized_end=532
-  _globals['_PUBLISHREQUEST']._serialized_start=534
-  _globals['_PUBLISHREQUEST']._serialized_end=603
-  _globals['_MEDIANODE']._serialized_start=605
-  _globals['_MEDIANODE']._serialized_end=684
-  _globals['_MATCHUP']._serialized_start=687
-  _globals['_MATCHUP']._serialized_end=1550
+  _globals['_REPORTWINREQUEST']._serialized_end=292
+  _globals['_REPORTNSFWREQUEST']._serialized_start=294
+  _globals['_REPORTNSFWREQUEST']._serialized_end=364
+  _globals['_JOINCREDENTIALS']._serialized_start=366
+  _globals['_JOINCREDENTIALS']._serialized_end=411
+  _globals['_PLAYERGAMEREQUEST']._serialized_start=413
+  _globals['_PLAYERGAMEREQUEST']._serialized_end=466
+  _globals['_LOBBYREQUEST']._serialized_start=468
+  _globals['_LOBBYREQUEST']._serialized_end=517
+  _globals['_GETROUNDREQUEST']._serialized_start=519
+  _globals['_GETROUNDREQUEST']._serialized_end=571
+  _globals['_ROUNDINFO']._serialized_start=573
+  _globals['_ROUNDINFO']._serialized_end=680
+  _globals['_PUBLISHREQUEST']._serialized_start=682
+  _globals['_PUBLISHREQUEST']._serialized_end=751
+  _globals['_MATCHUP']._serialized_start=754
+  _globals['_MATCHUP']._serialized_end=1719
 # @@protoc_insertion_point(module_scope)

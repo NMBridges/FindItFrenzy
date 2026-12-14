@@ -3,27 +3,30 @@ import os
 import random
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# OBJECTS = [
+#     "a water bottle",
+#     "a coffee mug",
+#     "a spoon",
+#     "a fork",
+#     "a book",
+#     "a shoe",
+#     "a toothbrush",
+#     "a remote control",
+#     "a cell phone",
+#     "scissors",
+#     "a banana",
+#     "a backpack",
+#     "a pillow",
+#     "a towel",
+#     "a pen",
+#     "sunglasses",
+#     "a hat",
+#     "a bowl",
+#     "keys",
+#     "headphones",
+# ]
 OBJECTS = [
-    "a water bottle",
-    "a coffee mug",
-    "a spoon",
-    "a fork",
-    "a book",
-    "a shoe",
-    "a toothbrush",
-    "a remote control",
-    "a cell phone",
-    "scissors",
-    "a banana",
-    "a backpack",
-    "a pillow",
-    "a towel",
-    "a pen",
-    "sunglasses",
-    "a hat",
-    "a bowl",
-    "keys",
-    "headphones",
+    "a cell phone"
 ]
 
 

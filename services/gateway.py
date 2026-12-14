@@ -6,7 +6,6 @@ import time
 from collections import defaultdict, deque
 
 import grpc
-import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -14,7 +13,7 @@ from pydantic import BaseModel
 from minio import Minio
 
 
-from hh import signing, tokens
+from hh import tokens
 from hh.gen import account_pb2, account_pb2_grpc, leaderboard_pb2, leaderboard_pb2_grpc, matchup_pb2, matchup_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -252,54 +251,43 @@ async def leaderboard(limit_n: int = 20):
     }
 
 
-async def _game(user_id: str, game_id: str):
+async def _round(user_id: str, round_id: str):
     return await rpc(
-        app.state.matchup.GetGame(matchup_pb2.GetGameRequest(game_id=game_id, user_id=user_id))
+        app.state.matchup.GetRound(matchup_pb2.GetRoundRequest(round_id=round_id, user_id=user_id))
     )
 
 
-async def _post_media(info, game_id: str, user_id: str, path: str, payload: dict):
-    if not info.media_base_url:
-        raise HTTPException(status_code=503, detail="The media server is not available.")
-    async with httpx.AsyncClient(timeout=15) as client:
-        response = await client.post(
-            f"{info.media_base_url.rstrip('/')}{path}",
-            json=payload,
-            headers=signing.headers(game_id, user_id),
-        )
-    if response.status_code >= 400:
-        detail = "Could not connect to the media server."
-        try:
-            body_json = response.json()
-            if isinstance(body_json.get("detail"), str):
-                detail = body_json["detail"]
-        except Exception:
-            pass
-        raise HTTPException(status_code=response.status_code, detail=detail)
-    return response.json()
+@api.post("/lobbies/{lobby_id}/rematch")
+async def rematch(lobby_id: str, request: Request):
+    claims = bearer(request)
+    limit(f"rematch:{claims['sub']}", 20)
+    event = await rpc(
+        app.state.matchup.VoteRematch(matchup_pb2.PlayerGameRequest(game_id=lobby_id, user_id=claims["sub"]))
+    )
+    payload = json.loads(event.payload_json or "{}")
+    payload["type"] = event.type
+    return payload
 
 
-@api.post("/matches/{game_id}/join")
-async def join(game_id: str, request: Request):
+@api.post("/lobbies/{lobby_id}/join")
+async def join_lobby(lobby_id: str, request: Request):
     claims = bearer(request)
     limit(f"join:{claims['sub']}", 10)
-    info = await _game(claims["sub"], game_id)
-    return await _post_media(
-        info,
-        game_id,
-        claims["sub"],
-        "/internal/join",
-        {"game_id": game_id, "user_id": claims["sub"], "target": info.target, "mode": info.mode},
+    creds = await rpc(
+        app.state.matchup.JoinCall(matchup_pb2.LobbyRequest(lobby_id=lobby_id, user_id=claims["sub"]))
     )
+    return {"url": creds.url, "token": creds.token}
 
 
-@api.get("/games/{game_id}/frame")
-async def frame(game_id: str, request: Request):
+@api.get("/lobbies/{lobby_id}/rounds/{round_id}/frame")
+async def frame(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    await _game(claims["sub"], game_id)
+    info = await _round(claims["sub"], round_id)
+    if info.lobby_id != lobby_id:
+        raise HTTPException(status_code=404, detail="No victory frame.")
 
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
-    key = f"victory_frames/{game_id}.jpg"
+    key = f"victory_frames/{lobby_id}/{round_id}.jpg"
     try:
         obj = await asyncio.to_thread(client.get_object, MINIO_BUCKET, key)
     except Exception as exc:
@@ -316,12 +304,14 @@ async def frame(game_id: str, request: Request):
     return StreamingResponse(chunks(), media_type="image/jpeg")
 
 
-@api.get("/games/{game_id}/outline")
-async def outline(game_id: str, request: Request):
+@api.get("/lobbies/{lobby_id}/rounds/{round_id}/outline")
+async def outline(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    await _game(claims["sub"], game_id)
+    info = await _round(claims["sub"], round_id)
+    if info.lobby_id != lobby_id:
+        raise HTTPException(status_code=404, detail="No victory outline.")
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
-    key = f"victory_outlines/{game_id}.json"
+    key = f"victory_outlines/{lobby_id}/{round_id}.json"
     try:
         obj = await asyncio.to_thread(client.get_object, MINIO_BUCKET, key)
     except Exception as exc:

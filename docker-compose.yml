@@ -77,6 +77,8 @@ services:
       - "50000-50100:50000-50100/udp"
     volumes:
       - ./docker/livekit.yaml:/etc/livekit.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   account:
     build:
@@ -117,6 +119,12 @@ services:
       <<: *backend
       ACCOUNT_GRPC: account:50051
       LEADERBOARD_GRPC: leaderboard:50053
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
+      LIVEKIT_WEBHOOK_PORT: "8092"
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
@@ -127,61 +135,41 @@ services:
         condition: service_healthy
       leaderboard:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+    ports:
+      - "8092:8092"
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50052),2)"]
       interval: 3s
       timeout: 5s
       retries: 20
 
-  media:
+  scanner:
     build:
       context: .
-      dockerfile: docker/media.Dockerfile
+      dockerfile: docker/scanner.Dockerfile
     environment:
-      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       MATCHUP_GRPC: matchup:50052
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: house
       MINIO_SECRET_KEY: househunt-secret
       MINIO_BUCKET: finditfrenzy
-      MEDIA_NODE_ID: media-1
-      MEDIA_BASE_URL: http://media:8090
+      CONFIDENCE: ${CONFIDENCE:-0.25}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
-      LIVEKIT_URL: ws://livekit:7880
-      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}
-      LIVEKIT_API_KEY: devkey
-      LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
+      SCAN_HZ: ${SCAN_HZ:-4}
     depends_on:
-      livekit:
-        condition: service_started
       rabbitmq:
         condition: service_healthy
       matchup:
         condition: service_healthy
       minio:
         condition: service_healthy
-
-  object_worker:
-    build:
-      context: .
-      dockerfile: docker/object_worker.Dockerfile
-    environment:
-      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      CONFIDENCE: ${CONFIDENCE:-0.25}
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-
-  nsfw_worker:
-    build:
-      context: .
-      dockerfile: docker/nsfw_worker.Dockerfile
-    environment:
-      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+      livekit:
+        condition: service_started
 
   gateway:
     build:

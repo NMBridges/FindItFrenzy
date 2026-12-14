@@ -62,6 +62,6 @@ message User {
 
 message AddViolationRequest {
   string user_id = 1;
-  string game_id = 2;
+  string round_id = 2;
   string reason = 3;
 }

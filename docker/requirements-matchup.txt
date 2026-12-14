@@ -1,3 +1,5 @@
+aio-pika>=9
+livekit-api>=1.0
 grpcio>=1.68
 grpcio-tools>=1.68
 asyncpg>=0.30

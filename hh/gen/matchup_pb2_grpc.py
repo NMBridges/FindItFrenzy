@@ -71,27 +71,27 @@ class MatchupStub:
                 _registered_method=True)
         self.ReportNsfw = channel.unary_unary(
                 '/househunt.matchup.Matchup/ReportNsfw',
-                request_serializer=matchup__pb2.PlayerGameRequest.SerializeToString,
+                request_serializer=matchup__pb2.ReportNsfwRequest.SerializeToString,
                 response_deserializer=matchup__pb2.GameEvent.FromString,
                 _registered_method=True)
-        self.GetGame = channel.unary_unary(
-                '/househunt.matchup.Matchup/GetGame',
-                request_serializer=matchup__pb2.GetGameRequest.SerializeToString,
-                response_deserializer=matchup__pb2.GameInfo.FromString,
+        self.GetRound = channel.unary_unary(
+                '/househunt.matchup.Matchup/GetRound',
+                request_serializer=matchup__pb2.GetRoundRequest.SerializeToString,
+                response_deserializer=matchup__pb2.RoundInfo.FromString,
+                _registered_method=True)
+        self.JoinCall = channel.unary_unary(
+                '/househunt.matchup.Matchup/JoinCall',
+                request_serializer=matchup__pb2.LobbyRequest.SerializeToString,
+                response_deserializer=matchup__pb2.JoinCredentials.FromString,
+                _registered_method=True)
+        self.VoteRematch = channel.unary_unary(
+                '/househunt.matchup.Matchup/VoteRematch',
+                request_serializer=matchup__pb2.PlayerGameRequest.SerializeToString,
+                response_deserializer=matchup__pb2.GameEvent.FromString,
                 _registered_method=True)
         self.PublishToUser = channel.unary_unary(
                 '/househunt.matchup.Matchup/PublishToUser',
                 request_serializer=matchup__pb2.PublishRequest.SerializeToString,
-                response_deserializer=matchup__pb2.Empty.FromString,
-                _registered_method=True)
-        self.RegisterMedia = channel.unary_unary(
-                '/househunt.matchup.Matchup/RegisterMedia',
-                request_serializer=matchup__pb2.MediaNode.SerializeToString,
-                response_deserializer=matchup__pb2.Empty.FromString,
-                _registered_method=True)
-        self.HeartbeatMedia = channel.unary_unary(
-                '/househunt.matchup.Matchup/HeartbeatMedia',
-                request_serializer=matchup__pb2.MediaNode.SerializeToString,
                 response_deserializer=matchup__pb2.Empty.FromString,
                 _registered_method=True)
 
@@ -147,25 +147,25 @@ class MatchupServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetGame(self, request, context):
+    def GetRound(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def JoinCall(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def VoteRematch(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def PublishToUser(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def RegisterMedia(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def HeartbeatMedia(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -211,27 +211,27 @@ def add_MatchupServicer_to_server(servicer, server):
             ),
             'ReportNsfw': grpc.unary_unary_rpc_method_handler(
                     servicer.ReportNsfw,
-                    request_deserializer=matchup__pb2.PlayerGameRequest.FromString,
+                    request_deserializer=matchup__pb2.ReportNsfwRequest.FromString,
                     response_serializer=matchup__pb2.GameEvent.SerializeToString,
             ),
-            'GetGame': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetGame,
-                    request_deserializer=matchup__pb2.GetGameRequest.FromString,
-                    response_serializer=matchup__pb2.GameInfo.SerializeToString,
+            'GetRound': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetRound,
+                    request_deserializer=matchup__pb2.GetRoundRequest.FromString,
+                    response_serializer=matchup__pb2.RoundInfo.SerializeToString,
+            ),
+            'JoinCall': grpc.unary_unary_rpc_method_handler(
+                    servicer.JoinCall,
+                    request_deserializer=matchup__pb2.LobbyRequest.FromString,
+                    response_serializer=matchup__pb2.JoinCredentials.SerializeToString,
+            ),
+            'VoteRematch': grpc.unary_unary_rpc_method_handler(
+                    servicer.VoteRematch,
+                    request_deserializer=matchup__pb2.PlayerGameRequest.FromString,
+                    response_serializer=matchup__pb2.GameEvent.SerializeToString,
             ),
             'PublishToUser': grpc.unary_unary_rpc_method_handler(
                     servicer.PublishToUser,
                     request_deserializer=matchup__pb2.PublishRequest.FromString,
-                    response_serializer=matchup__pb2.Empty.SerializeToString,
-            ),
-            'RegisterMedia': grpc.unary_unary_rpc_method_handler(
-                    servicer.RegisterMedia,
-                    request_deserializer=matchup__pb2.MediaNode.FromString,
-                    response_serializer=matchup__pb2.Empty.SerializeToString,
-            ),
-            'HeartbeatMedia': grpc.unary_unary_rpc_method_handler(
-                    servicer.HeartbeatMedia,
-                    request_deserializer=matchup__pb2.MediaNode.FromString,
                     response_serializer=matchup__pb2.Empty.SerializeToString,
             ),
     }
@@ -449,7 +449,7 @@ class Matchup:
             request,
             target,
             '/househunt.matchup.Matchup/ReportNsfw',
-            matchup__pb2.PlayerGameRequest.SerializeToString,
+            matchup__pb2.ReportNsfwRequest.SerializeToString,
             matchup__pb2.GameEvent.FromString,
             options,
             channel_credentials,
@@ -462,7 +462,7 @@ class Matchup:
             _registered_method=True)
 
     @staticmethod
-    def GetGame(request,
+    def GetRound(request,
             target,
             options=(),
             channel_credentials=None,
@@ -475,9 +475,63 @@ class Matchup:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.matchup.Matchup/GetGame',
-            matchup__pb2.GetGameRequest.SerializeToString,
-            matchup__pb2.GameInfo.FromString,
+            '/househunt.matchup.Matchup/GetRound',
+            matchup__pb2.GetRoundRequest.SerializeToString,
+            matchup__pb2.RoundInfo.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def JoinCall(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/househunt.matchup.Matchup/JoinCall',
+            matchup__pb2.LobbyRequest.SerializeToString,
+            matchup__pb2.JoinCredentials.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def VoteRematch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/househunt.matchup.Matchup/VoteRematch',
+            matchup__pb2.PlayerGameRequest.SerializeToString,
+            matchup__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,
@@ -504,60 +558,6 @@ class Matchup:
             target,
             '/househunt.matchup.Matchup/PublishToUser',
             matchup__pb2.PublishRequest.SerializeToString,
-            matchup__pb2.Empty.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def RegisterMedia(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.matchup.Matchup/RegisterMedia',
-            matchup__pb2.MediaNode.SerializeToString,
-            matchup__pb2.Empty.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def HeartbeatMedia(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.matchup.Matchup/HeartbeatMedia',
-            matchup__pb2.MediaNode.SerializeToString,
             matchup__pb2.Empty.FromString,
             options,
             channel_credentials,
