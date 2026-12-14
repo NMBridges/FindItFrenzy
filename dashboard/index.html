@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find it Frenzy — Observability</title>
+  <style>
+    :root {
+      color: #f4f0e8;
+      background: #1c1916;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 3rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { font-size: 1.35rem; font-weight: 650; margin: 0; }
+    .meta { color: #b7aea3; font-size: 0.9rem; }
+    .error { color: #e7b2a4; min-height: 1.2rem; margin: 0 0 1rem; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+    article {
+      background: #2a2521;
+      border-radius: 16px;
+      padding: 1rem 1.1rem 0.9rem;
+    }
+    .label { margin: 0; color: #b7aea3; font-size: 0.85rem; }
+    .value {
+      margin: 0.35rem 0 0;
+      font-size: 2rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    .hint { margin: 0.35rem 0 0; color: #8a8175; font-size: 0.8rem; }
+    section { margin-top: 1.6rem; }
+    h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.35rem; }
+    .summary {
+      display: flex;
+      gap: 1.25rem;
+      color: #b7aea3;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.9rem;
+    }
+    .bucket {
+      display: grid;
+      grid-template-columns: 7.5rem 1fr 3rem;
+      align-items: center;
+      gap: 0.7rem;
+      margin: 0.35rem 0;
+    }
+    .bucket span:first-child, .bucket span:last-child {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .bucket span:last-child { text-align: right; color: #b7aea3; }
+    .track {
+      height: 0.7rem;
+      background: #1c1916;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fill {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: #d7a37a;
+      border-radius: 999px;
+    }
+    .note { color: #8a8175; font-size: 0.85rem; line-height: 1.45; max-width: 42rem; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 220px;
+      margin-top: 0.4rem;
+    }
+    @media (max-width: 720px) {
+      .cards { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Observability</h1>
+      <p class="meta" id="when">—</p>
+    </header>
+    <p class="error" id="error"></p>
+    <div class="cards">
+      <article>
+        <p class="label">Lobbies created today</p>
+        <p class="value" id="lobbies-created">—</p>
+        <p class="hint">Calendar day in your timezone</p>
+      </article>
+      <article>
+        <p class="label">Rounds played today</p>
+        <p class="value" id="rounds-played">—</p>
+        <p class="hint">Rounds that started today</p>
+      </article>
+      <article>
+        <p class="label">LiveKit rooms now</p>
+        <p class="value" id="rooms">—</p>
+        <p class="hint">Rooms with someone in them</p>
+      </article>
+      <article>
+        <p class="label">Lobbies now</p>
+        <p class="value" id="lobbies-now">—</p>
+        <p class="hint">Live, or open for a rematch</p>
+      </article>
+      <article>
+        <p class="label">Rounds now</p>
+        <p class="value" id="rounds-now">—</p>
+        <p class="hint">Rounds still in progress</p>
+      </article>
+      <article>
+        <p class="label">Scanner workers now</p>
+        <p class="value" id="workers">—</p>
+        <p class="hint">Processes consuming the scan queue</p>
+      </article>
+    </div>
+    <section>
+      <h2>Scanner latency over time</h2>
+      <p class="summary" id="series-summary">No scans in the last 15 minutes.</p>
+      <canvas id="series" aria-label="Scanner latency over the last 15 minutes"></canvas>
+    </section>
+    <section>
+      <h2>Scanner latency distribution</h2>
+      <p class="summary" id="summary">No scans in the last 15 minutes.</p>
+      <div id="histogram"></div>
+      <p class="note">From the player’s frame stamp to when the scanner finished its models. That includes the network, time waiting on the model, and inference. The player’s clock and the scanner’s clock can differ.</p>
+    </section>
+  </main>
+  <script>
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const ids = {
+      "lobbies-created": "lobbies_created_today",
+      "rounds-played": "rounds_played_today",
+      rooms: "livekit_rooms",
+      "lobbies-now": "lobbies_now",
+      "rounds-now": "rounds_now",
+      workers: "scanner_workers",
+    };
+
+    function drawSeries(latency) {
+      const canvas = document.getElementById("series");
+      const width = canvas.clientWidth || 640;
+      const height = 220;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { l: 56, r: 12, t: 14, b: 28 };
+      const plotW = width - pad.l - pad.r;
+      const plotH = height - pad.t - pad.b;
+      const start = latency.now - latency.window_seconds;
+      const points = latency.series;
+      const peak = points.reduce((max, point) => Math.max(max, point.ms), 0);
+      const yMax = Math.max(100, peak * 1.15);
+
+      ctx.strokeStyle = "#3a342e";
+      ctx.fillStyle = "#8a8175";
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+      ctx.lineWidth = 1;
+      for (const fraction of [0, 0.5, 1]) {
+        const y = pad.t + plotH * (1 - fraction);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l + plotW, y);
+        ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.textBaseline = fraction === 0 ? "bottom" : "middle";
+        ctx.fillText(`${Math.round(yMax * fraction)} ms`, pad.l - 8, y);
+      }
+
+      const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+      ctx.textBaseline = "top";
+      [[0, start, "left"], [0.5, (start + latency.now) / 2, "center"], [1, latency.now, "right"]].forEach(
+        ([fraction, stamp, align]) => {
+          ctx.textAlign = align;
+          ctx.fillText(clock.format(stamp * 1000), pad.l + plotW * fraction, pad.t + plotH + 8);
+        },
+      );
+
+      if (!points.length) return;
+      const xOf = (stamp) => pad.l + ((stamp - start) / latency.window_seconds) * plotW;
+      const yOf = (ms) => pad.t + plotH * (1 - ms / yMax);
+      ctx.strokeStyle = "#d7a37a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = xOf(point.t);
+        const y = yOf(point.ms);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      if (points.length === 1) {
+        ctx.fillStyle = "#d7a37a";
+        ctx.beginPath();
+        ctx.arc(xOf(points[0].t), yOf(points[0].ms), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function show(id, value) {
+      document.getElementById(id).textContent = value == null ? "unavailable" : String(value);
+    }
+
+    function render(data) {
+      document.getElementById("error").textContent = "";
+      document.getElementById("when").textContent = data.tz;
+      for (const [id, key] of Object.entries(ids)) show(id, data[key]);
+      const latency = data.latency;
+      const summaryText = latency.count
+        ? `${latency.count} scans · p50 ${latency.p50_ms} ms · p95 ${latency.p95_ms} ms`
+        : "No scans in the last 15 minutes.";
+      document.getElementById("series-summary").textContent = summaryText;
+      document.getElementById("summary").textContent = summaryText;
+      drawSeries(latency);
+      const peak = Math.max(1, ...latency.buckets.map((bucket) => bucket.count));
+      const histogram = document.getElementById("histogram");
+      histogram.replaceChildren();
+      for (const bucket of latency.buckets) {
+        const row = document.createElement("div");
+        row.className = "bucket";
+        const label = document.createElement("span");
+        label.textContent = bucket.label;
+        const track = document.createElement("div");
+        track.className = "track";
+        const fill = document.createElement("span");
+        fill.className = "fill";
+        fill.style.width = `${(bucket.count / peak) * 100}%`;
+        track.append(fill);
+        const count = document.createElement("span");
+        count.textContent = String(bucket.count);
+        row.append(label, track, count);
+        histogram.append(row);
+      }
+    }
+
+    async function load() {
+      try {
+        const response = await fetch("/api/metrics?tz=" + encodeURIComponent(tz));
+        if (!response.ok) throw new Error("metrics " + response.status);
+        render(await response.json());
+      } catch (err) {
+        document.getElementById("error").textContent = "The dashboard could not refresh.";
+      }
+    }
+
+    load();
+    setInterval(load, 2000);
+  </script>
+</body>
+</html>

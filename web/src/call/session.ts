@@ -39,7 +39,15 @@ export function createSession({
   onError: (err: Error) => void;
   credentials: (gameId: string) => Promise<{ url: string; token: string }>;
 }): CallSession {
-  const room = new Room({ adaptiveStream: true, dynacast: true });
+  const frameMetadataWorker = new Worker(
+    new URL("livekit-client/frame-metadata-worker", import.meta.url),
+    { type: "module" },
+  );
+  const room = new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    frameMetadata: { worker: frameMetadataWorker },
+  });
   const audio: HTMLMediaElement[] = [];
   const session: CallSession = {
     media,
@@ -69,7 +77,11 @@ export function createSession({
       const video = media.getVideoTracks()[0];
       const mic = media.getAudioTracks()[0];
       if (video) {
-        await room.localParticipant.publishTrack(video, { source: Track.Source.Camera, simulcast: true });
+        await room.localParticipant.publishTrack(video, {
+          source: Track.Source.Camera,
+          simulcast: true,
+          frameMetadata: { timestamp: true },
+        });
       }
       if (mic) {
         await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone });
@@ -89,6 +101,7 @@ export function createSession({
         sessionHolder.current = null;
       }
       void room.disconnect();
+      frameMetadataWorker.terminate();
       media.getTracks().forEach((track) => track.stop());
     },
   };

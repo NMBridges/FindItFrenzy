@@ -10,6 +10,7 @@ class ScanSession:
         self.user_id = user_id
         self.target = target
         self.key = f"{lobby_id}.{round_id}.{user_id}"
+        self.scanned = False
 
 
 class ScanHit:

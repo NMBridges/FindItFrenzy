@@ -2,7 +2,9 @@ import asyncio
 import io
 import json
 import logging
+import math
 import os
+import time
 
 import aio_pika
 import cv2
@@ -11,6 +13,7 @@ from livekit import rtc
 from minio import Minio
 
 from hh import broker, bus, picture
+from hh.observe import note_scan_latency
 from services.scanner.model import FrameModel, ScanHit, ScanSession
 from services.scanner.nsfw import NSFWModel
 from services.scanner.object import ObjectModel
@@ -122,7 +125,8 @@ class Scanner:
 
     async def recv(self, user_id, track, lobby_id, round_id, target, secret, live, done, reporting, errors) -> None:
         session = ScanSession(lobby_id, round_id, user_id, target)
-        stream = rtc.VideoStream(track, format=rtc.VideoBufferType.RGB24)
+        # One waiting frame. A newer frame replaces it, so a slow scan does not replay the ones in between.
+        stream = rtc.VideoStream(track, format=rtc.VideoBufferType.RGB24, capacity=1)
         try:
             async for event in stream:
                 if done.is_set():
@@ -136,16 +140,24 @@ class Scanner:
                 except ValueError:
                     log.warning("unexpected frame from %s", session.key)
                     continue
+                session.scanned = False
+                recorded_us = _recorded_us(event)
+                noted = False
                 for model in self.models:
                     hit = await asyncio.to_thread(model.scan_frame, session, image)
                     if hit is None or done.is_set():
                         continue
                     async with reporting:
+                        if not noted:
+                            noted = True
+                            _note(session, recorded_us)
                         if done.is_set():
                             return
                         if await self.report(hit, image, session, secret):
                             done.set()
                             return
+                if not noted:
+                    _note(session, recorded_us)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -197,6 +209,21 @@ class Scanner:
             log.info("nsfw %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
             return False
         return False
+
+
+def _recorded_us(event) -> int:
+    metadata = event.metadata
+    if metadata is not None and metadata.HasField("user_timestamp"):
+        return int(metadata.user_timestamp)
+    return 0
+
+
+def _note(session: ScanSession, recorded_us: int) -> None:
+    if not session.scanned or recorded_us <= 0:
+        return
+    latency_ms = (time.time() * 1_000_000 - recorded_us) / 1000
+    if math.isfinite(latency_ms) and 0 <= latency_ms <= 60_000:
+        note_scan_latency(latency_ms)
 
 
 async def serve(models: list[FrameModel], store: Minio) -> None:

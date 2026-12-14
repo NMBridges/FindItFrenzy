@@ -47,6 +47,7 @@ export MATCHING_GRPC="${MATCHING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
+export RABBIT_MGMT_URL="${RABBIT_MGMT_URL:-http://guest:guest@127.0.0.1:15673}"
 export LLM_STUB_PORT="${LLM_STUB_PORT:-8766}"
 export LLM_BASE_URL="${LLM_BASE_URL:-http://127.0.0.1:${LLM_STUB_PORT}}"
 export PYTHONPATH="$root"
@@ -69,6 +70,7 @@ trap cleanup EXIT INT TERM
 "$python" -m services.lobby &
 "$python" -m services.round &
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir hh &
+"$python" -m dashboard &
 
 if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
   echo "installing the scanner models into .venv"
@@ -82,4 +84,5 @@ npm run dev --prefix web -- --host 0.0.0.0 &
 # npm run dev --prefix web &
 
 echo "find it frenzy dev: https://localhost:5173 (LAN: https://${lan_ip}:5173)"
+echo "dashboard: http://127.0.0.1:8090"
 wait

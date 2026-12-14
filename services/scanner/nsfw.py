@@ -53,6 +53,7 @@ class NSFWModel(FrameModel):
             state = self.states.setdefault(session.key, ScanState())
             if state.kicked or random.random() >= state.nsfw_rate:
                 return None
+            session.scanned = True
             kick = state.on_nsfw(self.flagged(image)) == "kick"
         if kick:
             return ScanHit("kick")

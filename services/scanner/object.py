@@ -17,7 +17,7 @@ log = logging.getLogger("find_it_frenzy.scanner.object")
 DETECTOR = os.environ.get("DETECTOR", "yoloe-26n-seg.pt")
 CONFIDENCE = float(os.environ.get("CONFIDENCE", "0.25"))
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
-SCAN_HZ = float(os.environ.get("SCAN_HZ", "4"))
+SCAN_HZ = float(os.environ.get("SCAN_HZ", "30"))
 SCAN_INTERVAL = 1 / SCAN_HZ if SCAN_HZ > 0 else 0
 MASK_EPSILON = 0.004
 MASK_POINTS = 64
@@ -119,6 +119,7 @@ class ObjectModel(FrameModel):
             classes = [session.target] if session.target else ["object"]
             use_classes(self.model, self.cache, classes, self.active)
             height, width = image.shape[:2]
+            session.scanned = True
             detected = detection_for(predict(self.model, image, self.device), classes, width, height)
             state.note_scanned(small)
             self.next_at[session.key] = now + SCAN_INTERVAL

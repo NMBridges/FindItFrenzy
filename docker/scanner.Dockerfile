@@ -10,7 +10,7 @@ COPY requirements-worker.txt requirements-nsfw.txt ./
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir -r requirements-worker.txt -r requirements-nsfw.txt \
  && pip install --no-cache-dir --no-deps "ultralytics>=8.4" \
- && pip install --no-cache-dir "aio-pika>=9" "livekit>=1.0" "minio>=7.2" "av>=14" "grpcio>=1.68" "protobuf>=5" \
+ && pip install --no-cache-dir "aio-pika>=9" "livekit>=1.0" "minio>=7.2" "av>=14" "grpcio>=1.68" "protobuf>=5" "redis>=5" \
  && python -c "import cv2, clip; from ultralytics import YOLOE; YOLOE('yoloe-26m-seg.pt')"
 COPY hh hh
 COPY proto proto

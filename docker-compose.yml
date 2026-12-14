@@ -225,10 +225,36 @@ services:
       CONFIDENCE: ${CONFIDENCE:-0.25}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
       SCAN_HZ: ${SCAN_HZ:-4}
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       minio:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://house:house@postgres:5432/househunt
+      REDIS_URL: redis://redis:6379/0
+      RABBIT_MGMT_URL: http://guest:guest@rabbitmq:15672
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       livekit:
         condition: service_started

@@ -62,6 +62,7 @@ export default function App() {
   const [leftIds, setLeftIds] = useState<string[]>([]);
   const [startingAgain, setStartingAgain] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const guestAttempt = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
   const lobbySocketRef = useRef<ReturnType<typeof connectLobbySocket> | null>(null);
@@ -128,12 +129,26 @@ export default function App() {
         },
         onEnded: (message) => {
           const result = resultFor(message);
+          if (result.you_kicked) {
+            sessionRef.current?.stop();
+            closeLobby();
+            joiningId.current = null;
+            setStartingAgain(false);
+            setRematchWaiting(false);
+            setRematchVoters([]);
+            setLeftIds([]);
+            setGame(null);
+            setResult(null);
+            setStatus("Idle");
+            setScreen("lobby");
+            setRemoved(true);
+            return;
+          }
           setResult(result);
           setStartingAgain(false);
           setRematchWaiting(false);
           setRematchVoters([]);
-          setStatus(result.you_kicked ? "Removed" : result.you_won ? "You found it" : "Round over");
-          if (result.you_kicked) sessionRef.current?.stop();
+          setStatus(result.you_won ? "You found it" : "Round over");
         },
         onOpponentLeft: (left) => {
           if (!left || left === userId) return;
@@ -378,6 +393,32 @@ export default function App() {
       {guest.isError && !user ? (
         <button type="button" onClick={() => guest.mutate()}>Play as guest</button>
       ) : null}
+      <AnimatePresence>
+        {removed ? (
+          <motion.div
+            key="removed"
+            className="overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            <motion.div
+              className="removed"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="removed-title"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+            >
+              <h2 id="removed-title">You were removed for NSFW content.</h2>
+              <button type="button" onClick={() => setRemoved(false)}>Close</button>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       <AnimatePresence>
         {accountOpen && user?.kind !== "account" ? (
           <Auth key="auth" login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
