@@ -13,54 +13,46 @@ type PlayProps = {
   remaining: number | null;
   starting: boolean;
   rematchWaiting: boolean;
+  rematchVoters: string[];
+  leftIds: string[];
   onRematch: () => void;
   onRequeue: () => void;
-  onSolo: (difficulty: string) => void;
+  onAgain: (difficulty: string) => void;
   onMenu: () => void;
 };
 
-export function Play({ game, userId, result, remaining, starting, rematchWaiting, onRematch, onRequeue, onSolo, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
-  const [count, setCount] = useState<number | null>(null);
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
   const outline = useOutline(result?.outline_url);
   const solo = Boolean(game.solo);
   const others = (game.participants ?? []).filter((person) => person.user_id !== userId);
+  const othersHere = others.filter((person) => !leftIds.includes(person.user_id));
+  const alone = !solo && (others.length > 0 ? othersHere.length === 0 : leftIds.length > 0);
+  const otherRequested = rematchVoters.some((id) => id !== userId && !leftIds.includes(id));
   const remoteName = others.map((person) => person.display_name).join(", ") || "Player";
   const deadlineAt = game.live && game.deadline_at ? game.deadline_at : null;
+  const startsAt = !game.live && !result && game.starts_at ? game.starts_at : null;
   const [syncedDeadline, setSyncedDeadline] = useState(deadlineAt);
+  const [syncedStart, setSyncedStart] = useState(startsAt);
   if (syncedDeadline !== deadlineAt) {
     setSyncedDeadline(deadlineAt);
     setTick(Date.now());
   }
+  if (syncedStart !== startsAt) {
+    setSyncedStart(startsAt);
+    setTick(Date.now());
+  }
   useEffect(() => {
-    if (!deadlineAt) return undefined;
+    if (!deadlineAt && !startsAt) return undefined;
     const timer = window.setInterval(() => setTick(Date.now()), 250);
     return () => window.clearInterval(timer);
-  }, [deadlineAt]);
-  useEffect(() => {
-    const seconds = game.countdown_seconds;
-    if (!seconds || game.live) {
-      setCount(null);
-      return undefined;
-    }
-    let left = seconds;
-    setCount(seconds);
-    const timer = window.setInterval(() => {
-      left -= 1;
-      if (left <= 1) {
-        setCount(1);
-        window.clearInterval(timer);
-        return;
-      }
-      setCount(left);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [game.countdown_seconds, game.live, game.game_id, game.round_id]);
+  }, [deadlineAt, startsAt]);
+  const count = startsAt ? Math.ceil((Date.parse(startsAt) - tick) / 1000) : null;
   const deadline = game.deadline_at ? Math.max(0, Math.ceil((Date.parse(game.deadline_at) - tick) / 1000)) : null;
-  const showCountdown = count != null && !game.live && !result;
-  const connecting = !game.live && !result && !game.countdown_seconds;
+  const showCountdown = count != null && count > 0 && !game.live && !result;
+  const connecting = !game.live && !result && !game.starts_at;
   const showClock = Boolean(game.live && deadline != null && !result);
   const present = useIsPresent();
   const settle = {
@@ -73,12 +65,12 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
       <div className="again">
         {solo ? (
           <>
-            <ActionButton disabled={starting} onClick={() => onSolo(difficulty)}>Play again</ActionButton>
+            <ActionButton disabled={starting} onClick={() => onAgain(difficulty)}>Play again</ActionButton>
             <TimePicker value={difficulty} onChange={setDifficulty} />
           </>
         ) : (
           <>
-            <ActionButton disabled={rematchWaiting} onClick={onRematch}>
+            <ActionButton disabled={rematchWaiting || alone} dot={otherRequested} onClick={onRematch}>
               {rematchWaiting ? "Waiting" : "Rematch"}
             </ActionButton>
             <ActionButton onClick={onRequeue}>Requeue</ActionButton>
@@ -163,11 +155,12 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
 
 type ActionButtonProps = {
   disabled?: boolean;
+  dot?: boolean;
   onClick: () => void;
   children: ReactNode;
 };
 
-function ActionButton({ disabled, onClick, children }: ActionButtonProps) {
+function ActionButton({ disabled, dot, onClick, children }: ActionButtonProps) {
   return (
     <motion.button
       type="button"
@@ -177,6 +170,7 @@ function ActionButton({ disabled, onClick, children }: ActionButtonProps) {
       whileHover={disabled ? undefined : { y: -2 }}
       whileTap={disabled ? undefined : { scale: 0.97 }}
     >
+      {dot ? <span className="rematch-dot" role="img" aria-label="Opponent requested a rematch" /> : null}
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
         <path d="M21 3v6h-6" />

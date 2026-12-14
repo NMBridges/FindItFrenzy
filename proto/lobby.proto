@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package househunt.lobby;
+
+service Lobby {
+  rpc Create(CreateRequest) returns (LobbyInfo);
+  rpc GetCredentials(LobbyRequest) returns (JoinCredentials);
+  rpc GetLobby(LobbyId) returns (LobbyInfo);
+  rpc ClearActiveRound(ClearActiveRoundRequest) returns (LobbyInfo);
+  rpc Watch(WatchRequest) returns (stream GameEvent);
+}
+
+message Empty {}
+
+message CreateRequest {
+  string kind = 1;
+  string pool = 2;
+  repeated string user_ids = 3;
+  string difficulty = 4;
+}
+
+message LobbyRequest {
+  string lobby_id = 1;
+  string user_id = 2;
+}
+
+message LobbyId {
+  string lobby_id = 1;
+}
+
+message ClearActiveRoundRequest {
+  string lobby_id = 1;
+  string round_id = 2;
+}
+
+message WatchRequest {
+  string lobby_id = 1;
+  string user_id = 2;
+}
+
+message LobbyInfo {
+  string lobby_id = 1;
+  string kind = 2;
+  string status = 3;
+  string active_round = 4;
+  repeated string participants = 5;
+  string difficulty = 6;
+  string pool = 7;
+}
+
+message JoinCredentials {
+  string url = 1;
+  string token = 2;
+}
+
+message GameEvent {
+  string type = 1;
+  string payload_json = 2;
+}

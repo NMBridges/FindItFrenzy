@@ -507,6 +507,7 @@ button.menu-link:hover {
 }
 
 button.action {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -514,6 +515,27 @@ button.action {
   padding: 0.8rem 1.2rem;
   border-radius: 14px;
   font-weight: 600;
+}
+
+.rematch-dot {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #e85d4c;
+  animation: rematch-pulse 1.4s ease-out infinite;
+}
+
+@keyframes rematch-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(232, 93, 76, 0.55); }
+  70% { box-shadow: 0 0 0 0.45rem rgba(232, 93, 76, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(232, 93, 76, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rematch-dot { animation: none; }
 }
 
 .videos {

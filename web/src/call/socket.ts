@@ -1,13 +1,9 @@
-import type { ServerMessage, SocketHandlers } from "../types";
+import type { ClientMessage, LobbyHandlers, LobbyMessage, MatchingHandlers, MatchingMessage } from "../types";
 
 const RETRY_MS = [500, 1000, 2000, 5000];
 const UNAUTHORIZED = 4401;
 
-// Holds a socket open until close() is called, reconnecting whenever it drops.
-// The server sends the player's current state first on every connection, so a reconnect catches up.
-export function connectSocket(access: string, handlers: SocketHandlers) {
-  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-  const url = `${protocol}://${window.location.host}/api/ws?access_token=${encodeURIComponent(access)}`;
+function hold(url: string, onMessage: (raw: string) => void, onUnauthorized: () => void) {
   let socket: WebSocket | null = null;
   let timer: number | undefined;
   let failures = 0;
@@ -18,43 +14,14 @@ export function connectSocket(access: string, handlers: SocketHandlers) {
     socket = current;
     current.addEventListener("message", (event) => {
       failures = 0;
-      const message = JSON.parse(String(event.data)) as ServerMessage;
-      switch (message.type) {
-        case "idle":
-          handlers.onIdle();
-          break;
-        case "queued":
-          handlers.onQueued();
-          break;
-        case "matched":
-        case "solo":
-          handlers.onPlay(message);
-          break;
-        case "countdown":
-          handlers.onCountdown(message);
-          break;
-        case "started":
-          handlers.onStarted(message);
-          break;
-        case "ended":
-          handlers.onEnded(message);
-          break;
-        case "opponent_left":
-          handlers.onOpponentLeft();
-          break;
-        case "closed":
-          handlers.onClosed();
-          break;
-        default:
-          break;
-      }
+      onMessage(String(event.data));
     });
     current.addEventListener("close", (event) => {
       if (closed) return;
       if (event.code === UNAUTHORIZED) {
         // The same token would be refused again. A fresh one opens a new connection.
         closed = true;
-        handlers.onUnauthorized();
+        onUnauthorized();
         return;
       }
       timer = window.setTimeout(open, RETRY_MS[Math.min(failures, RETRY_MS.length - 1)]);
@@ -64,10 +31,78 @@ export function connectSocket(access: string, handlers: SocketHandlers) {
 
   open();
   return {
+    send: (message: ClientMessage) => {
+      if (socket?.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify(message));
+      return true;
+    },
     close: () => {
       closed = true;
       window.clearTimeout(timer);
       socket?.close();
     },
   };
+}
+
+function socketUrl(access: string, path: string) {
+  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${protocol}://${window.location.host}${path}?access_token=${encodeURIComponent(access)}`;
+}
+
+// Holds the matchmaking socket open until close() is called, reconnecting whenever it drops.
+export function connectSocket(access: string, handlers: MatchingHandlers) {
+  return hold(socketUrl(access, "/api/matching/ws"), (raw) => {
+    const message = JSON.parse(raw) as MatchingMessage;
+    switch (message.type) {
+      case "idle":
+        handlers.onIdle();
+        break;
+      case "queued":
+        handlers.onQueued();
+        break;
+      case "ready":
+        handlers.onReady(message);
+        break;
+      case "error":
+        handlers.onError(message.detail);
+        break;
+      default:
+        break;
+    }
+  }, handlers.onUnauthorized);
+}
+
+// Holds a lobby socket open until close() is called, reconnecting whenever it drops.
+export function connectLobbySocket(access: string, lobbyId: string, handlers: LobbyHandlers) {
+  return hold(socketUrl(access, `/api/lobbies/${lobbyId}/ws`), (raw) => {
+    const message = JSON.parse(raw) as LobbyMessage;
+    switch (message.type) {
+      case "round":
+        handlers.onRound(message);
+        break;
+      case "countdown_start":
+        handlers.onCountdown(message);
+        break;
+      case "started":
+        handlers.onStarted(message);
+        break;
+      case "ended":
+        handlers.onEnded(message);
+        break;
+      case "opponent_left":
+        handlers.onOpponentLeft(message.user_id || "");
+        break;
+      case "closed":
+        handlers.onClosed();
+        break;
+      case "rematch":
+        handlers.onRematch(message);
+        break;
+      case "error":
+        handlers.onError(message.detail);
+        break;
+      default:
+        break;
+    }
+  }, handlers.onUnauthorized);
 }

@@ -3,5 +3,5 @@ livekit-api>=1.0
 grpcio>=1.68
 grpcio-tools>=1.68
 asyncpg>=0.30
-httpx>=0.27
+redis>=5
 protobuf>=5

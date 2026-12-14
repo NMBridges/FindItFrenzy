@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package househunt.round;
+
+service Round {
+  rpc CreateRound(CreateRoundRequest) returns (RoundInfo);
+  rpc GetRound(GetRoundRequest) returns (RoundInfo);
+  rpc DidUserParticipate(ParticipationRequest) returns (Participation);
+  rpc ListRounds(ListRoundsRequest) returns (RoundList);
+  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+}
+
+message CreateRoundRequest {
+  string lobby_id = 1;
+  string target = 2;
+  string target_article = 3;
+  int32 limit_seconds = 4;
+  string difficulty = 5;
+}
+
+message GetRoundRequest {
+  string round_id = 1;
+  string user_id = 2;
+}
+
+message ParticipationRequest {
+  string round_id = 1;
+  string user_id = 2;
+}
+
+message Participation {
+  bool participated = 1;
+}
+
+message ListRoundsRequest {
+  string user_id = 1;
+  // Last round_id from the previous page. Empty reads the newest page.
+  string before_id = 2;
+  int32 limit = 3;
+}
+
+message RoundInfo {
+  string round_id = 1;
+  string lobby_id = 2;
+  string status = 3;
+  string target = 4;
+  string kind = 5;
+  string mode = 6;
+  string created_at = 7;
+  repeated string members = 8;
+}
+
+message RoundList {
+  repeated RoundInfo rounds = 1;
+}
+
+message ResolveRequest {
+  string round_id = 1;
+  string reason = 2;
+}
+
+message ResolveResponse {
+  bool ended = 1;
+}

@@ -11,11 +11,12 @@ CREATE TABLE IF NOT EXISTS lobbies (
 CREATE TABLE IF NOT EXISTS lobby_members (
     lobby_id UUID NOT NULL REFERENCES lobbies (id),
     user_id UUID NOT NULL REFERENCES users (id),
-    joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    left_at TIMESTAMPTZ,
-    rematch_vote BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (lobby_id, user_id)
 );
+
+ALTER TABLE lobby_members DROP COLUMN IF EXISTS joined_at;
+ALTER TABLE lobby_members DROP COLUMN IF EXISTS left_at;
+ALTER TABLE lobby_members DROP COLUMN IF EXISTS rematch_vote;
 
 CREATE TABLE IF NOT EXISTS rounds (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -32,28 +33,31 @@ CREATE TABLE IF NOT EXISTS rounds (
     victory_frame_key TEXT,
     victory_outline_key TEXT,
     report_secret_hash TEXT,
-    scanner_joined BOOLEAN NOT NULL DEFAULT FALSE,
     scan_published BOOLEAN NOT NULL DEFAULT FALSE,
-    countdown_until TIMESTAMPTZ,
     clock_started_at TIMESTAMPTZ,
     started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ended_at TIMESTAMPTZ,
     UNIQUE (lobby_id, round_number)
 );
 
+ALTER TABLE rounds DROP COLUMN IF EXISTS scanner_joined;
+ALTER TABLE rounds DROP COLUMN IF EXISTS countdown_until;
+ALTER TABLE matches DROP COLUMN IF EXISTS scanner_joined;
+ALTER TABLE matches DROP COLUMN IF EXISTS countdown_until;
+ALTER TABLE solo_runs DROP COLUMN IF EXISTS scanner_joined;
+ALTER TABLE solo_runs DROP COLUMN IF EXISTS countdown_until;
+
 CREATE TABLE IF NOT EXISTS round_participants (
     round_id UUID NOT NULL REFERENCES rounds (id),
     user_id UUID NOT NULL REFERENCES users (id),
-    joined_call BOOLEAN NOT NULL DEFAULT FALSE,
     rating_before INT,
     rating_after INT,
     PRIMARY KEY (round_id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS lobby_seats (
-    user_id UUID PRIMARY KEY REFERENCES users (id),
-    lobby_id UUID NOT NULL REFERENCES lobbies (id)
-);
+ALTER TABLE round_participants DROP COLUMN IF EXISTS joined_call;
+
+DROP TABLE IF EXISTS lobby_seats;
 
 CREATE INDEX IF NOT EXISTS lobbies_open_idx ON lobbies (status, open_until);
 CREATE INDEX IF NOT EXISTS rounds_lobby_idx ON rounds (lobby_id, round_number);

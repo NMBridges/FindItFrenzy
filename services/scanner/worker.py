@@ -6,13 +6,11 @@ import os
 
 import aio_pika
 import cv2
-import grpc
 import numpy as np
 from livekit import rtc
 from minio import Minio
 
-from hh import broker, picture
-from hh.gen import matchup_pb2, matchup_pb2_grpc
+from hh import broker, bus, picture
 from services.scanner.model import FrameModel, ScanHit, ScanSession
 from services.scanner.nsfw import NSFWModel
 from services.scanner.object import ObjectModel
@@ -21,7 +19,6 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 logging.getLogger("livekit").setLevel(logging.ERROR)
 log = logging.getLogger("find_it_frenzy.scanner")
 
-MATCHUP = os.environ.get("MATCHUP_GRPC", "127.0.0.1:50052")
 MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
 MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
 MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
@@ -40,9 +37,8 @@ def prefer_medium(publication: rtc.RemoteTrackPublication) -> None:
 
 
 class Scanner:
-    def __init__(self, models: list[FrameModel], matchup, store: Minio):
+    def __init__(self, models: list[FrameModel], store: Minio):
         self.models = models
-        self.matchup = matchup
         self.store = store
 
     async def run_room(self, job: dict) -> None:
@@ -181,33 +177,30 @@ class Scanner:
                 len(outline),
                 content_type="application/json",
             )
-            await self.matchup.ReportWin(
-                matchup_pb2.ReportWinRequest(
-                    round_id=session.round_id,
-                    user_id=session.user_id,
-                    frame_key=frame_key,
-                    outline_key=outline_key,
-                    secret=secret,
-                )
+            await bus.publish_game(
+                "object_found",
+                session.lobby_id,
+                round_id=session.round_id,
+                user_id=session.user_id,
+                payload={"frame_key": frame_key, "outline_key": outline_key, "secret": secret},
             )
             log.info("win %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
             return True
         if hit.kind == "kick":
-            event = await self.matchup.ReportNsfw(
-                matchup_pb2.ReportNsfwRequest(round_id=session.round_id, user_id=session.user_id, secret=secret)
+            await bus.publish_game(
+                "nsfw_found",
+                session.lobby_id,
+                round_id=session.round_id,
+                user_id=session.user_id,
+                payload={"secret": secret},
             )
             log.info("nsfw %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
-            try:
-                body = json.loads(event.payload_json or "{}")
-            except json.JSONDecodeError:
-                return True
-            return bool(body.get("ended", True))
+            return False
         return False
 
 
 async def serve(models: list[FrameModel], store: Minio) -> None:
-    matchup = matchup_pb2_grpc.MatchupStub(grpc.aio.insecure_channel(MATCHUP))
-    scanner = Scanner(models, matchup, store)
+    scanner = Scanner(models, store)
     connection = await aio_pika.connect_robust(broker.RABBIT_URL)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=4)

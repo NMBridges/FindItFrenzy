@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { connectSocket } from "./call/socket";
+import { connectLobbySocket, connectSocket } from "./call/socket";
 import { createSession, type CallSession } from "./call/session";
 import { Auth } from "./components/Auth";
 import { Header } from "./components/Header";
@@ -13,7 +13,7 @@ import {
   meKey,
   sessionKey,
   useGuest,
-  useJoin,
+  useCredentials,
   useJoinQueue,
   useLeaderboard,
   useLeaveQueue,
@@ -22,7 +22,6 @@ import {
   useMe,
   useRegister,
   useSession,
-  useRematch,
   useSolo,
 } from "./queries";
 import type { Game, RoundResult, Screen } from "./types";
@@ -51,8 +50,7 @@ export default function App() {
   const joinQueue = useJoinQueue();
   const leaveQueue = useLeaveQueue();
   const solo = useSolo();
-  const joinCall = useJoin();
-  const rematch = useRematch();
+  const credentials = useCredentials();
   const [screen, setScreen] = useState<Screen>("lobby");
   const [game, setGame] = useState<Game | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
@@ -60,11 +58,16 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState("");
   const [rematchWaiting, setRematchWaiting] = useState(false);
+  const [rematchVoters, setRematchVoters] = useState<string[]>([]);
+  const [leftIds, setLeftIds] = useState<string[]>([]);
+  const [startingAgain, setStartingAgain] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const guestAttempt = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
+  const lobbySocketRef = useRef<ReturnType<typeof connectLobbySocket> | null>(null);
   const sessionRef = useRef<CallSession | null>(null);
   const startCallRef = useRef<((message: Game) => Promise<void>) | null>(null);
+  const joiningId = useRef<string | null>(null);
   const latest = useRef({ game, result, status });
   latest.current = { game, result, status };
   const board = useLeaderboard(screen === "board" && Boolean(session.data));
@@ -73,9 +76,99 @@ export default function App() {
 
   useEffect(() => {
     if (!access) return undefined;
+    const userId = session.data?.user_id || "";
+
+    function resultFor(message: RoundResult): RoundResult {
+      const rating = message.ratings?.[userId];
+      return {
+        ...message,
+        you_won: Boolean(message.you_won || (message.winner_id && message.winner_id === userId)),
+        you_kicked: Boolean(message.you_kicked || (message.kicked_user_id && message.kicked_user_id === userId)),
+        rating_before: rating?.before ?? message.rating_before ?? null,
+        rating_after: rating?.after ?? message.rating_after ?? null,
+      };
+    }
+
+    function closeLobby() {
+      lobbySocketRef.current?.close();
+      lobbySocketRef.current = null;
+    }
+
+    function openLobby(lobbyId: string) {
+      closeLobby();
+      lobbySocketRef.current = connectLobbySocket(access, lobbyId, {
+        onRound: (message) => {
+          const connected = sessionRef.current && !sessionRef.current.stopping;
+          const same = joiningId.current === message.game_id || (connected && latest.current.game?.game_id === message.game_id);
+          setStartingAgain(false);
+          setRematchWaiting(false);
+          setRematchVoters([]);
+          setLeftIds([]);
+          setResult(null);
+          setGame({ ...message, live: false });
+          setStatus(same ? "Get ready" : "Connecting");
+          setScreen("play");
+          if (!same) void startCallRef.current?.(message);
+        },
+        onCountdown: (message) => {
+          setGame((current) => (
+            current && current.game_id === message.game_id
+              ? { ...current, starts_at: message.starts_at, live: false }
+              : current
+          ));
+          setStatus("Get ready");
+        },
+        onStarted: (message) => {
+          setGame((current) => (
+            current && current.game_id === message.game_id
+              ? { ...current, ...message, starts_at: undefined, live: true }
+              : current
+          ));
+          setStatus("Live");
+        },
+        onEnded: (message) => {
+          const result = resultFor(message);
+          setResult(result);
+          setStartingAgain(false);
+          setRematchWaiting(false);
+          setRematchVoters([]);
+          setStatus(result.you_kicked ? "Removed" : result.you_won ? "You found it" : "Round over");
+          if (result.you_kicked) sessionRef.current?.stop();
+        },
+        onOpponentLeft: (left) => {
+          if (!left || left === userId) return;
+          setLeftIds((current) => current.includes(left) ? current : [...current, left]);
+          setStatus("Your opponent left");
+        },
+        onRematch: (message) => {
+          setRematchVoters(message.voters);
+          setRematchWaiting(message.voters.includes(userId));
+        },
+        onClosed: () => {
+          closeLobby();
+          sessionRef.current?.stop();
+          setStartingAgain(false);
+          setRematchWaiting(false);
+          setRematchVoters([]);
+          setLeftIds([]);
+          setGame(null);
+          setResult(null);
+          setStatus("Idle");
+          setScreen("lobby");
+          void queryClient.invalidateQueries({ queryKey: meKey });
+        },
+        onError: (detail) => {
+          setStartingAgain(false);
+          setRematchWaiting(false);
+          setRematchVoters([]);
+          setNotice(detail);
+        },
+        onUnauthorized: () => void queryClient.refetchQueries({ queryKey: sessionKey }),
+      });
+    }
+
     const socket = connectSocket(access, {
       onIdle: () => {
-        // Opens every connection, reconnects included, when the server holds no queue entry or round for us.
         const seen = latest.current;
         if (seen.result) return;
         if (seen.game) {
@@ -84,6 +177,7 @@ export default function App() {
         } else if (seen.status === "Waiting for an opponent") {
           setNotice("You were disconnected and left the queue.");
         }
+        closeLobby();
         setStatus("Idle");
         setGame(null);
         setScreen((current) => (current === "play" ? "lobby" : current));
@@ -92,52 +186,24 @@ export default function App() {
         setStatus("Waiting for an opponent");
         setScreen("lobby");
       },
-      onPlay: (message) => {
-        setRematchWaiting(false);
+      onReady: (message) => {
         setResult(null);
-        setGame({ ...message, live: false });
+        setGame({ game_id: message.game_id, target: "", solo: message.solo, live: false });
         setStatus("Connecting");
         setScreen("play");
-        void startCallRef.current?.(message);
+        openLobby(message.game_id);
+        void startCallRef.current?.({ game_id: message.game_id, target: "", solo: message.solo });
       },
-      onCountdown: (message) => {
-        setGame((current) => (
-          current && current.game_id === message.game_id
-            ? { ...current, countdown_seconds: message.seconds, live: false }
-            : current
-        ));
-        setStatus("Get ready");
-      },
-      onStarted: (message) => {
-        setGame((current) => (
-          current && current.game_id === message.game_id
-            ? { ...current, ...message, countdown_seconds: undefined, live: true }
-            : current
-        ));
-        setStatus("Live");
-      },
-      onEnded: (message) => {
-        setResult(message);
-        setStatus(message.you_kicked ? "Removed" : message.you_won ? "You found it" : "Round over");
-        if (message.you_kicked) sessionRef.current?.stop();
-      },
-      onOpponentLeft: () => setStatus("Your opponent left"),
-      onClosed: () => {
-        sessionRef.current?.stop();
-        setGame(null);
-        setResult(null);
-        setStatus("Idle");
-        setScreen("lobby");
-        void queryClient.invalidateQueries({ queryKey: meKey });
-      },
+      onError: (detail) => setNotice(detail),
       onUnauthorized: () => void queryClient.refetchQueries({ queryKey: sessionKey }),
     });
     socketRef.current = socket;
     return () => {
       socket.close();
+      closeLobby();
       sessionRef.current?.stop();
     };
-  }, [access, queryClient]);
+  }, [access, queryClient, session.data?.user_id]);
 
   useEffect(() => {
     if (session.data) {
@@ -162,12 +228,13 @@ export default function App() {
 
   function resetErrors() {
     setNotice("");
-    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, joinCall, rematch]) {
+    for (const mutation of [login, register, guest, joinQueue, leaveQueue, solo, credentials]) {
       mutation.reset();
     }
   }
 
   async function startCall(message: Game) {
+    joiningId.current = message.game_id;
     sessionRef.current?.stop();
     resetErrors();
     let media: MediaStream;
@@ -182,7 +249,7 @@ export default function App() {
       media,
       gameId: message.game_id,
       onError: (err) => setNotice(err.message || "The connection failed."),
-      join: (gameId) => joinCall.mutateAsync(gameId),
+      credentials: (gameId) => credentials.mutateAsync(gameId),
     });
     sessionRef.current = call;
     try {
@@ -220,6 +287,17 @@ export default function App() {
     solo.mutate(difficulty);
   }
 
+  function playAgain(difficulty: string) {
+    if (!game) return;
+    resetErrors();
+    setStartingAgain(true);
+    const sent = lobbySocketRef.current?.send({ type: "rematch", game_id: game.game_id, difficulty });
+    if (!sent) {
+      setStartingAgain(false);
+      setNotice("The connection dropped. Try again.");
+    }
+  }
+
   function leavePlay() {
     setResult(null);
     setGame(null);
@@ -229,7 +307,12 @@ export default function App() {
   function voteRematch() {
     if (!game) return;
     resetErrors();
-    rematch.mutate(game.game_id, { onSuccess: () => setRematchWaiting(true) });
+    const sent = lobbySocketRef.current?.send({ type: "rematch", game_id: game.game_id });
+    if (!sent) {
+      setNotice("The connection dropped. Try again.");
+      return;
+    }
+    setRematchWaiting(true);
   }
 
   function requeue() {
@@ -239,7 +322,14 @@ export default function App() {
   }
 
   function menu() {
+    joiningId.current = null;
+    lobbySocketRef.current?.close();
+    lobbySocketRef.current = null;
     sessionRef.current?.stop();
+    setStartingAgain(false);
+    setRematchWaiting(false);
+    setRematchVoters([]);
+    setLeftIds([]);
     setStatus("Idle");
     leavePlay();
   }
@@ -247,6 +337,7 @@ export default function App() {
   function logout() {
     sessionRef.current?.stop();
     socketRef.current?.close();
+    lobbySocketRef.current?.close();
     setGame(null);
     setResult(null);
     setStatus("Idle");
@@ -255,7 +346,7 @@ export default function App() {
   }
 
   const remaining = result?.open_until ? Math.max(0, Math.ceil((Date.parse(result.open_until) - now) / 1000)) : null;
-  const error = notice || problem(guest, joinQueue, leaveQueue, solo, joinCall, rematch, screen === "board" ? board : null);
+  const error = notice || problem(guest, joinQueue, leaveQueue, solo, credentials, screen === "board" ? board : null);
   const waiting = !user && (session.isPending || guest.isPending);
   const back = () => setScreen(game ? "play" : "lobby");
   const page = screen === "board" || screen === "profile" ? screen : "main";
@@ -310,11 +401,13 @@ export default function App() {
                     userId={user.user_id}
                     result={result}
                     remaining={remaining}
-                    starting={solo.isPending}
-                    rematchWaiting={rematchWaiting || rematch.isPending}
+                    starting={startingAgain}
+                    rematchWaiting={rematchWaiting}
+                    rematchVoters={rematchVoters}
+                    leftIds={leftIds}
                     onRematch={voteRematch}
                     onRequeue={requeue}
-                    onSolo={startSolo}
+                    onAgain={playAgain}
                     onMenu={menu}
                   />
                 </motion.div>

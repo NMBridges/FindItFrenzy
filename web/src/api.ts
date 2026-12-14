@@ -1,4 +1,4 @@
-import type { Game, Leaderboard, Outline, Profile, Session } from "./types";
+import type { Leaderboard, Outline, Profile, Session } from "./types";
 
 let accessToken = "";
 
@@ -53,10 +53,9 @@ export const api = {
   me: () => request<Profile>("/api/me"),
   queue: () => request<{ type: string }>("/api/queue", { method: "POST" }),
   leaveQueue: () => request<{ type: string }>("/api/queue", { method: "DELETE" }),
-  solo: (difficulty: string) => request<Game>("/api/solo", { method: "POST", body: JSON.stringify({ difficulty }) }),
+  solo: (difficulty: string) => request<object>("/api/solo", { method: "POST", body: JSON.stringify({ difficulty }) }),
   leaderboard: () => request<Leaderboard>("/api/leaderboard"),
-  join: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/join`, { method: "POST" }),
-  rematch: (lobbyId: string) => request<{ type: string }>(`/api/lobbies/${lobbyId}/rematch`, { method: "POST" }),
+  credentials: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/credentials`, { method: "POST" }),
   frame: async (url: string) => {
     const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
     if (!response.ok) throw new Error("Could not load the winning frame.");

@@ -42,7 +42,7 @@ export type Game = {
   difficulty?: string;
   limit_seconds?: number;
   deadline_at?: string;
-  countdown_seconds?: number;
+  starts_at?: string;
   live?: boolean;
 };
 
@@ -55,13 +55,23 @@ export type RoundResult = {
   outcome?: string;
   you_won: boolean;
   you_kicked: boolean;
+  kicked_user_id?: string | null;
   frame_url?: string | null;
   outline_url?: string | null;
   open_until?: string | null;
   rating_before?: number | null;
   rating_after?: number | null;
+  ratings?: Record<string, { before: number | null; after: number | null }>;
   target?: string;
   target_article?: string | null;
+};
+
+export type Rematch = {
+  game_id: string;
+  waiting: boolean;
+  voted_by?: string | null;
+  voters: string[];
+  needed: string[];
 };
 
 export type Outline = {
@@ -72,27 +82,44 @@ export type Outline = {
 
 export type Countdown = {
   game_id: string;
-  seconds: number;
+  round_id?: string;
+  starts_at: string;
 };
 
-export type ServerMessage =
+export type MatchingMessage =
   | { type: "idle" }
   | { type: "queued" }
-  | ({ type: "matched" | "solo" | "started" } & Game)
-  | ({ type: "countdown" } & Countdown)
-  | ({ type: "ended" } & RoundResult)
-  | { type: "opponent_left" }
-  | { type: "closed" };
+  | { type: "ready"; game_id: string; solo: boolean }
+  | { type: "error"; detail: string };
 
-export type SocketHandlers = {
+export type LobbyMessage =
+  | ({ type: "round" | "started" } & Game)
+  | ({ type: "countdown_start" } & Countdown)
+  | ({ type: "ended" } & RoundResult)
+  | { type: "opponent_left"; game_id?: string; user_id?: string }
+  | { type: "closed"; game_id?: string }
+  | { type: "error"; detail: string }
+  | ({ type: "rematch" } & Rematch);
+
+export type ClientMessage = { type: "rematch"; game_id: string; difficulty?: string };
+
+export type MatchingHandlers = {
   onIdle: () => void;
   onQueued: () => void;
-  onPlay: (message: Game) => void;
+  onReady: (message: { game_id: string; solo: boolean }) => void;
+  onError: (detail: string) => void;
+  onUnauthorized: () => void;
+};
+
+export type LobbyHandlers = {
+  onRound: (message: Game) => void;
   onCountdown: (message: Countdown) => void;
   onStarted: (message: Game) => void;
   onEnded: (message: RoundResult) => void;
-  onOpponentLeft: () => void;
+  onOpponentLeft: (userId: string) => void;
   onClosed: () => void;
+  onRematch: (message: Rematch) => void;
+  onError: (detail: string) => void;
   onUnauthorized: () => void;
 };
 

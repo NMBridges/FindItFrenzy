@@ -1,4 +1,4 @@
-# Dev keys. Matchup and dev.sh use the same pair.
+# Dev keys. The lobby service and dev.sh use the same pair.
 port: 7880
 rtc:
   tcp_port: 7881

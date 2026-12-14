@@ -13,15 +13,28 @@ from pydantic import BaseModel
 from minio import Minio
 
 
-from hh import tokens
-from hh.gen import account_pb2, account_pb2_grpc, leaderboard_pb2, leaderboard_pb2_grpc, matchup_pb2, matchup_pb2_grpc
+from hh import bus, tokens
+from hh.gen import (
+    account_pb2,
+    account_pb2_grpc,
+    leaderboard_pb2,
+    leaderboard_pb2_grpc,
+    lobby_pb2,
+    lobby_pb2_grpc,
+    matching_pb2,
+    matching_pb2_grpc,
+    round_pb2,
+    round_pb2_grpc,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.gateway")
 
 ACCOUNT = os.environ.get("ACCOUNT_GRPC", "127.0.0.1:50051")
-MATCHUP = os.environ.get("MATCHUP_GRPC", "127.0.0.1:50052")
+MATCHING = os.environ.get("MATCHING_GRPC", "127.0.0.1:50052")
 LEADERBOARD = os.environ.get("LEADERBOARD_GRPC", "127.0.0.1:50053")
+LOBBY = os.environ.get("LOBBY_GRPC", "127.0.0.1:50054")
+ROUND = os.environ.get("ROUND_GRPC", "127.0.0.1:50055")
 MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
 MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
 MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
@@ -145,8 +158,10 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup() -> None:
     app.state.account = account_pb2_grpc.AccountStub(grpc.aio.insecure_channel(ACCOUNT))
-    app.state.matchup = matchup_pb2_grpc.MatchupStub(grpc.aio.insecure_channel(MATCHUP))
+    app.state.matching = matching_pb2_grpc.MatchingStub(grpc.aio.insecure_channel(MATCHING))
     app.state.board = leaderboard_pb2_grpc.LeaderboardStub(grpc.aio.insecure_channel(LEADERBOARD))
+    app.state.lobby = lobby_pb2_grpc.LobbyStub(grpc.aio.insecure_channel(LOBBY))
+    app.state.rounds = round_pb2_grpc.RoundStub(grpc.aio.insecure_channel(ROUND))
 
 
 @api.get("/health")
@@ -209,14 +224,14 @@ async def me(request: Request):
 async def join_queue(request: Request):
     claims = bearer(request)
     limit(f"queue:{claims['sub']}", 20)
-    event = await rpc(app.state.matchup.JoinQueue(matchup_pb2.UserRequest(user_id=claims["sub"])))
+    event = await rpc(app.state.matching.JoinQueue(matching_pb2.UserRequest(user_id=claims["sub"])))
     return {"type": event.type}
 
 
 @api.delete("/queue")
 async def leave_queue(request: Request):
     claims = bearer(request)
-    event = await rpc(app.state.matchup.LeaveQueue(matchup_pb2.UserRequest(user_id=claims["sub"])))
+    event = await rpc(app.state.matching.LeaveQueue(matching_pb2.UserRequest(user_id=claims["sub"])))
     return {"type": event.type}
 
 
@@ -224,14 +239,12 @@ async def leave_queue(request: Request):
 async def start_solo(body: SoloBody, request: Request):
     claims = bearer(request)
     limit(f"solo:{claims['sub']}", 10)
-    event = await rpc(
-        app.state.matchup.StartSolo(
-            matchup_pb2.StartSoloRequest(user_id=claims["sub"], difficulty=body.difficulty)
+    await rpc(
+        app.state.matching.StartSolo(
+            matching_pb2.StartSoloRequest(user_id=claims["sub"], difficulty=body.difficulty)
         )
     )
-    payload = json.loads(event.payload_json or "{}")
-    payload["type"] = event.type
-    return payload
+    return {}
 
 
 @api.get("/leaderboard")
@@ -251,30 +264,12 @@ async def leaderboard(limit_n: int = 20):
     }
 
 
-async def _round(user_id: str, round_id: str):
-    return await rpc(
-        app.state.matchup.GetRound(matchup_pb2.GetRoundRequest(round_id=round_id, user_id=user_id))
-    )
-
-
-@api.post("/lobbies/{lobby_id}/rematch")
-async def rematch(lobby_id: str, request: Request):
-    claims = bearer(request)
-    limit(f"rematch:{claims['sub']}", 20)
-    event = await rpc(
-        app.state.matchup.VoteRematch(matchup_pb2.PlayerGameRequest(game_id=lobby_id, user_id=claims["sub"]))
-    )
-    payload = json.loads(event.payload_json or "{}")
-    payload["type"] = event.type
-    return payload
-
-
-@api.post("/lobbies/{lobby_id}/join")
-async def join_lobby(lobby_id: str, request: Request):
+@api.post("/lobbies/{lobby_id}/credentials")
+async def lobby_credentials(lobby_id: str, request: Request):
     claims = bearer(request)
     limit(f"join:{claims['sub']}", 10)
     creds = await rpc(
-        app.state.matchup.JoinCall(matchup_pb2.LobbyRequest(lobby_id=lobby_id, user_id=claims["sub"]))
+        app.state.lobby.GetCredentials(lobby_pb2.LobbyRequest(lobby_id=lobby_id, user_id=claims["sub"]))
     )
     return {"url": creds.url, "token": creds.token}
 
@@ -282,8 +277,12 @@ async def join_lobby(lobby_id: str, request: Request):
 @api.get("/lobbies/{lobby_id}/rounds/{round_id}/frame")
 async def frame(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    info = await _round(claims["sub"], round_id)
-    if info.lobby_id != lobby_id:
+    played = await rpc(
+        app.state.rounds.DidUserParticipate(
+            round_pb2.ParticipationRequest(round_id=round_id, user_id=claims["sub"])
+        )
+    )
+    if not played.participated:
         raise HTTPException(status_code=404, detail="No victory frame.")
 
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
@@ -307,8 +306,12 @@ async def frame(lobby_id: str, round_id: str, request: Request):
 @api.get("/lobbies/{lobby_id}/rounds/{round_id}/outline")
 async def outline(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    info = await _round(claims["sub"], round_id)
-    if info.lobby_id != lobby_id:
+    played = await rpc(
+        app.state.rounds.DidUserParticipate(
+            round_pb2.ParticipationRequest(round_id=round_id, user_id=claims["sub"])
+        )
+    )
+    if not played.participated:
         raise HTTPException(status_code=404, detail="No victory outline.")
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
     key = f"victory_outlines/{lobby_id}/{round_id}.json"
@@ -324,8 +327,7 @@ async def outline(lobby_id: str, round_id: str, request: Request):
     return json.loads(raw)
 
 
-@api.websocket("/ws")
-async def ws(websocket: WebSocket):
+async def _accept(websocket: WebSocket):
     token = websocket.query_params.get("access_token", "")
     try:
         claims = tokens.decode_access(token)
@@ -333,21 +335,29 @@ async def ws(websocket: WebSocket):
         # A close code only reaches the browser on an accepted socket.
         await websocket.accept()
         await websocket.close(code=4401)
-        return
+        return None
     await websocket.accept()
-    call = app.state.matchup.Watch(matchup_pb2.UserRequest(user_id=claims["sub"]))
+    return claims
 
-    async def pump() -> None:
-        try:
-            async for event in call:
-                payload = json.loads(event.payload_json or "{}")
-                await websocket.send_json({"type": event.type, **payload})
-        except grpc.aio.AioRpcError as exc:
-            log.warning("watch for %s dropped: %s", claims["sub"], exc.code())
-        # A socket with no stream behind it delivers nothing, so close it and let the browser reconnect.
-        await websocket.close(code=1012)
 
-    pump_task = asyncio.create_task(pump())
+async def _pump(websocket: WebSocket, call, who: str) -> None:
+    try:
+        async for event in call:
+            payload = json.loads(event.payload_json or "{}")
+            await websocket.send_json({"type": event.type, **payload})
+    except grpc.aio.AioRpcError as exc:
+        log.warning("watch for %s dropped: %s", who, exc.code())
+    # A socket with no stream behind it delivers nothing, so close it and let the browser reconnect.
+    await websocket.close(code=1012)
+
+
+@api.websocket("/matching/ws")
+async def matching_ws(websocket: WebSocket):
+    claims = await _accept(websocket)
+    if claims is None:
+        return
+    call = app.state.matching.Watch(matching_pb2.UserRequest(user_id=claims["sub"]))
+    pump_task = asyncio.create_task(_pump(websocket, call, claims["sub"]))
     try:
         while True:
             incoming = await websocket.receive()
@@ -356,7 +366,57 @@ async def ws(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
     except Exception:
-        log.exception("watch failed for %s", claims["sub"])
+        log.exception("matching watch failed for %s", claims["sub"])
+    finally:
+        pump_task.cancel()
+        call.cancel()
+        try:
+            await pump_task
+        except (asyncio.CancelledError, Exception):
+            pass
+
+
+@api.websocket("/lobbies/{lobby_id}/ws")
+async def lobby_ws(websocket: WebSocket, lobby_id: str):
+    claims = await _accept(websocket)
+    if claims is None:
+        return
+    call = app.state.lobby.Watch(lobby_pb2.WatchRequest(lobby_id=lobby_id, user_id=claims["sub"]))
+
+    async def vote(message: dict) -> None:
+        try:
+            limit(f"rematch:{claims['sub']}", 20)
+            await bus.publish_game(
+                "rematch_vote",
+                lobby_id,
+                user_id=claims["sub"],
+                payload={"difficulty": message.get("difficulty") or ""},
+            )
+        except HTTPException as exc:
+            await websocket.send_json({"type": "error", "detail": exc.detail})
+        except Exception:
+            log.exception("rematch failed for %s", claims["sub"])
+            await websocket.send_json({"type": "error", "detail": "Request failed."})
+
+    pump_task = asyncio.create_task(_pump(websocket, call, claims["sub"]))
+    try:
+        while True:
+            incoming = await websocket.receive()
+            if incoming["type"] == "websocket.disconnect":
+                break
+            text = incoming.get("text")
+            if not text:
+                continue
+            try:
+                message = json.loads(text)
+            except json.JSONDecodeError:
+                continue
+            if message.get("type") == "rematch":
+                asyncio.create_task(vote(message))
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        log.exception("lobby watch failed for %s", claims["sub"])
     finally:
         pump_task.cancel()
         call.cancel()

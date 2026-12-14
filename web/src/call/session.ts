@@ -32,12 +32,12 @@ export function createSession({
   media,
   gameId,
   onError,
-  join,
+  credentials,
 }: {
   media: MediaStream;
   gameId: string;
   onError: (err: Error) => void;
-  join: (gameId: string) => Promise<{ url: string; token: string }>;
+  credentials: (gameId: string) => Promise<{ url: string; token: string }>;
 }): CallSession {
   const room = new Room({ adaptiveStream: true, dynacast: true });
   const audio: HTMLMediaElement[] = [];
@@ -59,7 +59,7 @@ export function createSession({
         if (session.stopping || (reason && QUIET.has(reason))) return;
         onError(new Error("The connection failed."));
       });
-      const creds = await join(gameId);
+      const creds = await credentials(gameId);
       if (session.stopping) return;
       await room.connect(creds.url, creds.token);
       if (session.stopping) {

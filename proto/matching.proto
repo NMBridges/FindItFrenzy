@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package househunt.matching;
+
+service Matching {
+  rpc JoinQueue(UserRequest) returns (GameEvent);
+  rpc LeaveQueue(UserRequest) returns (GameEvent);
+  rpc StartSolo(StartSoloRequest) returns (Empty);
+  rpc Watch(UserRequest) returns (stream GameEvent);
+}
+
+message Empty {}
+
+message UserRequest {
+  string user_id = 1;
+}
+
+message StartSoloRequest {
+  string user_id = 1;
+  string difficulty = 2;
+}
+
+message GameEvent {
+  string type = 1;
+  string payload_json = 2;
+}

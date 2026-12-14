@@ -1,0 +1,2 @@
+ALTER TABLE rounds DROP CONSTRAINT IF EXISTS rounds_phase_check;
+ALTER TABLE rounds DROP COLUMN IF EXISTS phase;
