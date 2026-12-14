@@ -152,7 +152,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       ROUND_GRPC: round:50055
       LIVEKIT_URL: ws://livekit:7880
-      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:8080}
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
       LIVEKIT_WEBHOOK_PORT: "8092"
@@ -190,7 +190,7 @@ services:
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       REDIS_URL: redis://redis:6379/0
       LIVEKIT_URL: ws://livekit:7880
-      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:8080}
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
     depends_on:
@@ -277,6 +277,7 @@ services:
       - "8080:80"
     depends_on:
       - gateway
+      - livekit
 
 volumes:
   postgres-data:

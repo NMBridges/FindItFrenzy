@@ -7,6 +7,20 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
+lan_ip=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
+export LIVEKIT_NODE_IP="${LIVEKIT_NODE_IP:-$lan_ip}"
+
+# Browsers only allow the camera on https or localhost, so phones on the LAN need https.
+if ! command -v mkcert >/dev/null; then
+  echo "mkcert is missing: brew install mkcert && mkcert -install" >&2
+  exit 1
+fi
+if [[ "$(cat web/certs/hosts 2>/dev/null)" != "$lan_ip" ]]; then
+  mkdir -p web/certs
+  mkcert -cert-file web/certs/dev.pem -key-file web/certs/dev-key.pem localhost 127.0.0.1 ::1 "$lan_ip"
+  echo "$lan_ip" > web/certs/hosts
+fi
+
 docker compose up -d --wait postgres rabbitmq redis minio coturn livekit
 
 if [[ ! -x .venv/bin/python ]]; then
@@ -26,13 +40,13 @@ export TURN_SECRET="${TURN_SECRET:-dev-turn-secret}"
 export TURN_PUBLIC_HOST="${TURN_PUBLIC_HOST:-127.0.0.1}"
 export MEDIA_ADVERTISE_HOST="${MEDIA_ADVERTISE_HOST:-127.0.0.1}"
 export LIVEKIT_URL="${LIVEKIT_URL:-ws://127.0.0.1:7880}"
-export LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-ws://127.0.0.1:7880}"
+export LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-wss://${lan_ip}:5173}"
 export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"
 export LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:-dev-livekit-secret-dev-livekit-secret}"
 export MATCHING_GRPC="${MATCHING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
-export WEB_ORIGIN="${WEB_ORIGIN:-http://localhost:5173}"
+export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
 export LLM_STUB_PORT="${LLM_STUB_PORT:-8766}"
 export LLM_BASE_URL="${LLM_BASE_URL:-http://127.0.0.1:${LLM_STUB_PORT}}"
 export PYTHONPATH="$root"
@@ -64,7 +78,8 @@ if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1;
 fi
 "$python" -m services.scanner.worker &
 
-npm run dev --prefix web &
+npm run dev --prefix web -- --host 0.0.0.0 &
+# npm run dev --prefix web &
 
-echo "find it frenzy dev: http://localhost:5173"
+echo "find it frenzy dev: https://localhost:5173 (LAN: https://${lan_ip}:5173)"
 wait

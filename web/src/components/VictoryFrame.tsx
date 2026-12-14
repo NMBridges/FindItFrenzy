@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Outline } from "../types";
 import { captionOnTop, captionPrompt, loadCaptionFonts, maskVertices, paintCaption, renderShare } from "../victory";
 
@@ -72,7 +72,7 @@ export function VictoryFrame({ frame, outline, found, article = null }: VictoryF
 
   if (!url) return null;
   return (
-    <div className="victory">
+    <div className="victory" style={size ? ({ "--frame-ratio": size.width / size.height } as CSSProperties) : undefined}>
       <motion.img
         src={url}
         alt="Winning frame"

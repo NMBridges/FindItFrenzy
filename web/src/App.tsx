@@ -263,6 +263,9 @@ export default function App() {
 
   async function queue(done?: () => void) {
     resetErrors();
+    const before = joiningId.current;
+    // Pairing can answer on the matching socket before this request returns, and that new game wins.
+    const unmatched = () => joiningId.current === before;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       stream.getTracks().forEach((track) => track.stop());
@@ -272,8 +275,12 @@ export default function App() {
       return;
     }
     joinQueue.mutate(undefined, {
-      onSuccess: () => setStatus("Waiting for an opponent"),
-      onSettled: () => done?.(),
+      onSuccess: () => {
+        if (unmatched()) setStatus("Waiting for an opponent");
+      },
+      onSettled: () => {
+        if (unmatched()) done?.();
+      },
     });
   }
 
@@ -315,13 +322,8 @@ export default function App() {
     setRematchWaiting(true);
   }
 
-  function requeue() {
-    sessionRef.current?.stop();
-    // Stay on the result until the queue answers, so the lobby opens straight onto the right screen.
-    void queue(leavePlay);
-  }
-
-  function menu() {
+  // Closes the lobby socket first, so the lobby closing behind us cannot reset the screen.
+  function leaveLobby() {
     joiningId.current = null;
     lobbySocketRef.current?.close();
     lobbySocketRef.current = null;
@@ -330,6 +332,16 @@ export default function App() {
     setRematchWaiting(false);
     setRematchVoters([]);
     setLeftIds([]);
+  }
+
+  function requeue() {
+    leaveLobby();
+    // Stay on the result until the queue answers, so the lobby opens straight onto the right screen.
+    void queue(leavePlay);
+  }
+
+  function menu() {
+    leaveLobby();
     setStatus("Idle");
     leavePlay();
   }

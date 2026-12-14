@@ -2,4 +2,5 @@
 **/.venv
 web/node_modules
 web/dist
+web/certs
 hh/gen
