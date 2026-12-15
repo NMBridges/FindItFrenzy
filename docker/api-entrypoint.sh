@@ -34,7 +34,7 @@ start account python -m services.account
 start leaderboard python -m services.leaderboard
 start round python -m services.round
 start lobby python -m services.lobby
-start matching python -m services.matching
+start matchmaking python -m services.matchmaking
 start gateway python -m uvicorn services.gateway:app --host 127.0.0.1 --port "$GATEWAY_PORT"
 start nginx nginx -c /etc/nginx/nginx.conf -g "daemon off;"
 

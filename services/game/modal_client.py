@@ -3,7 +3,7 @@ import os
 import modal
 import numpy as np
 
-from services.scanner.jpeg import encode_bgr_jpeg
+from services.game.jpeg import encode_bgr_jpeg
 
 APP_NAME = "finditfrenzy-scanner"
 CLASS_NAME = "Scanner"

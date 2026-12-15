@@ -392,7 +392,7 @@ export default function App() {
   async function queue(done?: () => void) {
     resetErrors();
     const before = joiningId.current;
-    // Pairing can answer on the matching socket before this request returns, and that new game wins.
+    // Pairing can answer on the matchmaking socket before this request returns, and that new game wins.
     const unmatched = () => joiningId.current === before;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });

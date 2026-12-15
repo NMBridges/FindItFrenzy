@@ -4,18 +4,18 @@ import uuid
 import grpc
 
 from common import bus, db
-from common.gen import lobby_pb2, matching_pb2
-from services.matching import clients
+from common.gen import lobby_pb2, matchmaking_pb2
+from services.matchmaking import clients
 
-log = logging.getLogger("find_it_frenzy.matching")
-
-
-def queued() -> matching_pb2.GameEvent:
-    return matching_pb2.GameEvent(type="queued", payload_json="{}")
+log = logging.getLogger("find_it_frenzy.matchmaking")
 
 
-def idle() -> matching_pb2.GameEvent:
-    return matching_pb2.GameEvent(type="idle", payload_json="{}")
+def queued() -> matchmaking_pb2.GameEvent:
+    return matchmaking_pb2.GameEvent(type="queued", payload_json="{}")
+
+
+def idle() -> matchmaking_pb2.GameEvent:
+    return matchmaking_pb2.GameEvent(type="idle", payload_json="{}")
 
 
 async def _pair() -> None:

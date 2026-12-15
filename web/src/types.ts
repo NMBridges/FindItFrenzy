@@ -150,7 +150,7 @@ export type ScanEvent = {
   hit: boolean;
 };
 
-export type MatchingMessage =
+export type MatchmakingMessage =
   | { type: "idle" }
   | { type: "queued" }
   | { type: "ready"; game_id: string; solo: boolean }
@@ -169,7 +169,7 @@ export type LobbyMessage =
 
 export type ClientMessage = { type: "rematch"; game_id: string; difficulty?: string };
 
-export type MatchingHandlers = {
+export type MatchmakingHandlers = {
   onIdle: () => void;
   onQueued: () => void;
   onReady: (message: { game_id: string; solo: boolean }) => void;

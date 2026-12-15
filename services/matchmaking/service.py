@@ -7,10 +7,10 @@ import grpc
 
 from common import bus, db
 from common.game import SOLO_LIMITS
-from common.gen import lobby_pb2, matching_pb2, matching_pb2_grpc
-from services.matching import clients, queue
+from common.gen import lobby_pb2, matchmaking_pb2, matchmaking_pb2_grpc
+from services.matchmaking import clients, queue
 
-log = logging.getLogger("find_it_frenzy.matching")
+log = logging.getLogger("find_it_frenzy.matchmaking")
 
 
 async def _events(routing_key: str, context):
@@ -34,7 +34,7 @@ async def _events(routing_key: str, context):
         await bus.close_watch(stream, pending)
 
 
-class MatchingService(matching_pb2_grpc.MatchingServicer):
+class MatchmakingService(matchmaking_pb2_grpc.MatchmakingServicer):
     async def JoinQueue(self, request, context):
         return await queue.join(context, request.user_id)
 
@@ -60,11 +60,11 @@ class MatchingService(matching_pb2_grpc.MatchingServicer):
         )
         await bus.publish_user(user_id, "ready", {"game_id": created.lobby_id, "solo": True})
         log.info("solo lobby %s ready", created.lobby_id)
-        return matching_pb2.Empty()
+        return matchmaking_pb2.Empty()
 
     async def Watch(self, request, context):
         async for body in _events(f"user.{request.user_id}", context):
-            yield matching_pb2.GameEvent(
+            yield matchmaking_pb2.GameEvent(
                 type=body.get("kind") or "",
                 payload_json=json.dumps(body.get("payload") or {}),
             )

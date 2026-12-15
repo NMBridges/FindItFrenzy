@@ -1,4 +1,4 @@
-"""Modal GPU worker for scanner inference.
+"""Modal GPU worker for game inference.
 
 One container loads both models from the finditfrenzy-models Volume. `detect` and
 `nsfw` are the two methods.
@@ -7,9 +7,9 @@ One container loads both models from the finditfrenzy-models Volume. `detect` an
     modal volume put finditfrenzy-models yoloe-26x-seg.pt yoloe-26x-seg.pt
     modal volume put finditfrenzy-models mobileclip2_b.ts mobileclip2_b.ts
     modal volume put finditfrenzy-models nsfw nsfw
-    modal deploy services/scanner/modal_app.py
+    modal deploy services/game/modal_app.py
 
-The scanner calls them when INFERENCE_MODE=modal, and that process requires
+The game service calls them when INFERENCE_MODE=modal, and that process requires
 MODAL_TOKEN_ID and MODAL_TOKEN_SECRET. MODAL_GPU and MODAL_SCALEDOWN_WINDOW
 are read on the machine that deploys this file.
 """
@@ -31,14 +31,14 @@ WEIGHTS_NAME = "yoloe-26x-seg.pt"
 TEXT_NAME = "mobileclip2_b.ts"
 NSFW_DIR = "nsfw"
 
-if (REMOTE_ROOT / "services" / "scanner" / "engines.py").is_file():
+if (REMOTE_ROOT / "services" / "game" / "engines.py").is_file():
     ROOT = REMOTE_ROOT
 else:
     ROOT = Path(__file__).resolve().parents[2]
 
-SCANNER_DIR = ROOT / "services" / "scanner"
-if SCANNER_DIR.is_dir() and str(SCANNER_DIR) not in sys.path:
-    sys.path.insert(0, str(SCANNER_DIR))
+GAME_DIR = ROOT / "services" / "game"
+if GAME_DIR.is_dir() and str(GAME_DIR) not in sys.path:
+    sys.path.insert(0, str(GAME_DIR))
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -64,8 +64,8 @@ image = (
     )
     .run_commands("pip install --no-deps 'ultralytics>=8.4'")
     .add_local_dir(
-        str(SCANNER_DIR),
-        remote_path=str(REMOTE_ROOT / "services" / "scanner"),
+        str(GAME_DIR),
+        remote_path=str(REMOTE_ROOT / "services" / "game"),
         ignore=["**/__pycache__/**", "**/.venv/**"],
     )
 )
@@ -101,8 +101,8 @@ class Scanner:
                 f"mobileclip2_b.ts, and nsfw/ with: modal volume put {VOLUME_NAME} <file> <remote>"
             )
         os.chdir(MODEL_MOUNT)
-        if str(REMOTE_ROOT / "services" / "scanner") not in sys.path:
-            sys.path.insert(0, str(REMOTE_ROOT / "services" / "scanner"))
+        if str(REMOTE_ROOT / "services" / "game") not in sys.path:
+            sys.path.insert(0, str(REMOTE_ROOT / "services" / "game"))
         from engines import NSFWEngine, ObjectEngine
 
         self.lock = threading.Lock()

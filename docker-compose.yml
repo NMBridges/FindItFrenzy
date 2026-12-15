@@ -120,10 +120,10 @@ services:
       timeout: 5s
       retries: 20
 
-  matching:
+  matchmaking:
     build:
       context: .
-      dockerfile: docker/matching.Dockerfile
+      dockerfile: docker/matchmaking.Dockerfile
     environment:
       <<: *backend
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
@@ -211,10 +211,10 @@ services:
       timeout: 5s
       retries: 20
 
-  scanner:
+  game:
     build:
       context: .
-      dockerfile: docker/scanner.Dockerfile
+      dockerfile: docker/game.Dockerfile
       args:
         INFERENCE_MODE: ${INFERENCE_MODE:-local}
     environment:
@@ -277,7 +277,7 @@ services:
       dockerfile: docker/gateway.Dockerfile
     environment:
       ACCOUNT_GRPC: account:50051
-      MATCHING_GRPC: matching:50052
+      MATCHMAKING_GRPC: matchmaking:50052
       LOBBY_GRPC: lobby:50054
       ROUND_GRPC: round:50055
       LEADERBOARD_GRPC: leaderboard:50053
@@ -293,7 +293,7 @@ services:
     depends_on:
       account:
         condition: service_healthy
-      matching:
+      matchmaking:
         condition: service_healthy
       lobby:
         condition: service_healthy

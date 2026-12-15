@@ -1,4 +1,4 @@
-import type { ClientMessage, LobbyHandlers, LobbyMessage, MatchingHandlers, MatchingMessage } from "../types";
+import type { ClientMessage, LobbyHandlers, LobbyMessage, MatchmakingHandlers, MatchmakingMessage } from "../types";
 
 const RETRY_MS = [500, 1000, 2000, 5000];
 const UNAUTHORIZED = 4401;
@@ -50,9 +50,9 @@ function socketUrl(access: string, path: string) {
 }
 
 // Holds the matchmaking socket open until close() is called, reconnecting whenever it drops.
-export function connectSocket(access: string, handlers: MatchingHandlers) {
-  return hold(socketUrl(access, "/api/matching/ws"), (raw) => {
-    const message = JSON.parse(raw) as MatchingMessage;
+export function connectSocket(access: string, handlers: MatchmakingHandlers) {
+  return hold(socketUrl(access, "/api/matchmaking/ws"), (raw) => {
+    const message = JSON.parse(raw) as MatchmakingMessage;
     switch (message.type) {
       case "idle":
         handlers.onIdle();

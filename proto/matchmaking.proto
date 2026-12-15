@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package househunt.matching;
+package househunt.matchmaking;
 
-service Matching {
+service Matchmaking {
   rpc JoinQueue(UserRequest) returns (GameEvent);
   rpc LeaveQueue(UserRequest) returns (GameEvent);
   rpc StartSolo(StartSoloRequest) returns (Empty);

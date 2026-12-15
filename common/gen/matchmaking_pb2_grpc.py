@@ -3,7 +3,7 @@
 import grpc
 import warnings
 
-from common.gen import matching_pb2 as matching__pb2
+from common.gen import matchmaking_pb2 as matchmaking__pb2
 
 GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__
@@ -18,14 +18,14 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + ' but the generated code in matching_pb2_grpc.py depends on'
+        + ' but the generated code in matchmaking_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
     )
 
 
-class MatchingStub:
+class MatchmakingStub:
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -35,28 +35,28 @@ class MatchingStub:
             channel: A grpc.Channel.
         """
         self.JoinQueue = channel.unary_unary(
-                '/househunt.matching.Matching/JoinQueue',
-                request_serializer=matching__pb2.UserRequest.SerializeToString,
-                response_deserializer=matching__pb2.GameEvent.FromString,
+                '/househunt.matchmaking.Matchmaking/JoinQueue',
+                request_serializer=matchmaking__pb2.UserRequest.SerializeToString,
+                response_deserializer=matchmaking__pb2.GameEvent.FromString,
                 _registered_method=True)
         self.LeaveQueue = channel.unary_unary(
-                '/househunt.matching.Matching/LeaveQueue',
-                request_serializer=matching__pb2.UserRequest.SerializeToString,
-                response_deserializer=matching__pb2.GameEvent.FromString,
+                '/househunt.matchmaking.Matchmaking/LeaveQueue',
+                request_serializer=matchmaking__pb2.UserRequest.SerializeToString,
+                response_deserializer=matchmaking__pb2.GameEvent.FromString,
                 _registered_method=True)
         self.StartSolo = channel.unary_unary(
-                '/househunt.matching.Matching/StartSolo',
-                request_serializer=matching__pb2.StartSoloRequest.SerializeToString,
-                response_deserializer=matching__pb2.Empty.FromString,
+                '/househunt.matchmaking.Matchmaking/StartSolo',
+                request_serializer=matchmaking__pb2.StartSoloRequest.SerializeToString,
+                response_deserializer=matchmaking__pb2.Empty.FromString,
                 _registered_method=True)
         self.Watch = channel.unary_stream(
-                '/househunt.matching.Matching/Watch',
-                request_serializer=matching__pb2.UserRequest.SerializeToString,
-                response_deserializer=matching__pb2.GameEvent.FromString,
+                '/househunt.matchmaking.Matchmaking/Watch',
+                request_serializer=matchmaking__pb2.UserRequest.SerializeToString,
+                response_deserializer=matchmaking__pb2.GameEvent.FromString,
                 _registered_method=True)
 
 
-class MatchingServicer:
+class MatchmakingServicer:
     """Missing associated documentation comment in .proto file."""
 
     def JoinQueue(self, request, context):
@@ -84,37 +84,37 @@ class MatchingServicer:
         raise NotImplementedError('Method not implemented!')
 
 
-def add_MatchingServicer_to_server(servicer, server):
+def add_MatchmakingServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'JoinQueue': grpc.unary_unary_rpc_method_handler(
                     servicer.JoinQueue,
-                    request_deserializer=matching__pb2.UserRequest.FromString,
-                    response_serializer=matching__pb2.GameEvent.SerializeToString,
+                    request_deserializer=matchmaking__pb2.UserRequest.FromString,
+                    response_serializer=matchmaking__pb2.GameEvent.SerializeToString,
             ),
             'LeaveQueue': grpc.unary_unary_rpc_method_handler(
                     servicer.LeaveQueue,
-                    request_deserializer=matching__pb2.UserRequest.FromString,
-                    response_serializer=matching__pb2.GameEvent.SerializeToString,
+                    request_deserializer=matchmaking__pb2.UserRequest.FromString,
+                    response_serializer=matchmaking__pb2.GameEvent.SerializeToString,
             ),
             'StartSolo': grpc.unary_unary_rpc_method_handler(
                     servicer.StartSolo,
-                    request_deserializer=matching__pb2.StartSoloRequest.FromString,
-                    response_serializer=matching__pb2.Empty.SerializeToString,
+                    request_deserializer=matchmaking__pb2.StartSoloRequest.FromString,
+                    response_serializer=matchmaking__pb2.Empty.SerializeToString,
             ),
             'Watch': grpc.unary_stream_rpc_method_handler(
                     servicer.Watch,
-                    request_deserializer=matching__pb2.UserRequest.FromString,
-                    response_serializer=matching__pb2.GameEvent.SerializeToString,
+                    request_deserializer=matchmaking__pb2.UserRequest.FromString,
+                    response_serializer=matchmaking__pb2.GameEvent.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'househunt.matching.Matching', rpc_method_handlers)
+            'househunt.matchmaking.Matchmaking', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
-    server.add_registered_method_handlers('househunt.matching.Matching', rpc_method_handlers)
+    server.add_registered_method_handlers('househunt.matchmaking.Matchmaking', rpc_method_handlers)
 
 
  # This class is part of an EXPERIMENTAL API.
-class Matching:
+class Matchmaking:
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
@@ -131,9 +131,9 @@ class Matching:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.matching.Matching/JoinQueue',
-            matching__pb2.UserRequest.SerializeToString,
-            matching__pb2.GameEvent.FromString,
+            '/househunt.matchmaking.Matchmaking/JoinQueue',
+            matchmaking__pb2.UserRequest.SerializeToString,
+            matchmaking__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,
@@ -158,9 +158,9 @@ class Matching:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.matching.Matching/LeaveQueue',
-            matching__pb2.UserRequest.SerializeToString,
-            matching__pb2.GameEvent.FromString,
+            '/househunt.matchmaking.Matchmaking/LeaveQueue',
+            matchmaking__pb2.UserRequest.SerializeToString,
+            matchmaking__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,
@@ -185,9 +185,9 @@ class Matching:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.matching.Matching/StartSolo',
-            matching__pb2.StartSoloRequest.SerializeToString,
-            matching__pb2.Empty.FromString,
+            '/househunt.matchmaking.Matchmaking/StartSolo',
+            matchmaking__pb2.StartSoloRequest.SerializeToString,
+            matchmaking__pb2.Empty.FromString,
             options,
             channel_credentials,
             insecure,
@@ -212,9 +212,9 @@ class Matching:
         return grpc.experimental.unary_stream(
             request,
             target,
-            '/househunt.matching.Matching/Watch',
-            matching__pb2.UserRequest.SerializeToString,
-            matching__pb2.GameEvent.FromString,
+            '/househunt.matchmaking.Matchmaking/Watch',
+            matchmaking__pb2.UserRequest.SerializeToString,
+            matchmaking__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,

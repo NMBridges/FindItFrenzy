@@ -40,7 +40,7 @@ export LIVEKIT_URL="${LIVEKIT_URL:-ws://127.0.0.1:7880}"
 export LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-wss://${lan_ip}:5173}"
 export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"
 export LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:-dev-livekit-secret-dev-livekit-secret}"
-export MATCHING_GRPC="${MATCHING_GRPC:-127.0.0.1:50052}"
+export MATCHMAKING_GRPC="${MATCHMAKING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
@@ -59,7 +59,7 @@ trap cleanup EXIT INT TERM
 
 "$python" -m services.account &
 "$python" -m services.leaderboard &
-"$python" -m services.matching &
+"$python" -m services.matchmaking &
 "$python" -m services.lobby &
 "$python" -m services.round &
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
@@ -73,7 +73,7 @@ if ! "$python" -c "import modal" >/dev/null 2>&1; then
 fi
 if [[ "$inference_mode" == "local" ]]; then
   if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
-    echo "installing the scanner models into .venv"
+    echo "installing the game models into .venv"
     "$python" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
     "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
     "$python" -m pip install --no-deps "ultralytics>=8.4"
@@ -87,8 +87,8 @@ else
   echo "INFERENCE_MODE must be local or modal" >&2
   exit 1
 fi
-echo "scanner inference: $inference_mode"
-"$python" -m services.scanner.worker &
+echo "game inference: $inference_mode"
+"$python" -m services.game.worker &
 
 npm run dev --prefix web -- --host 0.0.0.0 &
 # npm run dev --prefix web &

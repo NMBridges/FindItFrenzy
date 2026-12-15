@@ -22,8 +22,8 @@ from common.gen import (
     leaderboard_pb2_grpc,
     lobby_pb2,
     lobby_pb2_grpc,
-    matching_pb2,
-    matching_pb2_grpc,
+    matchmaking_pb2,
+    matchmaking_pb2_grpc,
     round_pb2,
     round_pb2_grpc,
 )
@@ -32,7 +32,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 log = logging.getLogger("find_it_frenzy.gateway")
 
 ACCOUNT = os.environ.get("ACCOUNT_GRPC", "127.0.0.1:50051")
-MATCHING = os.environ.get("MATCHING_GRPC", "127.0.0.1:50052")
+MATCHMAKING = os.environ.get("MATCHMAKING_GRPC", "127.0.0.1:50052")
 LEADERBOARD = os.environ.get("LEADERBOARD_GRPC", "127.0.0.1:50053")
 LOBBY = os.environ.get("LOBBY_GRPC", "127.0.0.1:50054")
 ROUND = os.environ.get("ROUND_GRPC", "127.0.0.1:50055")
@@ -157,7 +157,7 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup() -> None:
     app.state.account = account_pb2_grpc.AccountStub(grpc.aio.insecure_channel(ACCOUNT))
-    app.state.matching = matching_pb2_grpc.MatchingStub(grpc.aio.insecure_channel(MATCHING))
+    app.state.matchmaking = matchmaking_pb2_grpc.MatchmakingStub(grpc.aio.insecure_channel(MATCHMAKING))
     app.state.board = leaderboard_pb2_grpc.LeaderboardStub(grpc.aio.insecure_channel(LEADERBOARD))
     app.state.lobby = lobby_pb2_grpc.LobbyStub(grpc.aio.insecure_channel(LOBBY))
     app.state.rounds = round_pb2_grpc.RoundStub(grpc.aio.insecure_channel(ROUND))
@@ -229,14 +229,14 @@ async def me(request: Request):
 async def join_queue(request: Request):
     claims = bearer(request)
     limit(f"queue:{claims['sub']}", 20)
-    event = await rpc(app.state.matching.JoinQueue(matching_pb2.UserRequest(user_id=claims["sub"])))
+    event = await rpc(app.state.matchmaking.JoinQueue(matchmaking_pb2.UserRequest(user_id=claims["sub"])))
     return {"type": event.type}
 
 
 @api.delete("/queue")
 async def leave_queue(request: Request):
     claims = bearer(request)
-    event = await rpc(app.state.matching.LeaveQueue(matching_pb2.UserRequest(user_id=claims["sub"])))
+    event = await rpc(app.state.matchmaking.LeaveQueue(matchmaking_pb2.UserRequest(user_id=claims["sub"])))
     return {"type": event.type}
 
 
@@ -245,8 +245,8 @@ async def start_solo(body: SoloBody, request: Request):
     claims = bearer(request)
     limit(f"solo:{claims['sub']}", 10)
     await rpc(
-        app.state.matching.StartSolo(
-            matching_pb2.StartSoloRequest(user_id=claims["sub"], difficulty=body.difficulty)
+        app.state.matchmaking.StartSolo(
+            matchmaking_pb2.StartSoloRequest(user_id=claims["sub"], difficulty=body.difficulty)
         )
     )
     return {}
@@ -432,12 +432,12 @@ async def _presence(user_id: str, connection_id: str) -> None:
         await drop_presence(user_id, connection_id)
 
 
-@api.websocket("/matching/ws")
-async def matching_ws(websocket: WebSocket):
+@api.websocket("/matchmaking/ws")
+async def matchmaking_ws(websocket: WebSocket):
     claims = await _accept(websocket)
     if claims is None:
         return
-    call = app.state.matching.Watch(matching_pb2.UserRequest(user_id=claims["sub"]))
+    call = app.state.matchmaking.Watch(matchmaking_pb2.UserRequest(user_id=claims["sub"]))
     pump_task = asyncio.create_task(_pump(websocket, call, claims["sub"]))
     presence_task = asyncio.create_task(_presence(claims["sub"], uuid.uuid4().hex))
     try:
@@ -448,7 +448,7 @@ async def matching_ws(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
     except Exception:
-        log.exception("matching watch failed for %s", claims["sub"])
+        log.exception("matchmaking watch failed for %s", claims["sub"])
     finally:
         presence_task.cancel()
         pump_task.cancel()

@@ -3,11 +3,11 @@
 Host dev, `scripts/dev.sh`: leave the variables unset. The defaults below are the
 MinIO server that dev.sh starts on 127.0.0.1:9000.
 
-Compose dev, `docker-compose.yml`: set them on the gateway service and the scanner
+Compose dev, `docker-compose.yml`: set them on the gateway service and the game
 service. STORAGE_ENDPOINT is minio:9000. Leave STORAGE_SECURE, STORAGE_REGION, and
 STORAGE_VIRTUAL_STYLE unset.
 
-Prod, Railway: set them on the API service and the scanner service.
+Prod, Railway: set them on the API service and the game service.
     STORAGE_ENDPOINT=t3.storageapi.dev
     STORAGE_ACCESS_KEY    bucket ACCESS_KEY_ID
     STORAGE_SECRET_KEY    bucket SECRET_ACCESS_KEY

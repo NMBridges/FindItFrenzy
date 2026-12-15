@@ -12,8 +12,8 @@ import numpy as np
 if TYPE_CHECKING:
     import torch
 
-log = logging.getLogger("find_it_frenzy.scanner.object")
-nsfw_log = logging.getLogger("find_it_frenzy.scanner.nsfw")
+log = logging.getLogger("find_it_frenzy.game.object")
+nsfw_log = logging.getLogger("find_it_frenzy.game.nsfw")
 
 DETECTOR = os.environ.get("DETECTOR", "yoloe-26x-seg.pt")
 CONFIDENCE = float(os.environ.get("CONFIDENCE", "0.25"))

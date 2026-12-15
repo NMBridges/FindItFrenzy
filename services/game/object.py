@@ -5,7 +5,7 @@ import time
 import numpy as np
 
 from common import picture
-from services.scanner.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
+from services.game.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
 
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
 SCAN_HZ = float(os.environ.get("SCAN_HZ", "30"))
@@ -15,7 +15,7 @@ SCAN_INTERVAL = 1 / SCAN_HZ if SCAN_HZ > 0 else 0
 class ObjectModel(FrameModel):
     def __init__(self, detect=None):
         if detect is None:
-            from services.scanner.engines import ObjectEngine
+            from services.game.engines import ObjectEngine
 
             detect = ObjectEngine().detect
         self.detect = detect

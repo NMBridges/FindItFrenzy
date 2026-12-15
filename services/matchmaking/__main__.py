@@ -4,11 +4,11 @@ import logging
 import grpc
 
 from common import db
-from common.gen import matching_pb2_grpc
-from services.matching.clients import connect
-from services.matching.service import MatchingService
+from common.gen import matchmaking_pb2_grpc
+from services.matchmaking.clients import connect
+from services.matchmaking.service import MatchmakingService
 
-log = logging.getLogger("find_it_frenzy.matching")
+log = logging.getLogger("find_it_frenzy.matchmaking")
 
 
 async def main() -> None:
@@ -16,11 +16,11 @@ async def main() -> None:
     connect()
     await db.init_pool()
     server = grpc.aio.server()
-    matching_pb2_grpc.add_MatchingServicer_to_server(MatchingService(), server)
+    matchmaking_pb2_grpc.add_MatchmakingServicer_to_server(MatchmakingService(), server)
     port = "0.0.0.0:50052"
     server.add_insecure_port(port)
     await server.start()
-    log.info("matching listening on %s", port)
+    log.info("matchmaking listening on %s", port)
     await server.wait_for_termination()
 
 

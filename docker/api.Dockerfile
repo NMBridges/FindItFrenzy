@@ -1,4 +1,4 @@
-# Web client, gateway, account, leaderboard, round, matching, and lobby.
+# Web client, gateway, account, leaderboard, round, matchmaking, and lobby.
 # Railway publishes one HTTP port. Nginx listens on $PORT, serves the built
 # client, and forwards /api/ to the gateway and /livekit to the lobby webhook.
 # The gRPC services talk to each other on localhost and are not published.
@@ -15,18 +15,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev n
  && rm -rf /var/lib/apt/lists/* \
  && rm -f /etc/nginx/sites-enabled/default
 COPY docker/requirements-account.txt docker/requirements-leaderboard.txt docker/requirements-round.txt \
-     docker/requirements-matching.txt docker/requirements-lobby.txt docker/requirements-gateway.txt docker/
+     docker/requirements-matchmaking.txt docker/requirements-lobby.txt docker/requirements-gateway.txt docker/
 RUN pip install --no-cache-dir \
     -r docker/requirements-account.txt \
     -r docker/requirements-leaderboard.txt \
     -r docker/requirements-round.txt \
-    -r docker/requirements-matching.txt \
+    -r docker/requirements-matchmaking.txt \
     -r docker/requirements-lobby.txt \
     -r docker/requirements-gateway.txt
 COPY proto proto
 COPY common common
 COPY services/__init__.py services/account.py services/leaderboard.py services/gateway.py services/
-COPY services/matching services/matching
+COPY services/matchmaking services/matchmaking
 COPY services/lobby services/lobby
 COPY services/round services/round
 COPY migrations migrations
@@ -35,7 +35,7 @@ RUN mkdir -p common/gen \
  && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/account.proto \
  && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/leaderboard.proto \
  && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/round.proto \
- && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/matching.proto \
+ && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/matchmaking.proto \
  && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/lobby.proto \
  && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' common/gen/*_pb2_grpc.py \
  && touch common/gen/__init__.py \
