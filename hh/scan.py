@@ -5,7 +5,7 @@ import numpy as np
 
 CHANNELS = {
     "object": {
-        "window": int(os.environ.get("OBJECT_WINDOW", "3")),
+        "window": int(os.environ.get("OBJECT_WINDOW", "5")),
         "hits": int(os.environ.get("OBJECT_HITS", "3")),
         "kind": "win",
         "flag": "won",
