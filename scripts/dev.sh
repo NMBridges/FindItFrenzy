@@ -35,6 +35,7 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://house:house@127.0.0.1:5432/hou
 export RABBIT_URL="${RABBIT_URL:-amqp://guest:guest@127.0.0.1:5673/}"
 export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
 export JWT_SECRET="${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}"
+export DASHBOARD_JWT_SECRET="${DASHBOARD_JWT_SECRET:-dev-dashboard-jwt-secret-32-bytes!!}"
 export LIVEKIT_URL="${LIVEKIT_URL:-ws://127.0.0.1:7880}"
 export LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-wss://${lan_ip}:5173}"
 export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"

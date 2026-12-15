@@ -6,13 +6,15 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, RedirectResponse
 from livekit import api
+from pydantic import BaseModel, Field
 
 from common import db
 from common.broker import SCAN_QUEUE
 from common.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
+from dashboard import auth
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.dashboard")
@@ -32,6 +34,7 @@ _livekit: api.LiveKitAPI | None = None
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global _http
+    auth.secret()
     await db.init_pool()
     _http = httpx.AsyncClient(timeout=2)
     yield
@@ -105,12 +108,59 @@ async def _scanner_workers() -> int | None:
         return None
 
 
+class LoginBody(BaseModel):
+    email: str = Field(max_length=320)
+    password: str = Field(max_length=1024)
+
+
 @app.get("/")
-async def index():
+async def index(request: Request):
+    if await auth.session_user(request) is None:
+        return RedirectResponse("/login", status_code=303)
     return FileResponse(Path(__file__).with_name("index.html"))
 
 
-@app.get("/api/metrics")
+@app.get("/login")
+async def login_page(request: Request):
+    if await auth.session_user(request) is not None:
+        return RedirectResponse("/", status_code=303)
+    return FileResponse(Path(__file__).with_name("login.html"))
+
+
+@app.post("/api/login")
+async def login(body: LoginBody, request: Request, response: Response):
+    ip = auth.client_ip(request)
+    email = body.email.strip().lower()
+    wait = await auth.login_retry_after(ip, email)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed attempts. Try again later.",
+            headers={"Retry-After": str(wait)},
+        )
+    token = await auth.authenticate(email, body.password)
+    if token is None:
+        await auth.record_login_failure(ip, email)
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    await auth.clear_email_failures(ip, email)
+    response.set_cookie(
+        auth.COOKIE,
+        token,
+        max_age=auth.SESSION_SECONDS,
+        httponly=True,
+        samesite="strict",
+        secure=auth.cookie_secure(),
+    )
+    return {"token": token, "expires_in": auth.SESSION_SECONDS}
+
+
+@app.post("/api/logout")
+async def logout(response: Response):
+    response.delete_cookie(auth.COOKIE, httponly=True, samesite="strict", secure=auth.cookie_secure())
+    return {"ok": True}
+
+
+@app.get("/api/metrics", dependencies=[Depends(auth.current_user)])
 async def metrics(tz: str = Query(default="UTC")):
     try:
         ZoneInfo(tz)
