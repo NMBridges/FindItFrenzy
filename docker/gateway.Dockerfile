@@ -5,7 +5,7 @@ WORKDIR /app
 COPY docker/requirements-gateway.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY proto/account.proto proto/matching.proto proto/lobby.proto proto/round.proto proto/leaderboard.proto proto/
-COPY common/__init__.py common/tokens.py common/bus.py common/broker.py common/
+COPY common/__init__.py common/tokens.py common/bus.py common/broker.py common/store.py common/
 COPY services/__init__.py services/gateway.py services/
 # protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
 RUN mkdir -p common/gen \

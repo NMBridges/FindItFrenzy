@@ -217,10 +217,10 @@ services:
       dockerfile: docker/scanner.Dockerfile
     environment:
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: house
-      MINIO_SECRET_KEY: househunt-secret
-      MINIO_BUCKET: finditfrenzy
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: house
+      STORAGE_SECRET_KEY: househunt-secret
+      STORAGE_BUCKET: finditfrenzy
       CONFIDENCE: ${CONFIDENCE:-0.25}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
       SCAN_HZ: ${SCAN_HZ:-4}
@@ -274,10 +274,10 @@ services:
       LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: house
-      MINIO_SECRET_KEY: househunt-secret
-      MINIO_BUCKET: finditfrenzy
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: house
+      STORAGE_SECRET_KEY: househunt-secret
+      STORAGE_BUCKET: finditfrenzy
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
     ports:
       - "8000:8000"

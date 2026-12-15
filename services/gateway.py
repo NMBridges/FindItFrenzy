@@ -12,10 +12,8 @@ from starlette.websockets import WebSocketState
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from minio import Minio
-
-
 from common import bus, tokens
+from common.store import bucket, connect
 from common.observe import drop_presence, touch_presence
 from common.gen import (
     account_pb2,
@@ -38,11 +36,6 @@ MATCHING = os.environ.get("MATCHING_GRPC", "127.0.0.1:50052")
 LEADERBOARD = os.environ.get("LEADERBOARD_GRPC", "127.0.0.1:50053")
 LOBBY = os.environ.get("LOBBY_GRPC", "127.0.0.1:50054")
 ROUND = os.environ.get("ROUND_GRPC", "127.0.0.1:50055")
-MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
-MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
-MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
-MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfrenzy")
-MINIO_SECURE = os.environ.get("MINIO_SECURE", "0") == "1"
 
 HITS: dict[str, deque] = defaultdict(deque)
 GRPC_STATUS = {
@@ -310,10 +303,10 @@ async def frame(lobby_id: str, round_id: str, request: Request):
     if not view.allowed:
         raise HTTPException(status_code=404, detail="No victory frame.")
 
-    client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
+    stored = connect()
     key = f"victory_frames/{lobby_id}/{round_id}.jpg"
     try:
-        obj = await asyncio.to_thread(client.get_object, MINIO_BUCKET, key)
+        obj = await asyncio.to_thread(stored.get_object, bucket(), key)
     except Exception as exc:
         raise HTTPException(status_code=404, detail="No victory frame.") from exc
 
@@ -338,10 +331,10 @@ async def outline(lobby_id: str, round_id: str, request: Request):
     )
     if not view.allowed:
         raise HTTPException(status_code=404, detail="No victory outline.")
-    client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
+    stored = connect()
     key = f"victory_outlines/{lobby_id}/{round_id}.json"
     try:
-        obj = await asyncio.to_thread(client.get_object, MINIO_BUCKET, key)
+        obj = await asyncio.to_thread(stored.get_object, bucket(), key)
     except Exception as exc:
         raise HTTPException(status_code=404, detail="No victory outline.") from exc
     try:

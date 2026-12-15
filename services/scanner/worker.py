@@ -3,7 +3,6 @@ import io
 import json
 import logging
 import math
-import os
 import time
 
 import aio_pika
@@ -13,6 +12,7 @@ from livekit import rtc
 from minio import Minio
 
 from common import broker, bus, picture
+from common.store import bucket, connect
 from common.observe import note_scan_latency
 from services.scanner.utils import FrameModel, ScanHit, ScanSession
 from services.scanner.nsfw import NSFWModel
@@ -22,11 +22,6 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 logging.getLogger("livekit").setLevel(logging.ERROR)
 log = logging.getLogger("find_it_frenzy.scanner")
 
-MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "127.0.0.1:9000")
-MINIO_ACCESS = os.environ.get("MINIO_ACCESS_KEY", "house")
-MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
-MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfrenzy")
-MINIO_SECURE = os.environ.get("MINIO_SECURE", "0") == "1"
 MEDIUM = rtc.VideoQuality.VIDEO_QUALITY_MEDIUM
 _pending: set[asyncio.Task] = set()
 
@@ -192,7 +187,7 @@ class Scanner:
             outline_key = f"victory_outlines/{session.lobby_id}/{session.round_id}.json"
             await asyncio.to_thread(
                 self.store.put_object,
-                MINIO_BUCKET,
+                bucket(),
                 frame_key,
                 io.BytesIO(jpeg),
                 len(jpeg),
@@ -200,7 +195,7 @@ class Scanner:
             )
             await asyncio.to_thread(
                 self.store.put_object,
-                MINIO_BUCKET,
+                bucket(),
                 outline_key,
                 io.BytesIO(outline),
                 len(outline),
@@ -286,9 +281,9 @@ async def serve(models: list[FrameModel], store: Minio) -> None:
 
 
 def main() -> None:
-    store = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
-    if not store.bucket_exists(MINIO_BUCKET):
-        store.make_bucket(MINIO_BUCKET)
+    store = connect()
+    if not store.bucket_exists(bucket()):
+        store.make_bucket(bucket())
     models: list[FrameModel] = [ObjectModel(), NSFWModel()]
     asyncio.run(serve(models, store))
 
