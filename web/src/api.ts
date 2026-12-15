@@ -10,7 +10,42 @@ export function setToken(value: string) {
   accessToken = value || "";
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+let refreshInFlight: Promise<Session> | null = null;
+let sessionListener: ((session: Session) => void) | null = null;
+
+export function bindSession(listener: (session: Session) => void) {
+  sessionListener = listener;
+}
+
+function applySession(session: Session) {
+  setToken(session.access_token);
+  sessionListener?.(session);
+}
+
+function refreshSession() {
+  if (!refreshInFlight) {
+    refreshInFlight = request<Session>("/api/auth/refresh", { method: "POST" }, false)
+      .then((session) => {
+        applySession(session);
+        return session;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+async function recovered(): Promise<boolean> {
+  try {
+    await refreshSession();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}, allowRefresh = true): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -24,6 +59,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       body = { detail: text };
     }
   }
+  if (response.status === 401 && allowRefresh && !path.startsWith("/api/auth/")) {
+    if (await recovered()) return request<T>(path, options, false);
+  }
   if (!response.ok) {
     const detail = body && typeof body === "object" && "detail" in body && typeof body.detail === "string"
       ? body.detail
@@ -33,7 +71,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-let refreshInFlight: Promise<Session> | null = null;
+async function authorizedBlob(url: string, allowRefresh = true): Promise<Blob> {
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const response = await fetch(url, { headers });
+  if (response.status === 401 && allowRefresh && (await recovered())) return authorizedBlob(url, false);
+  if (!response.ok) throw new Error("Could not load the winning frame.");
+  return response.blob();
+}
 
 export const api = {
   register: (email: string, password: string, displayName: string) =>
@@ -41,14 +86,7 @@ export const api = {
   login: (email: string, password: string) =>
     request<Session>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   guest: () => request<Session>("/api/auth/guest", { method: "POST" }),
-  refresh: () => {
-    if (!refreshInFlight) {
-      refreshInFlight = request<Session>("/api/auth/refresh", { method: "POST" }).finally(() => {
-        refreshInFlight = null;
-      });
-    }
-    return refreshInFlight;
-  },
+  refresh: () => refreshSession(),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   me: () => request<Profile>("/api/me"),
   rounds: (beforeId = "", mode = "") => {
@@ -66,10 +104,6 @@ export const api = {
     return request<Leaderboard>(`/api/leaderboard?${params}`);
   },
   credentials: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/credentials`, { method: "POST" }),
-  frame: async (url: string) => {
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
-    if (!response.ok) throw new Error("Could not load the winning frame.");
-    return response.blob();
-  },
+  frame: (url: string) => authorizedBlob(url),
   outline: (url: string) => request<Outline>(url),
 };
