@@ -5,13 +5,24 @@ export type Session = {
   user_id: string;
   kind: Kind;
   display_name: string;
-  has_rating: boolean;
-  rating?: number;
-  wins?: number;
-  losses?: number;
 };
 
-export type Profile = Omit<Session, "access_token">;
+export type DuelRecord = {
+  rating: number;
+  wins: number;
+  losses: number;
+};
+
+export type SoloRecord = {
+  difficulty: string;
+  wins: number;
+  losses: number;
+};
+
+export type Profile = Omit<Session, "access_token"> & {
+  duel?: DuelRecord;
+  solo?: SoloRecord[];
+};
 
 export type RatingRow = {
   user_id: string;
@@ -23,6 +34,20 @@ export type RatingRow = {
 
 export type Leaderboard = {
   ratings: RatingRow[];
+};
+
+export type RoundSummary = {
+  round_id: string;
+  lobby_id: string;
+  status: string;
+  target: string;
+  kind: string;
+  created_at: string;
+  user_won: boolean;
+};
+
+export type RoundPage = {
+  rounds: RoundSummary[];
 };
 
 export type Participant = {

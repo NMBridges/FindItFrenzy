@@ -383,7 +383,7 @@ export default function App() {
     <main className="app">
       <Header
         user={user}
-        wordmark={screen !== "board"}
+        wordmark={page === "main"}
         onBack={screen === "board" || screen === "profile" ? back : undefined}
         onBoard={() => setScreen("board")}
         onProfile={() => setScreen("profile")}

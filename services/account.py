@@ -15,27 +15,20 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 log = logging.getLogger("find_it_frenzy.account")
 hasher = PasswordHasher()
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+SOLO_DIFFICULTIES = ("easy", "medium", "hard", "impossible")
 
 
-def _pair(user, access: str, refresh: str, rating) -> account_pb2.TokenPair:
-    has_rating = rating is not None
+def _pair(user, access: str, refresh: str) -> account_pb2.TokenPair:
     return account_pb2.TokenPair(
         access_token=access,
         refresh_token=refresh,
         user_id=str(user["id"]),
         kind=user["kind"],
         display_name=user["display_name"],
-        rating=rating["rating"] if has_rating else 0,
-        wins=rating["wins"] if has_rating else 0,
-        losses=rating["losses"] if has_rating else 0,
-        has_rating=has_rating,
     )
 
 
 class AccountService(account_pb2_grpc.AccountServicer):
-    async def _rating(self, conn, user_id):
-        return await conn.fetchrow("SELECT rating, wins, losses FROM ratings WHERE user_id = $1", user_id)
-
     async def _issue(self, conn, user) -> account_pb2.TokenPair:
         refresh = tokens.new_refresh()
         expires = datetime.now(timezone.utc) + timedelta(seconds=tokens.refresh_ttl(user["kind"]))
@@ -46,8 +39,7 @@ class AccountService(account_pb2_grpc.AccountServicer):
             expires,
         )
         access = tokens.access_token(str(user["id"]), user["kind"])
-        rating = await self._rating(conn, user["id"])
-        return _pair(user, access, refresh, rating)
+        return _pair(user, access, refresh)
 
     async def Register(self, request, context):
         email = request.email.strip().lower()
@@ -74,7 +66,19 @@ class AccountService(account_pb2_grpc.AccountServicer):
                     hasher.hash(request.password),
                     name,
                 )
-                await conn.execute("INSERT INTO ratings (user_id) VALUES ($1)", user["id"])
+                await conn.execute(
+                    "INSERT INTO ratings (user_id, mode, rating, wins, losses) VALUES ($1, 'duel', 1000, 0, 0)",
+                    user["id"],
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO ratings (user_id, mode, difficulty, rating, wins, losses)
+                    SELECT $1, 'solo', difficulty, 1000, 0, 0
+                    FROM unnest($2::text[]) AS difficulty
+                    """,
+                    user["id"],
+                    list(SOLO_DIFFICULTIES),
+                )
                 pair = await self._issue(conn, user)
         log.info("registered %s", pair.user_id)
         return pair
@@ -182,17 +186,78 @@ class AccountService(account_pb2_grpc.AccountServicer):
             )
             if user is None:
                 await context.abort(grpc.StatusCode.NOT_FOUND, "User not found.")
-            rating = await self._rating(conn, user_id)
-        has_rating = rating is not None
+            rating = await conn.fetchrow(
+                """
+                SELECT rating, wins, losses FROM ratings
+                WHERE user_id = $1 AND mode = 'duel' AND difficulty IS NULL
+                """,
+                user_id,
+            )
+            if rating is None:
+                rating = await conn.fetchrow(
+                    """
+                    INSERT INTO ratings (user_id, mode, rating, wins, losses)
+                    VALUES ($1, 'duel', 1000, 0, 0)
+                    ON CONFLICT (user_id, mode, difficulty) DO UPDATE
+                    SET rating = ratings.rating
+                    RETURNING rating, wins, losses
+                    """,
+                    user_id,
+                )
+            solo = await conn.fetch(
+                """
+                SELECT difficulty, wins, losses FROM ratings
+                WHERE user_id = $1 AND mode = 'solo'
+                ORDER BY CASE difficulty
+                    WHEN 'easy' THEN 1
+                    WHEN 'medium' THEN 2
+                    WHEN 'hard' THEN 3
+                    WHEN 'impossible' THEN 4
+                    ELSE 5
+                END
+                """,
+                user_id,
+            )
+            missing = [name for name in SOLO_DIFFICULTIES if name not in {row["difficulty"] for row in solo}]
+            if missing:
+                await conn.execute(
+                    """
+                    INSERT INTO ratings (user_id, mode, difficulty, rating, wins, losses)
+                    SELECT $1, 'solo', difficulty, 1000, 0, 0
+                    FROM unnest($2::text[]) AS difficulty
+                    ON CONFLICT (user_id, mode, difficulty) DO NOTHING
+                    """,
+                    user_id,
+                    missing,
+                )
+                solo = await conn.fetch(
+                    """
+                    SELECT difficulty, wins, losses FROM ratings
+                    WHERE user_id = $1 AND mode = 'solo'
+                    ORDER BY CASE difficulty
+                        WHEN 'easy' THEN 1
+                        WHEN 'medium' THEN 2
+                        WHEN 'hard' THEN 3
+                        WHEN 'impossible' THEN 4
+                        ELSE 5
+                    END
+                    """,
+                    user_id,
+                )
         return account_pb2.User(
             user_id=str(user["id"]),
             kind=user["kind"],
             display_name=user["display_name"],
             email=user["email"] or "",
-            rating=rating["rating"] if has_rating else 0,
-            wins=rating["wins"] if has_rating else 0,
-            losses=rating["losses"] if has_rating else 0,
-            has_rating=has_rating,
+            duel=account_pb2.DuelRecord(
+                rating=rating["rating"],
+                wins=rating["wins"],
+                losses=rating["losses"],
+            ),
+            solo=[
+                account_pb2.SoloRecord(difficulty=row["difficulty"], wins=row["wins"], losses=row["losses"])
+                for row in solo
+            ],
         )
 
 

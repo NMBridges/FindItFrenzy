@@ -14,7 +14,7 @@ from services.scanner.model import FrameModel, ScanHit, ScanSession
 
 log = logging.getLogger("find_it_frenzy.scanner.object")
 
-DETECTOR = os.environ.get("DETECTOR", "yoloe-26n-seg.pt")
+DETECTOR = os.environ.get("DETECTOR", "yoloe-26x-seg.pt")
 CONFIDENCE = float(os.environ.get("CONFIDENCE", "0.25"))
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
 SCAN_HZ = float(os.environ.get("SCAN_HZ", "30"))

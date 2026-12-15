@@ -121,12 +121,7 @@ def public_user(pair) -> dict:
         "user_id": pair.user_id,
         "kind": pair.kind,
         "display_name": pair.display_name,
-        "has_rating": pair.has_rating,
     }
-    if pair.has_rating:
-        body["rating"] = pair.rating
-        body["wins"] = pair.wins
-        body["losses"] = pair.losses
     return body
 
 
@@ -135,12 +130,13 @@ def user_from_record(user) -> dict:
         "user_id": user.user_id,
         "kind": user.kind,
         "display_name": user.display_name,
-        "has_rating": user.has_rating,
     }
-    if user.has_rating:
-        body["rating"] = user.rating
-        body["wins"] = user.wins
-        body["losses"] = user.losses
+    if user.HasField("duel"):
+        body["duel"] = {"rating": user.duel.rating, "wins": user.duel.wins, "losses": user.duel.losses}
+    body["solo"] = [
+        {"difficulty": row.difficulty, "wins": row.wins, "losses": row.losses}
+        for row in user.solo
+    ]
     return body
 
 
@@ -247,9 +243,35 @@ async def start_solo(body: SoloBody, request: Request):
     return {}
 
 
+@api.get("/rounds")
+async def list_rounds(request: Request, before_id: str = "", limit: int = 20, mode: str = ""):
+    claims = bearer(request)
+    result = await rpc(
+        app.state.rounds.ListRounds(
+            round_pb2.ListRoundsRequest(user_id=claims["sub"], before_id=before_id, limit=limit, mode=mode)
+        )
+    )
+    return {
+        "rounds": [
+            {
+                "round_id": row.round_id,
+                "lobby_id": row.lobby_id,
+                "status": row.status,
+                "target": row.target,
+                "kind": row.kind,
+                "created_at": row.created_at,
+                "user_won": row.user_won,
+            }
+            for row in result.rounds
+        ]
+    }
+
+
 @api.get("/leaderboard")
-async def leaderboard(limit_n: int = 20):
-    result = await rpc(app.state.board.Top(leaderboard_pb2.TopRequest(limit=limit_n)))
+async def leaderboard(limit_n: int = 20, mode: str = "duel", difficulty: str = ""):
+    result = await rpc(
+        app.state.board.Top(leaderboard_pb2.TopRequest(limit=limit_n, mode=mode, difficulty=difficulty))
+    )
     return {
         "ratings": [
             {
@@ -277,12 +299,12 @@ async def lobby_credentials(lobby_id: str, request: Request):
 @api.get("/lobbies/{lobby_id}/rounds/{round_id}/frame")
 async def frame(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    played = await rpc(
-        app.state.rounds.DidUserParticipate(
-            round_pb2.ParticipationRequest(round_id=round_id, user_id=claims["sub"])
+    view = await rpc(
+        app.state.rounds.CanViewVictoryImage(
+            round_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
         )
     )
-    if not played.participated:
+    if not view.allowed:
         raise HTTPException(status_code=404, detail="No victory frame.")
 
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
@@ -306,12 +328,12 @@ async def frame(lobby_id: str, round_id: str, request: Request):
 @api.get("/lobbies/{lobby_id}/rounds/{round_id}/outline")
 async def outline(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
-    played = await rpc(
-        app.state.rounds.DidUserParticipate(
-            round_pb2.ParticipationRequest(round_id=round_id, user_id=claims["sub"])
+    view = await rpc(
+        app.state.rounds.CanViewVictoryImage(
+            round_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
         )
     )
-    if not played.participated:
+    if not view.allowed:
         raise HTTPException(status_code=404, detail="No victory outline.")
     client = Minio(MINIO_ENDPOINT, access_key=MINIO_ACCESS, secret_key=MINIO_SECRET, secure=MINIO_SECURE)
     key = f"victory_outlines/{lobby_id}/{round_id}.json"

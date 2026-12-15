@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x11leaderboard.proto\x12\x15househunt.leaderboard\"\x1b\n\nTopRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\"]\n\x06Rating\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x02 \x01(\t\x12\x0e\n\x06rating\x18\x03 \x01(\x05\x12\x0c\n\x04wins\x18\x04 \x01(\x05\x12\x0e\n\x06losses\x18\x05 \x01(\x05\"=\n\x0bTopResponse\x12.\n\x07ratings\x18\x01 \x03(\x0b\x32\x1d.househunt.leaderboard.Rating\"]\n\x12\x41pplyResultRequest\x12\x10\n\x08match_id\x18\x01 \x01(\t\x12\x10\n\x08player_a\x18\x02 \x01(\t\x12\x10\n\x08player_b\x18\x03 \x01(\t\x12\x11\n\twinner_id\x18\x04 \x01(\t\"w\n\x13\x41pplyResultResponse\x12\x17\n\x0frating_a_before\x18\x01 \x01(\x05\x12\x16\n\x0erating_a_after\x18\x02 \x01(\x05\x12\x17\n\x0frating_b_before\x18\x03 \x01(\x05\x12\x16\n\x0erating_b_after\x18\x04 \x01(\x05\"#\n\x10GetRatingRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t2\x96\x02\n\x0bLeaderboard\x12L\n\x03Top\x12!.househunt.leaderboard.TopRequest\x1a\".househunt.leaderboard.TopResponse\x12\x64\n\x0b\x41pplyResult\x12).househunt.leaderboard.ApplyResultRequest\x1a*.househunt.leaderboard.ApplyResultResponse\x12S\n\tGetRating\x12\'.househunt.leaderboard.GetRatingRequest\x1a\x1d.househunt.leaderboard.Ratingb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x11leaderboard.proto\x12\x15househunt.leaderboard\"=\n\nTopRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x0c\n\x04mode\x18\x02 \x01(\t\x12\x12\n\ndifficulty\x18\x03 \x01(\t\"]\n\x06Rating\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x02 \x01(\t\x12\x0e\n\x06rating\x18\x03 \x01(\x05\x12\x0c\n\x04wins\x18\x04 \x01(\x05\x12\x0e\n\x06losses\x18\x05 \x01(\x05\"=\n\x0bTopResponse\x12.\n\x07ratings\x18\x01 \x03(\x0b\x32\x1d.househunt.leaderboard.Rating\"\x7f\n\x12\x41pplyResultRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x10\n\x08player_a\x18\x02 \x01(\t\x12\x10\n\x08player_b\x18\x03 \x01(\t\x12\x11\n\twinner_id\x18\x04 \x01(\t\x12\x0c\n\x04mode\x18\x05 \x01(\t\x12\x12\n\ndifficulty\x18\x06 \x01(\t\"w\n\x13\x41pplyResultResponse\x12\x17\n\x0frating_a_before\x18\x01 \x01(\x05\x12\x16\n\x0erating_a_after\x18\x02 \x01(\x05\x12\x17\n\x0frating_b_before\x18\x03 \x01(\x05\x12\x16\n\x0erating_b_after\x18\x04 \x01(\x05\x32\xc1\x01\n\x0bLeaderboard\x12L\n\x03Top\x12!.househunt.leaderboard.TopRequest\x1a\".househunt.leaderboard.TopResponse\x12\x64\n\x0b\x41pplyResult\x12).househunt.leaderboard.ApplyResultRequest\x1a*.househunt.leaderboard.ApplyResultResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,17 +32,15 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'leaderboard_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_TOPREQUEST']._serialized_start=44
-  _globals['_TOPREQUEST']._serialized_end=71
-  _globals['_RATING']._serialized_start=73
-  _globals['_RATING']._serialized_end=166
-  _globals['_TOPRESPONSE']._serialized_start=168
-  _globals['_TOPRESPONSE']._serialized_end=229
-  _globals['_APPLYRESULTREQUEST']._serialized_start=231
-  _globals['_APPLYRESULTREQUEST']._serialized_end=324
-  _globals['_APPLYRESULTRESPONSE']._serialized_start=326
-  _globals['_APPLYRESULTRESPONSE']._serialized_end=445
-  _globals['_GETRATINGREQUEST']._serialized_start=447
-  _globals['_GETRATINGREQUEST']._serialized_end=482
-  _globals['_LEADERBOARD']._serialized_start=485
-  _globals['_LEADERBOARD']._serialized_end=763
+  _globals['_TOPREQUEST']._serialized_end=105
+  _globals['_RATING']._serialized_start=107
+  _globals['_RATING']._serialized_end=200
+  _globals['_TOPRESPONSE']._serialized_start=202
+  _globals['_TOPRESPONSE']._serialized_end=263
+  _globals['_APPLYRESULTREQUEST']._serialized_start=265
+  _globals['_APPLYRESULTREQUEST']._serialized_end=392
+  _globals['_APPLYRESULTRESPONSE']._serialized_start=394
+  _globals['_APPLYRESULTRESPONSE']._serialized_end=513
+  _globals['_LEADERBOARD']._serialized_start=516
+  _globals['_LEADERBOARD']._serialized_end=709
 # @@protoc_insertion_point(module_scope)

@@ -41,17 +41,17 @@ class RoundService(round_pb2_grpc.RoundServicer):
         rnd = await Round.find(round_id)
         if rnd is None or not await rnd.participated(user_id):
             await context.abort(grpc.StatusCode.NOT_FOUND, "Round not found.")
-        return await rnd.info()
+        return await rnd.info(user_id)
 
-    async def DidUserParticipate(self, request, context):
+    async def CanViewVictoryImage(self, request, context):
         try:
             round_id = uuid.UUID(request.round_id)
             user_id = uuid.UUID(request.user_id)
         except ValueError:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
         rnd = await Round.find(round_id)
-        participated = rnd is not None and await rnd.participated(user_id)
-        return round_pb2.Participation(participated=participated)
+        allowed = rnd is not None and await rnd.can_view_victory(user_id)
+        return round_pb2.CanViewVictoryImageResponse(allowed=allowed)
 
     async def ListRounds(self, request, context):
         try:
@@ -59,8 +59,10 @@ class RoundService(round_pb2_grpc.RoundServicer):
             before_id = uuid.UUID(request.before_id) if request.before_id else None
         except ValueError:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
+        if request.mode not in ("", "solo", "duel"):
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Unknown mode.")
         limit = request.limit if request.limit > 0 else _PAGE
-        rounds = await Round.list_for(user_id, before_id, min(limit, _PAGE_MAX))
+        rounds = await Round.list_for(user_id, before_id, min(limit, _PAGE_MAX), request.mode)
         return round_pb2.RoundList(rounds=rounds)
 
     async def Resolve(self, request, context):

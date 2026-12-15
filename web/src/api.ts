@@ -1,4 +1,4 @@
-import type { Leaderboard, Outline, Profile, Session } from "./types";
+import type { Leaderboard, Outline, Profile, RoundPage, Session } from "./types";
 
 let accessToken = "";
 
@@ -51,6 +51,12 @@ export const api = {
   },
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   me: () => request<Profile>("/api/me"),
+  rounds: (beforeId = "", mode = "") => {
+    const params = new URLSearchParams({ limit: "20" });
+    if (beforeId) params.set("before_id", beforeId);
+    if (mode) params.set("mode", mode);
+    return request<RoundPage>(`/api/rounds?${params}`);
+  },
   queue: () => request<{ type: string }>("/api/queue", { method: "POST" }),
   leaveQueue: () => request<{ type: string }>("/api/queue", { method: "DELETE" }),
   solo: (difficulty: string) => request<object>("/api/solo", { method: "POST", body: JSON.stringify({ difficulty }) }),

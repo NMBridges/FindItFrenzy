@@ -72,7 +72,16 @@ class Round:
             )
         return found is not None
 
-    async def info(self):
+    async def can_view_victory(self, user_id) -> bool:
+        if not await self.participated(user_id):
+            return False
+        if self.row["winner_id"] == user_id:
+            return True
+        async with db.pool().acquire() as conn:
+            status = await conn.fetchval("SELECT status FROM lobbies WHERE id = $1", self.row["lobby_id"])
+        return status in ("live", "open")
+
+    async def info(self, user_id=None):
         async with db.pool().acquire() as conn:
             lobby = await conn.fetchrow("SELECT kind FROM lobbies WHERE id = $1", self.row["lobby_id"])
             rows = await conn.fetch(
@@ -80,10 +89,10 @@ class Round:
                 self.id,
             )
         kind = lobby["kind"] if lobby else ""
-        return _info(self.row, kind, [row["user_id"] for row in rows])
+        return _info(self.row, kind, [row["user_id"] for row in rows], user_id)
 
     @classmethod
-    async def list_for(cls, user_id, before_id, limit: int):
+    async def list_for(cls, user_id, before_id, limit: int, mode: str = ""):
         async with db.pool().acquire() as conn:
             rows = await conn.fetch(
                 """
@@ -97,6 +106,7 @@ class Round:
                 JOIN lobbies l ON l.id = r.lobby_id
                 LEFT JOIN round_participants p ON p.round_id = r.id
                 WHERE mine.user_id = $1
+                  AND ($4 = '' OR l.kind = $4)
                   AND (
                       $2::uuid IS NULL
                       OR (r.started_at, r.id) < (
@@ -110,8 +120,9 @@ class Round:
                 user_id,
                 before_id,
                 limit,
+                mode,
             )
-        return [_info(row, row["kind"], row["members"] or []) for row in rows]
+        return [_info(row, row["kind"], row["members"] or [], user_id) for row in rows]
 
     def report_ok(self, user_id, secret: str, starter_ids: set[str]) -> bool:
         if user_id is None or self.row["clock_started_at"] is None or not self.row["report_secret_hash"] or not secret:
@@ -143,16 +154,32 @@ class Round:
                 ):
                     result = await clients.board.ApplyResult(
                         leaderboard_pb2.ApplyResultRequest(
-                            match_id=str(self.id),
+                            round_id=str(self.id),
                             player_a=str(part_ids[0]),
                             player_b=str(part_ids[1]),
                             winner_id=str(winner_id),
+                            mode="duel",
                         )
                     )
                     ratings = {
                         part_ids[0]: (result.rating_a_before, result.rating_a_after),
                         part_ids[1]: (result.rating_b_before, result.rating_b_after),
                     }
+                elif (
+                    lobby["kind"] == "solo"
+                    and len(part_ids) == 1
+                    and reason in ("found", "timeout")
+                    and current["difficulty"]
+                ):
+                    await clients.board.ApplyResult(
+                        leaderboard_pb2.ApplyResultRequest(
+                            round_id=str(self.id),
+                            player_a=str(part_ids[0]),
+                            winner_id=str(winner_id) if reason == "found" and winner_id else "",
+                            mode="solo",
+                            difficulty=current["difficulty"],
+                        )
+                    )
                 for user_id in part_ids:
                     before, after = ratings.get(user_id, (None, None))
                     await conn.execute(
@@ -199,7 +226,7 @@ class Round:
         return True
 
 
-def _info(row, kind: str, members) -> round_pb2.RoundInfo:
+def _info(row, kind: str, members, user_id=None) -> round_pb2.RoundInfo:
     return round_pb2.RoundInfo(
         round_id=str(row["id"]),
         lobby_id=str(row["lobby_id"]),
@@ -208,7 +235,8 @@ def _info(row, kind: str, members) -> round_pb2.RoundInfo:
         kind=kind or "",
         mode=kind or "",
         created_at=iso(row["started_at"]) or "",
-        members=[str(user_id) for user_id in members],
+        members=[str(member_id) for member_id in members],
+        user_won=user_id is not None and row["winner_id"] == user_id,
     )
 
 

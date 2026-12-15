@@ -44,10 +44,10 @@ class RoundStub:
                 request_serializer=round__pb2.GetRoundRequest.SerializeToString,
                 response_deserializer=round__pb2.RoundInfo.FromString,
                 _registered_method=True)
-        self.DidUserParticipate = channel.unary_unary(
-                '/househunt.round.Round/DidUserParticipate',
-                request_serializer=round__pb2.ParticipationRequest.SerializeToString,
-                response_deserializer=round__pb2.Participation.FromString,
+        self.CanViewVictoryImage = channel.unary_unary(
+                '/househunt.round.Round/CanViewVictoryImage',
+                request_serializer=round__pb2.CanViewVictoryImageRequest.SerializeToString,
+                response_deserializer=round__pb2.CanViewVictoryImageResponse.FromString,
                 _registered_method=True)
         self.ListRounds = channel.unary_unary(
                 '/househunt.round.Round/ListRounds',
@@ -76,7 +76,7 @@ class RoundServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def DidUserParticipate(self, request, context):
+    def CanViewVictoryImage(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -107,10 +107,10 @@ def add_RoundServicer_to_server(servicer, server):
                     request_deserializer=round__pb2.GetRoundRequest.FromString,
                     response_serializer=round__pb2.RoundInfo.SerializeToString,
             ),
-            'DidUserParticipate': grpc.unary_unary_rpc_method_handler(
-                    servicer.DidUserParticipate,
-                    request_deserializer=round__pb2.ParticipationRequest.FromString,
-                    response_serializer=round__pb2.Participation.SerializeToString,
+            'CanViewVictoryImage': grpc.unary_unary_rpc_method_handler(
+                    servicer.CanViewVictoryImage,
+                    request_deserializer=round__pb2.CanViewVictoryImageRequest.FromString,
+                    response_serializer=round__pb2.CanViewVictoryImageResponse.SerializeToString,
             ),
             'ListRounds': grpc.unary_unary_rpc_method_handler(
                     servicer.ListRounds,
@@ -188,7 +188,7 @@ class Round:
             _registered_method=True)
 
     @staticmethod
-    def DidUserParticipate(request,
+    def CanViewVictoryImage(request,
             target,
             options=(),
             channel_credentials=None,
@@ -201,9 +201,9 @@ class Round:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.round.Round/DidUserParticipate',
-            round__pb2.ParticipationRequest.SerializeToString,
-            round__pb2.Participation.FromString,
+            '/househunt.round.Round/CanViewVictoryImage',
+            round__pb2.CanViewVictoryImageRequest.SerializeToString,
+            round__pb2.CanViewVictoryImageResponse.FromString,
             options,
             channel_credentials,
             insecure,

@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bround.proto\x12\x0fhousehunt.round\"y\n\x12\x43reateRoundRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0e\n\x06target\x18\x02 \x01(\t\x12\x16\n\x0etarget_article\x18\x03 \x01(\t\x12\x15\n\rlimit_seconds\x18\x04 \x01(\x05\x12\x12\n\ndifficulty\x18\x05 \x01(\t\"4\n\x0fGetRoundRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"9\n\x14ParticipationRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"%\n\rParticipation\x12\x14\n\x0cparticipated\x18\x01 \x01(\x08\"F\n\x11ListRoundsRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x11\n\tbefore_id\x18\x02 \x01(\t\x12\r\n\x05limit\x18\x03 \x01(\x05\"\x90\x01\n\tRoundInfo\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x10\n\x08lobby_id\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x0e\n\x06target\x18\x04 \x01(\t\x12\x0c\n\x04kind\x18\x05 \x01(\t\x12\x0c\n\x04mode\x18\x06 \x01(\t\x12\x12\n\ncreated_at\x18\x07 \x01(\t\x12\x0f\n\x07members\x18\x08 \x03(\t\"7\n\tRoundList\x12*\n\x06rounds\x18\x01 \x03(\x0b\x32\x1a.househunt.round.RoundInfo\"2\n\x0eResolveRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0e\n\x06reason\x18\x02 \x01(\t\" \n\x0fResolveResponse\x12\r\n\x05\x65nded\x18\x01 \x01(\x08\x32\x9a\x03\n\x05Round\x12N\n\x0b\x43reateRound\x12#.househunt.round.CreateRoundRequest\x1a\x1a.househunt.round.RoundInfo\x12H\n\x08GetRound\x12 .househunt.round.GetRoundRequest\x1a\x1a.househunt.round.RoundInfo\x12[\n\x12\x44idUserParticipate\x12%.househunt.round.ParticipationRequest\x1a\x1e.househunt.round.Participation\x12L\n\nListRounds\x12\".househunt.round.ListRoundsRequest\x1a\x1a.househunt.round.RoundList\x12L\n\x07Resolve\x12\x1f.househunt.round.ResolveRequest\x1a .househunt.round.ResolveResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bround.proto\x12\x0fhousehunt.round\"y\n\x12\x43reateRoundRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0e\n\x06target\x18\x02 \x01(\t\x12\x16\n\x0etarget_article\x18\x03 \x01(\t\x12\x15\n\rlimit_seconds\x18\x04 \x01(\x05\x12\x12\n\ndifficulty\x18\x05 \x01(\t\"4\n\x0fGetRoundRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"?\n\x1a\x43\x61nViewVictoryImageRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\".\n\x1b\x43\x61nViewVictoryImageResponse\x12\x0f\n\x07\x61llowed\x18\x01 \x01(\x08\"T\n\x11ListRoundsRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x11\n\tbefore_id\x18\x02 \x01(\t\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0c\n\x04mode\x18\x04 \x01(\t\"\xa2\x01\n\tRoundInfo\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x10\n\x08lobby_id\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x0e\n\x06target\x18\x04 \x01(\t\x12\x0c\n\x04kind\x18\x05 \x01(\t\x12\x0c\n\x04mode\x18\x06 \x01(\t\x12\x12\n\ncreated_at\x18\x07 \x01(\t\x12\x0f\n\x07members\x18\x08 \x03(\t\x12\x10\n\x08user_won\x18\t \x01(\x08\"7\n\tRoundList\x12*\n\x06rounds\x18\x01 \x03(\x0b\x32\x1a.househunt.round.RoundInfo\"2\n\x0eResolveRequest\x12\x10\n\x08round_id\x18\x01 \x01(\t\x12\x0e\n\x06reason\x18\x02 \x01(\t\" \n\x0fResolveResponse\x12\r\n\x05\x65nded\x18\x01 \x01(\x08\x32\xaf\x03\n\x05Round\x12N\n\x0b\x43reateRound\x12#.househunt.round.CreateRoundRequest\x1a\x1a.househunt.round.RoundInfo\x12H\n\x08GetRound\x12 .househunt.round.GetRoundRequest\x1a\x1a.househunt.round.RoundInfo\x12p\n\x13\x43\x61nViewVictoryImage\x12+.househunt.round.CanViewVictoryImageRequest\x1a,.househunt.round.CanViewVictoryImageResponse\x12L\n\nListRounds\x12\".househunt.round.ListRoundsRequest\x1a\x1a.househunt.round.RoundList\x12L\n\x07Resolve\x12\x1f.househunt.round.ResolveRequest\x1a .househunt.round.ResolveResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,20 +35,20 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CREATEROUNDREQUEST']._serialized_end=153
   _globals['_GETROUNDREQUEST']._serialized_start=155
   _globals['_GETROUNDREQUEST']._serialized_end=207
-  _globals['_PARTICIPATIONREQUEST']._serialized_start=209
-  _globals['_PARTICIPATIONREQUEST']._serialized_end=266
-  _globals['_PARTICIPATION']._serialized_start=268
-  _globals['_PARTICIPATION']._serialized_end=305
-  _globals['_LISTROUNDSREQUEST']._serialized_start=307
-  _globals['_LISTROUNDSREQUEST']._serialized_end=377
-  _globals['_ROUNDINFO']._serialized_start=380
-  _globals['_ROUNDINFO']._serialized_end=524
-  _globals['_ROUNDLIST']._serialized_start=526
-  _globals['_ROUNDLIST']._serialized_end=581
-  _globals['_RESOLVEREQUEST']._serialized_start=583
-  _globals['_RESOLVEREQUEST']._serialized_end=633
-  _globals['_RESOLVERESPONSE']._serialized_start=635
-  _globals['_RESOLVERESPONSE']._serialized_end=667
-  _globals['_ROUND']._serialized_start=670
-  _globals['_ROUND']._serialized_end=1080
+  _globals['_CANVIEWVICTORYIMAGEREQUEST']._serialized_start=209
+  _globals['_CANVIEWVICTORYIMAGEREQUEST']._serialized_end=272
+  _globals['_CANVIEWVICTORYIMAGERESPONSE']._serialized_start=274
+  _globals['_CANVIEWVICTORYIMAGERESPONSE']._serialized_end=320
+  _globals['_LISTROUNDSREQUEST']._serialized_start=322
+  _globals['_LISTROUNDSREQUEST']._serialized_end=406
+  _globals['_ROUNDINFO']._serialized_start=409
+  _globals['_ROUNDINFO']._serialized_end=571
+  _globals['_ROUNDLIST']._serialized_start=573
+  _globals['_ROUNDLIST']._serialized_end=628
+  _globals['_RESOLVEREQUEST']._serialized_start=630
+  _globals['_RESOLVEREQUEST']._serialized_end=680
+  _globals['_RESOLVERESPONSE']._serialized_start=682
+  _globals['_RESOLVERESPONSE']._serialized_end=714
+  _globals['_ROUND']._serialized_start=717
+  _globals['_ROUND']._serialized_end=1148
 # @@protoc_insertion_point(module_scope)

@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, setToken } from "./api";
 import type { Session } from "./types";
 
 export const sessionKey = ["session"];
 export const meKey = ["me"];
 export const leaderboardKey = ["leaderboard"];
+export const roundsKey = ["rounds"];
+const ROUNDS_PAGE = 20;
 
 export function useSession() {
   return useQuery({
@@ -22,6 +24,18 @@ export function useMe(enabled: boolean) {
   return useQuery({
     queryKey: meKey,
     queryFn: api.me,
+    enabled,
+  });
+}
+
+export function useRounds(enabled: boolean, mode = "") {
+  return useInfiniteQuery({
+    queryKey: [...roundsKey, mode],
+    queryFn: ({ pageParam }) => api.rounds(pageParam, mode),
+    initialPageParam: "",
+    getNextPageParam: (last) =>
+      last.rounds.length < ROUNDS_PAGE ? undefined : last.rounds.at(-1)?.round_id,
+    placeholderData: keepPreviousData,
     enabled,
   });
 }
@@ -93,6 +107,7 @@ export function useLogout() {
       queryClient.setQueryData(sessionKey, null);
       queryClient.removeQueries({ queryKey: meKey });
       queryClient.removeQueries({ queryKey: leaderboardKey });
+      queryClient.removeQueries({ queryKey: roundsKey });
       queryClient.removeQueries({ queryKey: ["frame"] });
       queryClient.removeQueries({ queryKey: ["outline"] });
     },

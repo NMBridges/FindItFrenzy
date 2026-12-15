@@ -5,7 +5,7 @@ package househunt.round;
 service Round {
   rpc CreateRound(CreateRoundRequest) returns (RoundInfo);
   rpc GetRound(GetRoundRequest) returns (RoundInfo);
-  rpc DidUserParticipate(ParticipationRequest) returns (Participation);
+  rpc CanViewVictoryImage(CanViewVictoryImageRequest) returns (CanViewVictoryImageResponse);
   rpc ListRounds(ListRoundsRequest) returns (RoundList);
   rpc Resolve(ResolveRequest) returns (ResolveResponse);
 }
@@ -23,13 +23,13 @@ message GetRoundRequest {
   string user_id = 2;
 }
 
-message ParticipationRequest {
+message CanViewVictoryImageRequest {
   string round_id = 1;
   string user_id = 2;
 }
 
-message Participation {
-  bool participated = 1;
+message CanViewVictoryImageResponse {
+  bool allowed = 1;
 }
 
 message ListRoundsRequest {
@@ -37,6 +37,8 @@ message ListRoundsRequest {
   // Last round_id from the previous page. Empty reads the newest page.
   string before_id = 2;
   int32 limit = 3;
+  // Empty includes every mode. Otherwise "solo" or "duel".
+  string mode = 4;
 }
 
 message RoundInfo {
@@ -48,6 +50,7 @@ message RoundInfo {
   string mode = 6;
   string created_at = 7;
   repeated string members = 8;
+  bool user_won = 9;
 }
 
 message RoundList {
