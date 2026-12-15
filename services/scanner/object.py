@@ -94,6 +94,7 @@ class ObjectModel(FrameModel):
             self.device = "cuda"
         elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
             self.device = "mps"
+        self.device = "cpu" # override for testing
         blank = np.zeros((64, 64, 3), dtype=np.uint8)
         try:
             predict(self.model, blank, self.device)
