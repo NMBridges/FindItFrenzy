@@ -23,23 +23,25 @@ class ScanState:
     def __init__(self):
         self.scans = {}
         self.last_hit = {}
+        self.last_small = {}
         for channel, spec in CHANNELS.items():
             self.scans[channel] = deque(maxlen=spec["window"])
             self.last_hit[channel] = False
+            self.last_small[channel] = None
         self.won = False
         self.kicked = False
-        self.last_small = None
 
-    def should_scan(self, small: np.ndarray, threshold: float = 1.5) -> bool:
+    def should_scan(self, channel: str, small: np.ndarray, threshold: float = 1.5) -> bool:
         if self.won or self.kicked:
             return False
-        if self.last_small is None or self.last_hit["object"]:
+        previous = self.last_small[channel]
+        if previous is None or self.last_hit[channel]:
             return True
-        delta = np.abs(small.astype(np.float32) - self.last_small.astype(np.float32))
+        delta = np.abs(small.astype(np.float32) - previous.astype(np.float32))
         return float(delta.mean()) >= threshold
 
-    def note_scanned(self, small: np.ndarray) -> None:
-        self.last_small = small
+    def note_scanned(self, channel: str, small: np.ndarray) -> None:
+        self.last_small[channel] = small
 
     def on_scan(self, channel: str, hit: bool) -> str | None:
         spec = CHANNELS[channel]

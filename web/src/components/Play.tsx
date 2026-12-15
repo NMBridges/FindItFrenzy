@@ -1,10 +1,18 @@
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { attachLocal, attachRemote } from "../call/session";
 import { useFrame, useOutline } from "../queries";
-import type { Game, RoundResult } from "../types";
+import type { Game, RoundResult, ScanFrame, ScanMark } from "../types";
 import { TimePicker } from "./TimePicker";
 import { VictoryFrame } from "./VictoryFrame";
+
+const DISPLAY: "border" | "dots" | "none" = "dots";
+const PENDING = "#5c564f";
+const MISS = "#c8bfb2";
+const OBJECT_HIT = "#3cba6a";
+const NSFW_HIT = "#e85d4c";
+const WINDOW_US = 4_000_000;
+const RESPONSE_US = 500_000;
 
 type PlayProps = {
   game: Game;
@@ -15,13 +23,15 @@ type PlayProps = {
   rematchWaiting: boolean;
   rematchVoters: string[];
   leftIds: string[];
+  trace: ScanFrame[];
+  onPruneTrace: (cutoff: number) => void;
   onRematch: () => void;
   onRequeue: () => void;
   onAgain: (difficulty: string) => void;
   onMenu: () => void;
 };
 
-export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
@@ -54,6 +64,8 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
   const showCountdown = count != null && count > 0 && !game.live && !result;
   const connecting = !game.live && !result && !game.starts_at;
   const showClock = Boolean(game.live && deadline != null && !result);
+  const showTrace = Boolean(game.live || result);
+  const border = useBorderColor(trace, DISPLAY === "border" && showTrace, Boolean(result), onPruneTrace);
   const present = useIsPresent();
   const settle = {
     initial: false,
@@ -85,7 +97,10 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
       <motion.div className="stage-main" {...settle}>
         <p className="target">{game.live ? `Find ${game.target_article ? `${game.target_article} ` : ""}${game.target}` : "Get ready"}</p>
         <div className={solo ? "videos solo" : "videos"}>
-          <div className="video-card">
+          <div
+            className={DISPLAY === "border" && showTrace ? "video-card scan-border" : "video-card"}
+            style={DISPLAY === "border" && showTrace ? { "--scan-border": border } as CSSProperties : undefined}
+          >
             <video ref={attachLocal} className="mirror" autoPlay playsInline muted />
             <span>You</span>
           </div>
@@ -101,6 +116,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
           </AnimatePresence>
           {showClock ? <p className="clock">{deadline}</p> : null}
         </div>
+        {DISPLAY === "dots" && showTrace ? <ScanDots frames={trace} frozen={Boolean(result)} solo={solo} onPrune={onPruneTrace} /> : null}
       </motion.div>
       {result ? (
         <motion.aside className="stage-bar result-bar" {...settle}>
@@ -150,6 +166,124 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
         ) : null}
       </AnimatePresence>
     </section>
+  );
+}
+
+function answeredColor(frame: ScanFrame): string | null {
+  if (frame.nsfw === "hit") return NSFW_HIT;
+  if (frame.object === "hit") return OBJECT_HIT;
+  if (frame.object === "miss" || frame.nsfw === "miss") return MISS;
+  return null;
+}
+
+function borderColor(frames: ScanFrame[], now: number): string {
+  let latest: ScanFrame | null = null;
+  for (const frame of frames) {
+    if (now - frame.ts > RESPONSE_US || answeredColor(frame) === null) continue;
+    if (latest === null || frame.ts > latest.ts) latest = frame;
+  }
+  return latest === null ? PENDING : answeredColor(latest) || PENDING;
+}
+
+function useBorderColor(frames: ScanFrame[], enabled: boolean, frozen: boolean, onPrune: (cutoff: number) => void) {
+  const [color, setColor] = useState(PENDING);
+  const frozenAt = useRef(0);
+  const prune = useRef(onPrune);
+  prune.current = onPrune;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const at = () => {
+      if (!frozen) {
+        frozenAt.current = 0;
+        return Date.now() * 1000;
+      }
+      if (frozenAt.current === 0) frozenAt.current = Date.now() * 1000;
+      return frozenAt.current;
+    };
+    const tick = () => {
+      const now = at();
+      setColor(borderColor(frames, now));
+      if (!frozen) prune.current(now - RESPONSE_US);
+    };
+    tick();
+    if (frozen) return undefined;
+    const timer = window.setInterval(tick, 100);
+    return () => window.clearInterval(timer);
+  }, [frames, enabled, frozen]);
+  return color;
+}
+
+function markColor(channel: "object" | "nsfw", mark: ScanMark) {
+  if (mark === "hit") return channel === "object" ? OBJECT_HIT : NSFW_HIT;
+  if (mark === "miss") return MISS;
+  return PENDING;
+}
+
+function placeColumns(track: HTMLDivElement | null, nodes: Map<number, HTMLDivElement>, now: number) {
+  const width = track?.clientWidth ?? 0;
+  for (const [ts, el] of nodes) {
+    if (!el.isConnected) {
+      nodes.delete(ts);
+      continue;
+    }
+    const span = Math.max(0, width - el.offsetWidth);
+    const x = 1 - (now - ts) / WINDOW_US;
+    el.style.transform = `translateX(${x * span}px)`;
+  }
+}
+
+function ScanDots({ frames, frozen, solo, onPrune }: { frames: ScanFrame[]; frozen: boolean; solo: boolean; onPrune: (cutoff: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const nodes = useRef(new Map<number, HTMLDivElement>());
+  const frozenAt = useRef(0);
+  const prune = useRef(onPrune);
+  prune.current = onPrune;
+
+  const bind = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      nodes.current.set(Number(node.dataset.ts), node);
+      return;
+    }
+    for (const [ts, el] of nodes.current) {
+      if (!el.isConnected) nodes.current.delete(ts);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const now = frozen ? frozenAt.current || Date.now() * 1000 : Date.now() * 1000;
+    if (frozen) frozenAt.current = now;
+    else frozenAt.current = 0;
+    placeColumns(track.current, nodes.current, now);
+  }, [frames, frozen]);
+
+  useEffect(() => {
+    if (frozen) return undefined;
+    let raf = 0;
+    let prunedAt = 0;
+    const tick = () => {
+      const now = Date.now() * 1000;
+      placeColumns(track.current, nodes.current, now);
+      if (now - prunedAt >= 200_000) {
+        prunedAt = now;
+        prune.current(now - WINDOW_US);
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [frames, frozen]);
+
+  return (
+    <div className={solo ? "scan-strip solo" : "scan-strip"} aria-hidden="true">
+      <div className="scan-track" ref={track}>
+        {frames.map((frame) => (
+          <div key={frame.ts} className="scan-column" data-ts={frame.ts} ref={bind}>
+            <span className="scan-dot" style={{ background: markColor("object", frame.object) }} />
+            <span className="scan-dot" style={{ background: markColor("nsfw", frame.nsfw) }} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

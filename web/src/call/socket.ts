@@ -98,6 +98,12 @@ export function connectLobbySocket(access: string, lobbyId: string, handlers: Lo
       case "rematch":
         handlers.onRematch(message);
         break;
+      case "frame":
+        handlers.onFrame(message);
+        break;
+      case "scan":
+        handlers.onScan(message);
+        break;
       case "error":
         handlers.onError(message.detail);
         break;

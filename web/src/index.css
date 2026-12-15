@@ -793,6 +793,16 @@ button.action {
   min-height: 420px;
 }
 
+.video-card.scan-border::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.35rem solid var(--scan-border, #5c564f);
+  pointer-events: none;
+  z-index: 1;
+}
+
 video, .shot {
   width: 100%;
   height: 100%;
@@ -847,8 +857,41 @@ video.mirror {
   padding: 0.15rem 0.9rem;
 }
 
+.scan-strip {
+  margin-top: 0.15rem;
+}
+
+.scan-strip.solo {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.scan-track {
+  position: relative;
+  height: 1.35rem;
+  overflow: hidden;
+}
+
+.scan-column {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 0.35rem;
+  will-change: transform;
+}
+
+.scan-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #5c564f;
+}
+
 .video-card span {
   position: absolute;
+  z-index: 2;
   left: 0.7rem;
   bottom: 0.6rem;
   background: rgba(28, 25, 22, 0.72);

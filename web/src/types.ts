@@ -111,6 +111,30 @@ export type Countdown = {
   starts_at: string;
 };
 
+export type ScanChannel = "object" | "nsfw";
+
+export type ScanMark = "pending" | "miss" | "hit";
+
+export type ScanFrame = {
+  ts: number;
+  object: ScanMark;
+  nsfw: ScanMark;
+};
+
+export type FrameEvent = {
+  type: "frame";
+  ts: number;
+  round_id: string;
+};
+
+export type ScanEvent = {
+  type: "scan";
+  ts: number;
+  round_id: string;
+  channel: ScanChannel;
+  hit: boolean;
+};
+
 export type MatchingMessage =
   | { type: "idle" }
   | { type: "queued" }
@@ -124,7 +148,9 @@ export type LobbyMessage =
   | { type: "opponent_left"; game_id?: string; user_id?: string }
   | { type: "closed"; game_id?: string }
   | { type: "error"; detail: string }
-  | ({ type: "rematch" } & Rematch);
+  | ({ type: "rematch" } & Rematch)
+  | FrameEvent
+  | ScanEvent;
 
 export type ClientMessage = { type: "rematch"; game_id: string; difficulty?: string };
 
@@ -144,6 +170,8 @@ export type LobbyHandlers = {
   onOpponentLeft: (userId: string) => void;
   onClosed: () => void;
   onRematch: (message: Rematch) => void;
+  onFrame: (message: FrameEvent) => void;
+  onScan: (message: ScanEvent) => void;
   onError: (detail: string) => void;
   onUnauthorized: () => void;
 };

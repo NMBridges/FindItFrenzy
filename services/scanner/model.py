@@ -21,7 +21,14 @@ class ScanHit:
         self.mask = mask or []
 
 
+class ScanNote:
+    def __init__(self, channel: str, hit: bool, terminal: ScanHit | None = None):
+        self.channel = channel
+        self.hit = hit
+        self.terminal = terminal
+
+
 class FrameModel(ABC):
     @abstractmethod
-    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanHit | None:
-        """Inspect one decoded frame. Return a win or a kick, or nothing."""
+    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanNote | None:
+        """Inspect one decoded frame. Return a scan note, or nothing when the frame was skipped."""

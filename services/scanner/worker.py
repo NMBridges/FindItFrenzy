@@ -28,6 +28,7 @@ MINIO_SECRET = os.environ.get("MINIO_SECRET_KEY", "househunt-secret")
 MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "finditfrenzy")
 MINIO_SECURE = os.environ.get("MINIO_SECURE", "0") == "1"
 MEDIUM = rtc.VideoQuality.VIDEO_QUALITY_MEDIUM
+_pending: set[asyncio.Task] = set()
 
 
 def prefer_medium(publication: rtc.RemoteTrackPublication) -> None:
@@ -142,10 +143,26 @@ class Scanner:
                     continue
                 session.scanned = False
                 recorded_us = _recorded_us(event)
+                if recorded_us > 0:
+                    _publish_trace(session, "frame", {"ts": recorded_us, "round_id": session.round_id})
                 noted = False
                 for model in self.models:
-                    hit = await asyncio.to_thread(model.scan_frame, session, image)
-                    if hit is None or done.is_set():
+                    note = await asyncio.to_thread(model.scan_frame, session, image)
+                    if note is None or done.is_set():
+                        continue
+                    if recorded_us > 0:
+                        await bus.publish_lobby_user(
+                            session.lobby_id,
+                            session.user_id,
+                            "scan",
+                            {
+                                "ts": recorded_us,
+                                "round_id": session.round_id,
+                                "channel": note.channel,
+                                "hit": note.hit,
+                            },
+                        )
+                    if note.terminal is None or done.is_set():
                         continue
                     async with reporting:
                         if not noted:
@@ -153,7 +170,7 @@ class Scanner:
                             _note(session, recorded_us)
                         if done.is_set():
                             return
-                        if await self.report(hit, image, session, secret):
+                        if await self.report(note.terminal, image, session, secret):
                             done.set()
                             return
                 if not noted:
@@ -209,6 +226,21 @@ class Scanner:
             log.info("nsfw %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
             return False
         return False
+
+
+def _publish_trace(session: ScanSession, kind: str, payload: dict) -> None:
+    task = asyncio.create_task(bus.publish_lobby_user(session.lobby_id, session.user_id, kind, payload))
+    _pending.add(task)
+    task.add_done_callback(_finish_trace)
+
+
+def _finish_trace(task: asyncio.Task) -> None:
+    _pending.discard(task)
+    if task.cancelled():
+        return
+    exc = task.exception()
+    if exc is not None:
+        log.error("could not publish scan trace", exc_info=exc)
 
 
 def _recorded_us(event) -> int:

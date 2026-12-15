@@ -1,4 +1,5 @@
 import logging
+import os
 import random
 import threading
 
@@ -8,13 +9,15 @@ import torch
 from PIL import Image
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 
+from hh import picture
 from hh.scan import ScanState
-from services.scanner.model import FrameModel, ScanHit, ScanSession
+from services.scanner.model import FrameModel, ScanHit, ScanNote, ScanSession
 
 log = logging.getLogger("find_it_frenzy.scanner.nsfw")
 
 MODEL_ID = "Falconsai/nsfw_image_detection"
 NSFW_SAMPLE_RATE = 0.25
+DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
 
 
 class NSFWModel(FrameModel):
@@ -49,13 +52,16 @@ class NSFWModel(FrameModel):
                 normal_score = score
         return nsfw_score > normal_score
 
-    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanHit | None:
+    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanNote | None:
         with self.lock:
             state = self.states.setdefault(session.key, ScanState())
-            if state.kicked or random.random() >= NSFW_SAMPLE_RATE:
+            if state.kicked:
+                return None
+            small = picture.downscale(image)
+            if not state.should_scan("nsfw", small, DIFF_THRESHOLD) or random.random() >= NSFW_SAMPLE_RATE:
                 return None
             session.scanned = True
-            kick = state.on_scan("nsfw", self.flagged(image)) == "kick"
-        if kick:
-            return ScanHit("kick")
-        return None
+            hit = self.flagged(image)
+            state.note_scanned("nsfw", small)
+            terminal = ScanHit("kick") if state.on_scan("nsfw", hit) == "kick" else None
+        return ScanNote("nsfw", hit, terminal)

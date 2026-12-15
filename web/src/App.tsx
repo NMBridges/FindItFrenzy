@@ -23,7 +23,7 @@ import {
   useSession,
   useSolo,
 } from "./queries";
-import type { Game, RoundResult, Screen } from "./types";
+import type { Game, RoundResult, ScanFrame, ScanMark, Screen } from "./types";
 
 const pageMotion: Variants = {
   enter: (direction: number) => ({ opacity: 0, x: 20 * direction }),
@@ -62,6 +62,7 @@ export default function App() {
   const [startingAgain, setStartingAgain] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [removed, setRemoved] = useState(false);
+  const [trace, setTrace] = useState<ScanFrame[]>([]);
   const guestAttempt = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
   const lobbySocketRef = useRef<ReturnType<typeof connectLobbySocket> | null>(null);
@@ -69,6 +70,7 @@ export default function App() {
   const startCallRef = useRef<((message: Game) => Promise<void>) | null>(null);
   const joiningId = useRef<string | null>(null);
   const latest = useRef({ game, result, status });
+  const roundId = useRef("");
   latest.current = { game, result, status };
   const user = session.data ? { ...session.data, ...profile.data } : null;
   const access = session.data?.access_token || "";
@@ -97,6 +99,10 @@ export default function App() {
       closeLobby();
       lobbySocketRef.current = connectLobbySocket(access, lobbyId, {
         onRound: (message) => {
+          if (message.round_id && message.round_id !== roundId.current) {
+            roundId.current = message.round_id;
+            setTrace([]);
+          }
           const connected = sessionRef.current && !sessionRef.current.stopping;
           const same = joiningId.current === message.game_id || (connected && latest.current.game?.game_id === message.game_id);
           setStartingAgain(false);
@@ -157,6 +163,30 @@ export default function App() {
         onRematch: (message) => {
           setRematchVoters(message.voters);
           setRematchWaiting(message.voters.includes(userId));
+        },
+        onFrame: (message) => {
+          if (!message.round_id || message.round_id !== roundId.current) return;
+          setTrace((current) => {
+            if (current.some((frame) => frame.ts === message.ts)) return current;
+            return [...current, { ts: message.ts, object: "pending", nsfw: "pending" }];
+          });
+        },
+        onScan: (message) => {
+          if (!message.round_id || message.round_id !== roundId.current) return;
+          if (message.channel !== "object" && message.channel !== "nsfw") return;
+          const mark: ScanMark = message.hit ? "hit" : "miss";
+          const channel = message.channel;
+          setTrace((current) => {
+            const found = current.some((frame) => frame.ts === message.ts);
+            if (!found) {
+              return [...current, {
+                ts: message.ts,
+                object: channel === "object" ? mark : "pending",
+                nsfw: channel === "nsfw" ? mark : "pending",
+              }];
+            }
+            return current.map((frame) => (frame.ts === message.ts ? { ...frame, [channel]: mark } : frame));
+          });
         },
         onClosed: () => {
           closeLobby();
@@ -355,6 +385,13 @@ export default function App() {
     void queue(leavePlay);
   }
 
+  function pruneTrace(cutoff: number) {
+    setTrace((current) => {
+      const next = current.filter((frame) => frame.ts >= cutoff);
+      return next.length === current.length ? current : next;
+    });
+  }
+
   function menu() {
     leaveLobby();
     setStatus("Idle");
@@ -458,6 +495,8 @@ export default function App() {
                     rematchWaiting={rematchWaiting}
                     rematchVoters={rematchVoters}
                     leftIds={leftIds}
+                    trace={trace}
+                    onPruneTrace={pruneTrace}
                     onRematch={voteRematch}
                     onRequeue={requeue}
                     onAgain={playAgain}

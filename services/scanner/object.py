@@ -10,7 +10,7 @@ from ultralytics import YOLOE
 
 from hh import picture
 from hh.scan import ScanState
-from services.scanner.model import FrameModel, ScanHit, ScanSession
+from services.scanner.model import FrameModel, ScanHit, ScanNote, ScanSession
 
 log = logging.getLogger("find_it_frenzy.scanner.object")
 
@@ -107,22 +107,24 @@ class ObjectModel(FrameModel):
         self.next_at: dict[str, float] = {}
         self.lock = threading.Lock()
 
-    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanHit | None:
+    def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanNote | None:
         with self.lock:
             state = self.states.setdefault(session.key, ScanState())
             now = time.monotonic()
             if now < self.next_at.get(session.key, 0):
                 return None
             small = picture.downscale(image)
-            if not state.should_scan(small, DIFF_THRESHOLD):
+            if not state.should_scan("object", small, DIFF_THRESHOLD):
                 return None
             classes = [session.target] if session.target else ["object"]
             use_classes(self.model, self.cache, classes, self.active)
             height, width = image.shape[:2]
             session.scanned = True
             detected = detection_for(predict(self.model, image, self.device), classes, width, height)
-            state.note_scanned(small)
+            state.note_scanned("object", small)
             self.next_at[session.key] = now + SCAN_INTERVAL
-            if state.on_scan("object", bool(detected["hit"])) != "win":
-                return None
-            return ScanHit("win", detected["cls"], detected["conf"], detected["mask"])
+            hit = bool(detected["hit"])
+            terminal = None
+            if state.on_scan("object", hit) == "win":
+                terminal = ScanHit("win", detected["cls"], detected["conf"], detected["mask"])
+            return ScanNote("object", hit, terminal)
