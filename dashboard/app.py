@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import time
@@ -5,14 +6,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import httpx
+import aio_pika
+from aio_pika.exceptions import ChannelNotFoundEntity
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from livekit import api
 from pydantic import BaseModel, Field
 
 from common import db
-from common.broker import SCAN_QUEUE
+from common.broker import RABBIT_URL, SCAN_QUEUE
 from common.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
 from dashboard import auth
 
@@ -22,23 +24,22 @@ log = logging.getLogger("find_it_frenzy.dashboard")
 LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "ws://127.0.0.1:7880")
 LIVEKIT_KEY = os.environ.get("LIVEKIT_API_KEY", "devkey")
 LIVEKIT_SECRET = os.environ.get("LIVEKIT_API_SECRET", "dev-livekit-secret-dev-livekit-secret")
-RABBIT_MGMT_URL = os.environ.get("RABBIT_MGMT_URL", "http://guest:guest@127.0.0.1:15673")
+RABBIT_TIMEOUT_SECONDS = 5
 
 BOUNDS = (100, 200, 400, 800, 1500, 3000)
 LABELS = ("< 100 ms", "100–200 ms", "200–400 ms", "400–800 ms", "800–1500 ms", "1.5–3 s", "> 3 s")
 
-_http: httpx.AsyncClient | None = None
+_rabbit: aio_pika.abc.AbstractConnection | None = None
+_rabbit_lock = asyncio.Lock()
 _livekit: api.LiveKitAPI | None = None
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global _http
     auth.secret()
     await db.init_pool()
-    _http = httpx.AsyncClient(timeout=2)
     yield
-    await _http.aclose()
+    await _drop_rabbit()
     if _livekit is not None:
         await _livekit.aclose()
 
@@ -91,20 +92,46 @@ async def _livekit_rooms() -> int | None:
     return sum(1 for room in listing.rooms if room.num_participants > 0)
 
 
+async def _rabbit_connection() -> aio_pika.abc.AbstractConnection:
+    global _rabbit
+    async with _rabbit_lock:
+        if _rabbit is None or _rabbit.is_closed:
+            _rabbit = await aio_pika.connect(RABBIT_URL)
+        return _rabbit
+
+
+async def _drop_rabbit() -> None:
+    global _rabbit
+    connection, _rabbit = _rabbit, None
+    if connection is not None:
+        try:
+            await connection.close()
+        except Exception:
+            pass
+
+
+async def _consumer_count() -> int:
+    connection = await _rabbit_connection()
+    channel = await connection.channel()
+    try:
+        # A passive declare asks the broker for the queue's live consumer count. It needs no
+        # management plugin and no stats, and it fails with a 404 if the queue does not exist.
+        queue = await channel.declare_queue(SCAN_QUEUE, passive=True)
+        return queue.declaration_result.consumer_count
+    finally:
+        if not channel.is_closed:
+            await channel.close()
+
+
 async def _scanner_workers() -> int | None:
-    url = RABBIT_MGMT_URL.rstrip("/") + f"/api/queues/%2F/{SCAN_QUEUE}"
     try:
-        response = await _http.get(url)
-    except Exception:
-        log.exception("could not reach rabbitmq")
-        return None
-    if response.status_code == 404:
+        return await asyncio.wait_for(_consumer_count(), RABBIT_TIMEOUT_SECONDS)
+    except ChannelNotFoundEntity:
+        # Nothing has declared the queue yet, so nothing is consuming it.
         return 0
-    try:
-        response.raise_for_status()
-        return int(response.json().get("consumers", 0))
     except Exception:
         log.exception("could not read scan queue consumers")
+        await _drop_rabbit()
         return None
 
 

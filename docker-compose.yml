@@ -254,7 +254,7 @@ services:
     environment:
       DATABASE_URL: postgresql://house:house@postgres:5432/househunt
       REDIS_URL: redis://redis:6379/0
-      RABBIT_MGMT_URL: http://guest:guest@rabbitmq:15672
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       DASHBOARD_JWT_SECRET: ${DASHBOARD_JWT_SECRET:-dev-dashboard-jwt-secret-32-bytes!!}
       LIVEKIT_URL: ws://livekit:7880
       LIVEKIT_API_KEY: devkey

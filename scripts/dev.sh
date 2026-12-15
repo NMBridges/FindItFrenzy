@@ -44,7 +44,6 @@ export MATCHING_GRPC="${MATCHING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
-export RABBIT_MGMT_URL="${RABBIT_MGMT_URL:-http://guest:guest@127.0.0.1:15673}"
 export PYTHONPATH="$root"
 python=.venv/bin/python
 if ! "$python" -c "import livekit.rtc" >/dev/null 2>&1; then
