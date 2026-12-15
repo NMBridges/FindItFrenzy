@@ -73,7 +73,7 @@ if ! "$python" -c "import modal" >/dev/null 2>&1; then
 fi
 if [[ "$inference_mode" == "local" ]]; then
   if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
-    echo "installing the game models into .venv"
+    echo "installing the scanner models into .venv"
     "$python" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
     "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
     "$python" -m pip install --no-deps "ultralytics>=8.4"
@@ -87,8 +87,8 @@ else
   echo "INFERENCE_MODE must be local or modal" >&2
   exit 1
 fi
-echo "game inference: $inference_mode"
-"$python" -m services.game.worker &
+echo "scanner inference: $inference_mode"
+"$python" -m services.scanner.worker &
 
 npm run dev --prefix web -- --host 0.0.0.0 &
 # npm run dev --prefix web &

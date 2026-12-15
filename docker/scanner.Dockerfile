@@ -1,4 +1,4 @@
-# Game service. One process per node. It subscribes to a room and runs object detection and NSFW.
+# One scanner process per node. It subscribes to a room and runs object detection and NSFW.
 # INFERENCE_MODE=modal skips torch, torchvision, ultralytics, and the NSFW model packages.
 # Those run in the Modal container. Rebuild when switching modes.
 FROM python:3.11-slim
@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir \
 # CPU torch is installed first so CLIP does not pull the default CUDA wheel.
 # ultralytics is installed with --no-deps because its metadata requires opencv-python.
 RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
-      echo "game image: modal inference, local model packages skipped"; \
+      echo "scanner image: modal inference, local model packages skipped"; \
     elif [ "$INFERENCE_MODE" = "local" ]; then \
       pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
       && pip install --no-cache-dir -r requirements-worker.txt -r requirements-nsfw.txt \
@@ -32,4 +32,4 @@ COPY proto proto
 COPY services services
 ENV PYTHONPATH=/app
 ENV INFERENCE_MODE=$INFERENCE_MODE
-CMD ["python", "-m", "services.game.worker"]
+CMD ["python", "-m", "services.scanner.worker"]

@@ -211,10 +211,10 @@ services:
       timeout: 5s
       retries: 20
 
-  game:
+  scanner:
     build:
       context: .
-      dockerfile: docker/game.Dockerfile
+      dockerfile: docker/scanner.Dockerfile
       args:
         INFERENCE_MODE: ${INFERENCE_MODE:-local}
     environment:

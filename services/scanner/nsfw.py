@@ -5,7 +5,7 @@ import threading
 import numpy as np
 
 from common import picture
-from services.game.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
+from services.scanner.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
 
 NSFW_SAMPLE_RATE = 0.25
 DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
@@ -14,7 +14,7 @@ DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
 class NSFWModel(FrameModel):
     def __init__(self, classify=None):
         if classify is None:
-            from services.game.engines import NSFWEngine
+            from services.scanner.engines import NSFWEngine
 
             classify = NSFWEngine().flagged
         self.classify = classify

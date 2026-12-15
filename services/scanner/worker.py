@@ -16,14 +16,14 @@ from minio import Minio
 from common import broker, bus, picture
 from common.store import bucket, connect
 from common.observe import note_scan_latency
-from services.game.modal_client import ModalScanner
-from services.game.nsfw import NSFWModel
-from services.game.object import ObjectModel
-from services.game.utils import FrameModel, ScanHit, ScanSession
+from services.scanner.modal_client import ModalScanner
+from services.scanner.nsfw import NSFWModel
+from services.scanner.object import ObjectModel
+from services.scanner.utils import FrameModel, ScanHit, ScanSession
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 logging.getLogger("livekit").setLevel(logging.ERROR)
-log = logging.getLogger("find_it_frenzy.game")
+log = logging.getLogger("find_it_frenzy.scanner")
 
 MEDIUM = rtc.VideoQuality.VIDEO_QUALITY_MEDIUM
 _pending: set[asyncio.Task] = set()
