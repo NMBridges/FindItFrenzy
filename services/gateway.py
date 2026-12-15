@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+import uuid
 from collections import defaultdict, deque
 
 import grpc
@@ -14,6 +15,7 @@ from minio import Minio
 
 
 from hh import bus, tokens
+from hh.observe import drop_presence, touch_presence
 from hh.gen import (
     account_pb2,
     account_pb2_grpc,
@@ -373,6 +375,15 @@ async def _pump(websocket: WebSocket, call, who: str) -> None:
     await websocket.close(code=1012)
 
 
+async def _presence(user_id: str, connection_id: str) -> None:
+    try:
+        while True:
+            await touch_presence(user_id, connection_id)
+            await asyncio.sleep(10)
+    finally:
+        await drop_presence(user_id, connection_id)
+
+
 @api.websocket("/matching/ws")
 async def matching_ws(websocket: WebSocket):
     claims = await _accept(websocket)
@@ -380,6 +391,7 @@ async def matching_ws(websocket: WebSocket):
         return
     call = app.state.matching.Watch(matching_pb2.UserRequest(user_id=claims["sub"]))
     pump_task = asyncio.create_task(_pump(websocket, call, claims["sub"]))
+    presence_task = asyncio.create_task(_presence(claims["sub"], uuid.uuid4().hex))
     try:
         while True:
             incoming = await websocket.receive()
@@ -390,12 +402,14 @@ async def matching_ws(websocket: WebSocket):
     except Exception:
         log.exception("matching watch failed for %s", claims["sub"])
     finally:
+        presence_task.cancel()
         pump_task.cancel()
         call.cancel()
-        try:
-            await pump_task
-        except (asyncio.CancelledError, Exception):
-            pass
+        for task in (presence_task, pump_task):
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
 
 
 @api.websocket("/lobbies/{lobby_id}/ws")

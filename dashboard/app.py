@@ -12,7 +12,7 @@ from livekit import api
 
 from hh import db
 from hh.broker import SCAN_QUEUE
-from hh.observe import WINDOW, scan_latencies
+from hh.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.dashboard")
@@ -131,6 +131,10 @@ async def metrics(tz: str = Query(default="UTC")):
             """,
             tz,
         )
+        queued = await conn.fetch("SELECT user_id FROM queue_entries")
+    online = await online_user_ids()
+    in_room = await in_room_user_ids()
+    queued_ids = {str(entry["user_id"]) for entry in queued}
     points = await scan_latencies()
     samples = [milliseconds for _, milliseconds in points]
     return {
@@ -141,6 +145,9 @@ async def metrics(tz: str = Query(default="UTC")):
         "lobbies_now": row["lobbies_now"],
         "rounds_now": row["rounds_now"],
         "scanner_workers": await _scanner_workers(),
+        "active_users": len(online),
+        "idle_users": len(online - in_room - queued_ids),
+        "in_room_users": len(in_room),
         "latency": {
             "window_seconds": WINDOW,
             "now": time.time(),

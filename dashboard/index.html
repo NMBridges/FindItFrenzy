@@ -130,6 +130,21 @@
         <p class="value" id="workers">—</p>
         <p class="hint">Processes consuming the scan queue</p>
       </article>
+      <article>
+        <p class="label">Active users</p>
+        <p class="value" id="active-users">—</p>
+        <p class="hint">App open right now</p>
+      </article>
+      <article>
+        <p class="label">Idle users</p>
+        <p class="value" id="idle-users">—</p>
+        <p class="hint">App open, not queued and not in a room</p>
+      </article>
+      <article>
+        <p class="label">In-room users</p>
+        <p class="value" id="in-room-users">—</p>
+        <p class="hint">Players in a call right now</p>
+      </article>
     </div>
     <section>
       <h2>Scanner latency over time</h2>
@@ -152,6 +167,9 @@
       "lobbies-now": "lobbies_now",
       "rounds-now": "rounds_now",
       workers: "scanner_workers",
+      "active-users": "active_users",
+      "idle-users": "idle_users",
+      "in-room-users": "in_room_users",
     };
 
     function drawSeries(latency) {
