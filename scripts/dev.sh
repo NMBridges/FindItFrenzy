@@ -78,7 +78,12 @@ if [[ "$inference_mode" == "local" ]]; then
     "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
     "$python" -m pip install --no-deps "ultralytics>=8.4"
   fi
-elif [[ "$inference_mode" != "modal" ]]; then
+elif [[ "$inference_mode" == "modal" ]]; then
+  if [[ -z "${MODAL_TOKEN_ID:-}" || -z "${MODAL_TOKEN_SECRET:-}" ]]; then
+    echo "INFERENCE_MODE=modal requires MODAL_TOKEN_ID and MODAL_TOKEN_SECRET" >&2
+    exit 1
+  fi
+else
   echo "INFERENCE_MODE must be local or modal" >&2
   exit 1
 fi

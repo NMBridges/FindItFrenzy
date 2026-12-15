@@ -9,8 +9,8 @@ One container loads both models from the finditfrenzy-models Volume. `detect` an
     modal volume put finditfrenzy-models nsfw nsfw
     modal deploy services/scanner/modal_app.py
 
-The scanner calls them when INFERENCE_MODE=modal. Tokens come from ~/.modal.toml,
-or from MODAL_TOKEN_ID and MODAL_TOKEN_SECRET. MODAL_GPU and MODAL_SCALEDOWN_WINDOW
+The scanner calls them when INFERENCE_MODE=modal, and that process requires
+MODAL_TOKEN_ID and MODAL_TOKEN_SECRET. MODAL_GPU and MODAL_SCALEDOWN_WINDOW
 are read on the machine that deploys this file.
 """
 

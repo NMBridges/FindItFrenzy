@@ -1,14 +1,16 @@
+from __future__ import annotations
+
 import logging
 import os
 import threading
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
-import torch
-from PIL import Image
-from transformers import AutoImageProcessor, AutoModelForImageClassification
-from ultralytics import YOLOE
+
+if TYPE_CHECKING:
+    import torch
 
 log = logging.getLogger("find_it_frenzy.scanner.object")
 nsfw_log = logging.getLogger("find_it_frenzy.scanner.nsfw")
@@ -21,6 +23,8 @@ MASK_POINTS = 64
 
 
 def pick_device() -> str:
+    import torch
+
     if torch.cuda.is_available():
         return "cuda"
     mps = getattr(torch.backends, "mps", None)
@@ -43,6 +47,8 @@ def outline(points: np.ndarray) -> list:
 
 
 def cached_embeddings(model, cache: dict[str, torch.Tensor], classes: list[str]) -> torch.Tensor:
+    import torch
+
     missing = []
     for name in classes:
         if name not in cache and name not in missing:
@@ -93,6 +99,8 @@ def predict(model, image: np.ndarray, device: str):
 
 class ObjectEngine:
     def __init__(self, weights: str | None = None):
+        from ultralytics import YOLOE
+
         self.model = YOLOE(weights or DETECTOR)
         self.cache: dict[str, torch.Tensor] = {}
         self.active = ["object"]
@@ -117,6 +125,8 @@ class ObjectEngine:
 
 class NSFWEngine:
     def __init__(self, model_id: str | None = None):
+        from transformers import AutoImageProcessor, AutoModelForImageClassification
+
         source = model_id or NSFW_MODEL_ID
         local = {"local_files_only": True} if Path(source).is_dir() else {}
         self.processor = AutoImageProcessor.from_pretrained(source, **local)
@@ -133,6 +143,9 @@ class NSFWEngine:
             return self._flagged(image)
 
     def _flagged(self, image: np.ndarray) -> bool:
+        import torch
+        from PIL import Image
+
         rgb = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
         inputs = self.processor(images=rgb, return_tensors="pt")
         inputs = {name: tensor.to(self.device) for name, tensor in inputs.items()}

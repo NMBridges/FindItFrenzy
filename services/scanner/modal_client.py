@@ -9,16 +9,18 @@ APP_NAME = "finditfrenzy-scanner"
 CLASS_NAME = "Scanner"
 
 
-def _drop_blank_modal_env() -> None:
-    # An empty value still overrides ~/.modal.toml.
-    for key in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET", "MODAL_ENVIRONMENT"):
-        if not os.environ.get(key, "").strip():
-            os.environ.pop(key, None)
+def _require_modal_env() -> None:
+    missing = [key for key in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET") if not os.environ.get(key, "").strip()]
+    if missing:
+        raise SystemExit(f"INFERENCE_MODE=modal requires {', '.join(missing)}")
+    # An empty value still overrides the token's default environment.
+    if not os.environ.get("MODAL_ENVIRONMENT", "").strip():
+        os.environ.pop("MODAL_ENVIRONMENT", None)
 
 
 class ModalScanner:
     def __init__(self):
-        _drop_blank_modal_env()
+        _require_modal_env()
         self.app_name = os.environ.get("MODAL_APP_NAME", APP_NAME).strip() or APP_NAME
         self.class_name = os.environ.get("MODAL_CLS_NAME", CLASS_NAME).strip() or CLASS_NAME
         environment = os.environ.get("MODAL_ENVIRONMENT", "").strip()

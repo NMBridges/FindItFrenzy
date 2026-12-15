@@ -215,6 +215,8 @@ services:
     build:
       context: .
       dockerfile: docker/scanner.Dockerfile
+      args:
+        INFERENCE_MODE: ${INFERENCE_MODE:-local}
     environment:
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       STORAGE_ENDPOINT: minio:9000
