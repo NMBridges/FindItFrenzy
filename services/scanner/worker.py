@@ -258,7 +258,7 @@ async def serve(models: list[FrameModel], store: Minio) -> None:
     connection = await aio_pika.connect_robust(broker.RABBIT_URL)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=4)
-    queue = await channel.declare_queue(broker.SCAN_QUEUE, durable=False)
+    queue = await channel.declare_queue(broker.SCAN_QUEUE, durable=True)
 
     async def on_job(message: aio_pika.abc.AbstractIncomingMessage) -> None:
         try:

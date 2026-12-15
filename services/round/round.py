@@ -269,7 +269,7 @@ async def publish_scan(round_id) -> bool:
         connection = await bus.connection()
         channel = await connection.channel()
         try:
-            await channel.declare_queue(broker.SCAN_QUEUE, durable=False)
+            await channel.declare_queue(broker.SCAN_QUEUE, durable=True)
             await channel.default_exchange.publish(
                 aio_pika.Message(body=json.dumps(job).encode()),
                 routing_key=broker.SCAN_QUEUE,
