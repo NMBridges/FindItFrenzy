@@ -1,8 +1,8 @@
 import logging
 
-from hh import bus, db
-from hh.game import REMATCH_TTL
-from hh.redis import client
+from common import bus, db
+from common.game import REMATCH_TTL
+from common.redis import client
 
 log = logging.getLogger("find_it_frenzy.lobby")
 

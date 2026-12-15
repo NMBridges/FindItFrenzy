@@ -9,11 +9,11 @@ from datetime import datetime, timezone
 
 import aio_pika
 
-from hh import broker, bus, db
-from hh.game import ended_payload, iso
-from hh.gen import leaderboard_pb2, lobby_pb2, round_pb2
-from hh.livekit import URL, rooms
-from hh.redis import client
+from common import broker, bus, db
+from common.game import ended_payload, iso
+from common.gen import leaderboard_pb2, lobby_pb2, round_pb2
+from common.livekit import URL, rooms
+from common.redis import client
 from services.round import clients
 
 log = logging.getLogger("find_it_frenzy.round")

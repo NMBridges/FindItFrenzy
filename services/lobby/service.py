@@ -5,9 +5,9 @@ import uuid
 
 import grpc
 
-from hh import bus, db
-from hh.gen import lobby_pb2, lobby_pb2_grpc
-from hh.livekit import PUBLIC_URL, rooms
+from common import bus, db
+from common.gen import lobby_pb2, lobby_pb2_grpc
+from common.livekit import PUBLIC_URL, rooms
 from services.lobby.lobby import Lobby
 
 log = logging.getLogger("find_it_frenzy.lobby")

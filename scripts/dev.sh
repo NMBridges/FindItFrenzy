@@ -35,10 +35,6 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://house:house@127.0.0.1:5432/hou
 export RABBIT_URL="${RABBIT_URL:-amqp://guest:guest@127.0.0.1:5673/}"
 export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
 export JWT_SECRET="${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}"
-export MEDIA_HMAC_SECRET="${MEDIA_HMAC_SECRET:-dev-media-secret}"
-export TURN_SECRET="${TURN_SECRET:-dev-turn-secret}"
-export TURN_PUBLIC_HOST="${TURN_PUBLIC_HOST:-127.0.0.1}"
-export MEDIA_ADVERTISE_HOST="${MEDIA_ADVERTISE_HOST:-127.0.0.1}"
 export LIVEKIT_URL="${LIVEKIT_URL:-ws://127.0.0.1:7880}"
 export LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-wss://${lan_ip}:5173}"
 export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"
@@ -69,7 +65,7 @@ trap cleanup EXIT INT TERM
 "$python" -m services.matching &
 "$python" -m services.lobby &
 "$python" -m services.round &
-"$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir hh &
+"$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
 "$python" -m dashboard &
 
 if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then

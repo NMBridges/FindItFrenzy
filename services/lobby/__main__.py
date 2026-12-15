@@ -3,8 +3,8 @@ import logging
 
 import grpc
 
-from hh import bus, db
-from hh.gen import lobby_pb2_grpc
+from common import bus, db
+from common.gen import lobby_pb2_grpc
 from services.lobby.clients import connect
 from services.lobby.handler import handle, sweep
 from services.lobby.service import LobbyService

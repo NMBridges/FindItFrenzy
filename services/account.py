@@ -8,8 +8,8 @@ import grpc
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
-from hh import db, tokens
-from hh.gen import account_pb2, account_pb2_grpc
+from common import db, tokens
+from common.gen import account_pb2, account_pb2_grpc
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.account")

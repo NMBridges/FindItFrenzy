@@ -10,9 +10,9 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from livekit import api
 
-from hh import db
-from hh.broker import SCAN_QUEUE
-from hh.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
+from common import db
+from common.broker import SCAN_QUEUE
+from common.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("find_it_frenzy.dashboard")

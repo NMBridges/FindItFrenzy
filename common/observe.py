@@ -3,7 +3,7 @@ import logging
 import time
 import uuid
 
-from hh.redis import client
+from common.redis import client
 
 log = logging.getLogger("find_it_frenzy.observe")
 

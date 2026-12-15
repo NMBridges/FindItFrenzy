@@ -2,12 +2,12 @@ import asyncio
 import logging
 import uuid
 
-from hh import bus, db
-from hh.game import SOLO_LIMITS, play_payload
-from hh.gen import round_pb2
-from hh.livekit import rooms
-from hh.llm import choose_target
-from hh.redis import client
+from common import bus, db
+from common.game import SOLO_LIMITS, play_payload
+from common.gen import round_pb2
+from common.livekit import rooms
+from common.llm import choose_target
+from common.redis import client
 from services.lobby import clients
 from services.lobby.lobby import Lobby
 

@@ -3,7 +3,7 @@
 import grpc
 import warnings
 
-from hh.gen import round_pb2 as round__pb2
+from common.gen import lobby_pb2 as lobby__pb2
 
 GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__
@@ -18,14 +18,14 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + ' but the generated code in round_pb2_grpc.py depends on'
+        + ' but the generated code in lobby_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
     )
 
 
-class RoundStub:
+class LobbyStub:
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -34,107 +34,107 @@ class RoundStub:
         Args:
             channel: A grpc.Channel.
         """
-        self.CreateRound = channel.unary_unary(
-                '/househunt.round.Round/CreateRound',
-                request_serializer=round__pb2.CreateRoundRequest.SerializeToString,
-                response_deserializer=round__pb2.RoundInfo.FromString,
+        self.Create = channel.unary_unary(
+                '/househunt.lobby.Lobby/Create',
+                request_serializer=lobby__pb2.CreateRequest.SerializeToString,
+                response_deserializer=lobby__pb2.LobbyInfo.FromString,
                 _registered_method=True)
-        self.GetRound = channel.unary_unary(
-                '/househunt.round.Round/GetRound',
-                request_serializer=round__pb2.GetRoundRequest.SerializeToString,
-                response_deserializer=round__pb2.RoundInfo.FromString,
+        self.GetCredentials = channel.unary_unary(
+                '/househunt.lobby.Lobby/GetCredentials',
+                request_serializer=lobby__pb2.LobbyRequest.SerializeToString,
+                response_deserializer=lobby__pb2.JoinCredentials.FromString,
                 _registered_method=True)
-        self.CanViewVictoryImage = channel.unary_unary(
-                '/househunt.round.Round/CanViewVictoryImage',
-                request_serializer=round__pb2.CanViewVictoryImageRequest.SerializeToString,
-                response_deserializer=round__pb2.CanViewVictoryImageResponse.FromString,
+        self.GetLobby = channel.unary_unary(
+                '/househunt.lobby.Lobby/GetLobby',
+                request_serializer=lobby__pb2.LobbyId.SerializeToString,
+                response_deserializer=lobby__pb2.LobbyInfo.FromString,
                 _registered_method=True)
-        self.ListRounds = channel.unary_unary(
-                '/househunt.round.Round/ListRounds',
-                request_serializer=round__pb2.ListRoundsRequest.SerializeToString,
-                response_deserializer=round__pb2.RoundList.FromString,
+        self.ClearActiveRound = channel.unary_unary(
+                '/househunt.lobby.Lobby/ClearActiveRound',
+                request_serializer=lobby__pb2.ClearActiveRoundRequest.SerializeToString,
+                response_deserializer=lobby__pb2.LobbyInfo.FromString,
                 _registered_method=True)
-        self.Resolve = channel.unary_unary(
-                '/househunt.round.Round/Resolve',
-                request_serializer=round__pb2.ResolveRequest.SerializeToString,
-                response_deserializer=round__pb2.ResolveResponse.FromString,
+        self.Watch = channel.unary_stream(
+                '/househunt.lobby.Lobby/Watch',
+                request_serializer=lobby__pb2.WatchRequest.SerializeToString,
+                response_deserializer=lobby__pb2.GameEvent.FromString,
                 _registered_method=True)
 
 
-class RoundServicer:
+class LobbyServicer:
     """Missing associated documentation comment in .proto file."""
 
-    def CreateRound(self, request, context):
+    def Create(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetRound(self, request, context):
+    def GetCredentials(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def CanViewVictoryImage(self, request, context):
+    def GetLobby(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def ListRounds(self, request, context):
+    def ClearActiveRound(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def Resolve(self, request, context):
+    def Watch(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
 
-def add_RoundServicer_to_server(servicer, server):
+def add_LobbyServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'CreateRound': grpc.unary_unary_rpc_method_handler(
-                    servicer.CreateRound,
-                    request_deserializer=round__pb2.CreateRoundRequest.FromString,
-                    response_serializer=round__pb2.RoundInfo.SerializeToString,
+            'Create': grpc.unary_unary_rpc_method_handler(
+                    servicer.Create,
+                    request_deserializer=lobby__pb2.CreateRequest.FromString,
+                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
             ),
-            'GetRound': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetRound,
-                    request_deserializer=round__pb2.GetRoundRequest.FromString,
-                    response_serializer=round__pb2.RoundInfo.SerializeToString,
+            'GetCredentials': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCredentials,
+                    request_deserializer=lobby__pb2.LobbyRequest.FromString,
+                    response_serializer=lobby__pb2.JoinCredentials.SerializeToString,
             ),
-            'CanViewVictoryImage': grpc.unary_unary_rpc_method_handler(
-                    servicer.CanViewVictoryImage,
-                    request_deserializer=round__pb2.CanViewVictoryImageRequest.FromString,
-                    response_serializer=round__pb2.CanViewVictoryImageResponse.SerializeToString,
+            'GetLobby': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetLobby,
+                    request_deserializer=lobby__pb2.LobbyId.FromString,
+                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
             ),
-            'ListRounds': grpc.unary_unary_rpc_method_handler(
-                    servicer.ListRounds,
-                    request_deserializer=round__pb2.ListRoundsRequest.FromString,
-                    response_serializer=round__pb2.RoundList.SerializeToString,
+            'ClearActiveRound': grpc.unary_unary_rpc_method_handler(
+                    servicer.ClearActiveRound,
+                    request_deserializer=lobby__pb2.ClearActiveRoundRequest.FromString,
+                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
             ),
-            'Resolve': grpc.unary_unary_rpc_method_handler(
-                    servicer.Resolve,
-                    request_deserializer=round__pb2.ResolveRequest.FromString,
-                    response_serializer=round__pb2.ResolveResponse.SerializeToString,
+            'Watch': grpc.unary_stream_rpc_method_handler(
+                    servicer.Watch,
+                    request_deserializer=lobby__pb2.WatchRequest.FromString,
+                    response_serializer=lobby__pb2.GameEvent.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'househunt.round.Round', rpc_method_handlers)
+            'househunt.lobby.Lobby', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
-    server.add_registered_method_handlers('househunt.round.Round', rpc_method_handlers)
+    server.add_registered_method_handlers('househunt.lobby.Lobby', rpc_method_handlers)
 
 
  # This class is part of an EXPERIMENTAL API.
-class Round:
+class Lobby:
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
-    def CreateRound(request,
+    def Create(request,
             target,
             options=(),
             channel_credentials=None,
@@ -147,9 +147,9 @@ class Round:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.round.Round/CreateRound',
-            round__pb2.CreateRoundRequest.SerializeToString,
-            round__pb2.RoundInfo.FromString,
+            '/househunt.lobby.Lobby/Create',
+            lobby__pb2.CreateRequest.SerializeToString,
+            lobby__pb2.LobbyInfo.FromString,
             options,
             channel_credentials,
             insecure,
@@ -161,7 +161,7 @@ class Round:
             _registered_method=True)
 
     @staticmethod
-    def GetRound(request,
+    def GetCredentials(request,
             target,
             options=(),
             channel_credentials=None,
@@ -174,9 +174,9 @@ class Round:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.round.Round/GetRound',
-            round__pb2.GetRoundRequest.SerializeToString,
-            round__pb2.RoundInfo.FromString,
+            '/househunt.lobby.Lobby/GetCredentials',
+            lobby__pb2.LobbyRequest.SerializeToString,
+            lobby__pb2.JoinCredentials.FromString,
             options,
             channel_credentials,
             insecure,
@@ -188,7 +188,7 @@ class Round:
             _registered_method=True)
 
     @staticmethod
-    def CanViewVictoryImage(request,
+    def GetLobby(request,
             target,
             options=(),
             channel_credentials=None,
@@ -201,9 +201,9 @@ class Round:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.round.Round/CanViewVictoryImage',
-            round__pb2.CanViewVictoryImageRequest.SerializeToString,
-            round__pb2.CanViewVictoryImageResponse.FromString,
+            '/househunt.lobby.Lobby/GetLobby',
+            lobby__pb2.LobbyId.SerializeToString,
+            lobby__pb2.LobbyInfo.FromString,
             options,
             channel_credentials,
             insecure,
@@ -215,7 +215,7 @@ class Round:
             _registered_method=True)
 
     @staticmethod
-    def ListRounds(request,
+    def ClearActiveRound(request,
             target,
             options=(),
             channel_credentials=None,
@@ -228,9 +228,9 @@ class Round:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.round.Round/ListRounds',
-            round__pb2.ListRoundsRequest.SerializeToString,
-            round__pb2.RoundList.FromString,
+            '/househunt.lobby.Lobby/ClearActiveRound',
+            lobby__pb2.ClearActiveRoundRequest.SerializeToString,
+            lobby__pb2.LobbyInfo.FromString,
             options,
             channel_credentials,
             insecure,
@@ -242,7 +242,7 @@ class Round:
             _registered_method=True)
 
     @staticmethod
-    def Resolve(request,
+    def Watch(request,
             target,
             options=(),
             channel_credentials=None,
@@ -252,12 +252,12 @@ class Round:
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(
+        return grpc.experimental.unary_stream(
             request,
             target,
-            '/househunt.round.Round/Resolve',
-            round__pb2.ResolveRequest.SerializeToString,
-            round__pb2.ResolveResponse.FromString,
+            '/househunt.lobby.Lobby/Watch',
+            lobby__pb2.WatchRequest.SerializeToString,
+            lobby__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,

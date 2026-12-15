@@ -4,7 +4,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev && rm -rf /var/lib/apt/lists/*
 COPY docker/requirements-dashboard.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY hh/__init__.py hh/db.py hh/redis.py hh/observe.py hh/broker.py hh/
+COPY common/__init__.py common/db.py common/redis.py common/observe.py common/broker.py common/
 COPY dashboard dashboard
 COPY migrations migrations
 ENV PYTHONPATH=/app

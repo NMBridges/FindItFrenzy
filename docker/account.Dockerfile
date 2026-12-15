@@ -7,13 +7,13 @@ COPY docker/requirements-account.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 # Only this service's proto, code, and the shared migration directory.
 COPY proto/account.proto proto/account.proto
-COPY hh/__init__.py hh/db.py hh/tokens.py hh/
+COPY common/__init__.py common/db.py common/tokens.py common/
 COPY services/__init__.py services/account.py services/
 COPY migrations migrations
-# protoc emits top-level imports. Rewrite them so the stubs live in hh.gen.
-RUN mkdir -p hh/gen \
- && python -m grpc_tools.protoc -I proto --python_out=hh/gen --grpc_python_out=hh/gen proto/account.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from hh.gen import \1_pb2 as/' hh/gen/*_pb2_grpc.py \
- && touch hh/gen/__init__.py
+# protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
+RUN mkdir -p common/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/account.proto \
+ && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' common/gen/*_pb2_grpc.py \
+ && touch common/gen/__init__.py
 ENV PYTHONPATH=/app
 CMD ["python", "-m", "services.account"]

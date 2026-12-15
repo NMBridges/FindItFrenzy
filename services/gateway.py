@@ -15,9 +15,9 @@ from pydantic import BaseModel
 from minio import Minio
 
 
-from hh import bus, tokens
-from hh.observe import drop_presence, touch_presence
-from hh.gen import (
+from common import bus, tokens
+from common.observe import drop_presence, touch_presence
+from common.gen import (
     account_pb2,
     account_pb2_grpc,
     leaderboard_pb2,

@@ -3,4 +3,4 @@
 web/node_modules
 web/dist
 web/certs
-hh/gen
+common/gen

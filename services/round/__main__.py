@@ -3,8 +3,8 @@ import logging
 
 import grpc
 
-from hh import bus, db
-from hh.gen import round_pb2_grpc
+from common import bus, db
+from common.gen import round_pb2_grpc
 from services.round.clients import connect
 from services.round.handler import handle, recover
 from services.round.service import RoundService

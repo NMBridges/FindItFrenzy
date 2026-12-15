@@ -5,9 +5,9 @@ import uuid
 
 import grpc
 
-from hh import bus, db
-from hh.game import SOLO_LIMITS
-from hh.gen import lobby_pb2, matching_pb2, matching_pb2_grpc
+from common import bus, db
+from common.game import SOLO_LIMITS
+from common.gen import lobby_pb2, matching_pb2, matching_pb2_grpc
 from services.matching import clients, queue
 
 log = logging.getLogger("find_it_frenzy.matching")

@@ -3,8 +3,8 @@ import uuid
 
 import grpc
 
-from hh import bus, db
-from hh.gen import lobby_pb2, matching_pb2
+from common import bus, db
+from common.gen import lobby_pb2, matching_pb2
 from services.matching import clients
 
 log = logging.getLogger("find_it_frenzy.matching")

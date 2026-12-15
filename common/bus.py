@@ -5,7 +5,7 @@ import logging
 import aio_pika
 from aio_pika import ExchangeType, Message
 
-from hh.broker import RABBIT_URL
+from common.broker import RABBIT_URL
 
 log = logging.getLogger("find_it_frenzy.bus")
 

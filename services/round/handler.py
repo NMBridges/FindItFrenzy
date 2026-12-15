@@ -5,10 +5,10 @@ from datetime import datetime, timedelta, timezone
 
 import grpc
 
-from hh import bus, db
-from hh.game import COUNTDOWN_SECONDS, iso, play_payload
-from hh.gen import account_pb2, lobby_pb2
-from hh.livekit import rooms
+from common import bus, db
+from common.game import COUNTDOWN_SECONDS, iso, play_payload
+from common.gen import account_pb2, lobby_pb2
+from common.livekit import rooms
 from services.round import clients
 from services.round.round import (
     Round,

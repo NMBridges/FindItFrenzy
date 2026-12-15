@@ -3,7 +3,7 @@
 import grpc
 import warnings
 
-from hh.gen import lobby_pb2 as lobby__pb2
+from common.gen import matching_pb2 as matching__pb2
 
 GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__
@@ -18,14 +18,14 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + ' but the generated code in lobby_pb2_grpc.py depends on'
+        + ' but the generated code in matching_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
     )
 
 
-class LobbyStub:
+class MatchingStub:
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -34,55 +34,44 @@ class LobbyStub:
         Args:
             channel: A grpc.Channel.
         """
-        self.Create = channel.unary_unary(
-                '/househunt.lobby.Lobby/Create',
-                request_serializer=lobby__pb2.CreateRequest.SerializeToString,
-                response_deserializer=lobby__pb2.LobbyInfo.FromString,
+        self.JoinQueue = channel.unary_unary(
+                '/househunt.matching.Matching/JoinQueue',
+                request_serializer=matching__pb2.UserRequest.SerializeToString,
+                response_deserializer=matching__pb2.GameEvent.FromString,
                 _registered_method=True)
-        self.GetCredentials = channel.unary_unary(
-                '/househunt.lobby.Lobby/GetCredentials',
-                request_serializer=lobby__pb2.LobbyRequest.SerializeToString,
-                response_deserializer=lobby__pb2.JoinCredentials.FromString,
+        self.LeaveQueue = channel.unary_unary(
+                '/househunt.matching.Matching/LeaveQueue',
+                request_serializer=matching__pb2.UserRequest.SerializeToString,
+                response_deserializer=matching__pb2.GameEvent.FromString,
                 _registered_method=True)
-        self.GetLobby = channel.unary_unary(
-                '/househunt.lobby.Lobby/GetLobby',
-                request_serializer=lobby__pb2.LobbyId.SerializeToString,
-                response_deserializer=lobby__pb2.LobbyInfo.FromString,
-                _registered_method=True)
-        self.ClearActiveRound = channel.unary_unary(
-                '/househunt.lobby.Lobby/ClearActiveRound',
-                request_serializer=lobby__pb2.ClearActiveRoundRequest.SerializeToString,
-                response_deserializer=lobby__pb2.LobbyInfo.FromString,
+        self.StartSolo = channel.unary_unary(
+                '/househunt.matching.Matching/StartSolo',
+                request_serializer=matching__pb2.StartSoloRequest.SerializeToString,
+                response_deserializer=matching__pb2.Empty.FromString,
                 _registered_method=True)
         self.Watch = channel.unary_stream(
-                '/househunt.lobby.Lobby/Watch',
-                request_serializer=lobby__pb2.WatchRequest.SerializeToString,
-                response_deserializer=lobby__pb2.GameEvent.FromString,
+                '/househunt.matching.Matching/Watch',
+                request_serializer=matching__pb2.UserRequest.SerializeToString,
+                response_deserializer=matching__pb2.GameEvent.FromString,
                 _registered_method=True)
 
 
-class LobbyServicer:
+class MatchingServicer:
     """Missing associated documentation comment in .proto file."""
 
-    def Create(self, request, context):
+    def JoinQueue(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetCredentials(self, request, context):
+    def LeaveQueue(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetLobby(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def ClearActiveRound(self, request, context):
+    def StartSolo(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -95,46 +84,41 @@ class LobbyServicer:
         raise NotImplementedError('Method not implemented!')
 
 
-def add_LobbyServicer_to_server(servicer, server):
+def add_MatchingServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'Create': grpc.unary_unary_rpc_method_handler(
-                    servicer.Create,
-                    request_deserializer=lobby__pb2.CreateRequest.FromString,
-                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
+            'JoinQueue': grpc.unary_unary_rpc_method_handler(
+                    servicer.JoinQueue,
+                    request_deserializer=matching__pb2.UserRequest.FromString,
+                    response_serializer=matching__pb2.GameEvent.SerializeToString,
             ),
-            'GetCredentials': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetCredentials,
-                    request_deserializer=lobby__pb2.LobbyRequest.FromString,
-                    response_serializer=lobby__pb2.JoinCredentials.SerializeToString,
+            'LeaveQueue': grpc.unary_unary_rpc_method_handler(
+                    servicer.LeaveQueue,
+                    request_deserializer=matching__pb2.UserRequest.FromString,
+                    response_serializer=matching__pb2.GameEvent.SerializeToString,
             ),
-            'GetLobby': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetLobby,
-                    request_deserializer=lobby__pb2.LobbyId.FromString,
-                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
-            ),
-            'ClearActiveRound': grpc.unary_unary_rpc_method_handler(
-                    servicer.ClearActiveRound,
-                    request_deserializer=lobby__pb2.ClearActiveRoundRequest.FromString,
-                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
+            'StartSolo': grpc.unary_unary_rpc_method_handler(
+                    servicer.StartSolo,
+                    request_deserializer=matching__pb2.StartSoloRequest.FromString,
+                    response_serializer=matching__pb2.Empty.SerializeToString,
             ),
             'Watch': grpc.unary_stream_rpc_method_handler(
                     servicer.Watch,
-                    request_deserializer=lobby__pb2.WatchRequest.FromString,
-                    response_serializer=lobby__pb2.GameEvent.SerializeToString,
+                    request_deserializer=matching__pb2.UserRequest.FromString,
+                    response_serializer=matching__pb2.GameEvent.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'househunt.lobby.Lobby', rpc_method_handlers)
+            'househunt.matching.Matching', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
-    server.add_registered_method_handlers('househunt.lobby.Lobby', rpc_method_handlers)
+    server.add_registered_method_handlers('househunt.matching.Matching', rpc_method_handlers)
 
 
  # This class is part of an EXPERIMENTAL API.
-class Lobby:
+class Matching:
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
-    def Create(request,
+    def JoinQueue(request,
             target,
             options=(),
             channel_credentials=None,
@@ -147,9 +131,9 @@ class Lobby:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.lobby.Lobby/Create',
-            lobby__pb2.CreateRequest.SerializeToString,
-            lobby__pb2.LobbyInfo.FromString,
+            '/househunt.matching.Matching/JoinQueue',
+            matching__pb2.UserRequest.SerializeToString,
+            matching__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,
@@ -161,7 +145,7 @@ class Lobby:
             _registered_method=True)
 
     @staticmethod
-    def GetCredentials(request,
+    def LeaveQueue(request,
             target,
             options=(),
             channel_credentials=None,
@@ -174,9 +158,9 @@ class Lobby:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.lobby.Lobby/GetCredentials',
-            lobby__pb2.LobbyRequest.SerializeToString,
-            lobby__pb2.JoinCredentials.FromString,
+            '/househunt.matching.Matching/LeaveQueue',
+            matching__pb2.UserRequest.SerializeToString,
+            matching__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,
@@ -188,7 +172,7 @@ class Lobby:
             _registered_method=True)
 
     @staticmethod
-    def GetLobby(request,
+    def StartSolo(request,
             target,
             options=(),
             channel_credentials=None,
@@ -201,36 +185,9 @@ class Lobby:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/househunt.lobby.Lobby/GetLobby',
-            lobby__pb2.LobbyId.SerializeToString,
-            lobby__pb2.LobbyInfo.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def ClearActiveRound(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.lobby.Lobby/ClearActiveRound',
-            lobby__pb2.ClearActiveRoundRequest.SerializeToString,
-            lobby__pb2.LobbyInfo.FromString,
+            '/househunt.matching.Matching/StartSolo',
+            matching__pb2.StartSoloRequest.SerializeToString,
+            matching__pb2.Empty.FromString,
             options,
             channel_credentials,
             insecure,
@@ -255,9 +212,9 @@ class Lobby:
         return grpc.experimental.unary_stream(
             request,
             target,
-            '/househunt.lobby.Lobby/Watch',
-            lobby__pb2.WatchRequest.SerializeToString,
-            lobby__pb2.GameEvent.FromString,
+            '/househunt.matching.Matching/Watch',
+            matching__pb2.UserRequest.SerializeToString,
+            matching__pb2.GameEvent.FromString,
             options,
             channel_credentials,
             insecure,

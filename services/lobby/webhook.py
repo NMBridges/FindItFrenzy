@@ -3,8 +3,8 @@ import logging
 import os
 import uuid
 
-from hh import bus
-from hh.livekit import rooms
+from common import bus
+from common.livekit import rooms
 
 log = logging.getLogger("find_it_frenzy.lobby")
 WEBHOOK_PORT = int(os.environ.get("LIVEKIT_WEBHOOK_PORT", "8092"))

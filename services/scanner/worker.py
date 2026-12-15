@@ -12,9 +12,9 @@ import numpy as np
 from livekit import rtc
 from minio import Minio
 
-from hh import broker, bus, picture
-from hh.observe import note_scan_latency
-from services.scanner.model import FrameModel, ScanHit, ScanSession
+from common import broker, bus, picture
+from common.observe import note_scan_latency
+from services.scanner.utils import FrameModel, ScanHit, ScanSession
 from services.scanner.nsfw import NSFWModel
 from services.scanner.object import ObjectModel
 

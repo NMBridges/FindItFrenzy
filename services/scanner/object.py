@@ -8,9 +8,8 @@ import numpy as np
 import torch
 from ultralytics import YOLOE
 
-from hh import picture
-from hh.scan import ScanState
-from services.scanner.model import FrameModel, ScanHit, ScanNote, ScanSession
+from common import picture
+from services.scanner.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
 
 log = logging.getLogger("find_it_frenzy.scanner.object")
 

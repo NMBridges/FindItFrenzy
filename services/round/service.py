@@ -3,7 +3,7 @@ import uuid
 
 import grpc
 
-from hh.gen import round_pb2, round_pb2_grpc
+from common.gen import round_pb2, round_pb2_grpc
 from services.round.round import Round
 
 log = logging.getLogger("find_it_frenzy.round")

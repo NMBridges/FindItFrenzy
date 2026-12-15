@@ -2,7 +2,7 @@ import os
 
 import grpc
 
-from hh.gen import account_pb2_grpc, leaderboard_pb2_grpc, lobby_pb2_grpc
+from common.gen import account_pb2_grpc, leaderboard_pb2_grpc, lobby_pb2_grpc
 
 lobby = None
 account = None

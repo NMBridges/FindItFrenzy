@@ -97,7 +97,6 @@ services:
     environment: &backend
       DATABASE_URL: postgresql://house:house@postgres:5432/househunt
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
-      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
     depends_on:
       postgres:
         condition: service_healthy
@@ -275,9 +274,6 @@ services:
       LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
-      MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
-      TURN_SECRET: ${TURN_SECRET:-dev-turn-secret}
-      TURN_PUBLIC_HOST: ${TURN_PUBLIC_HOST:-127.0.0.1}
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: house
       MINIO_SECRET_KEY: househunt-secret

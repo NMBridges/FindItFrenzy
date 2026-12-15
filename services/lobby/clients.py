@@ -2,7 +2,7 @@ import os
 
 import grpc
 
-from hh.gen import round_pb2_grpc
+from common.gen import round_pb2_grpc
 
 rounds = None
 

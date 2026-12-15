@@ -3,7 +3,7 @@
 import grpc
 import warnings
 
-from hh.gen import leaderboard_pb2 as leaderboard__pb2
+from common.gen import leaderboard_pb2 as leaderboard__pb2
 
 GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__

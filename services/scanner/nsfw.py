@@ -9,9 +9,8 @@ import torch
 from PIL import Image
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 
-from hh import picture
-from hh.scan import ScanState
-from services.scanner.model import FrameModel, ScanHit, ScanNote, ScanSession
+from common import picture
+from services.scanner.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
 
 log = logging.getLogger("find_it_frenzy.scanner.nsfw")
 

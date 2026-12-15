@@ -3,8 +3,8 @@ import logging
 
 import grpc
 
-from hh import db
-from hh.gen import matching_pb2_grpc
+from common import db
+from common.gen import matching_pb2_grpc
 from services.matching.clients import connect
 from services.matching.service import MatchingService
 
