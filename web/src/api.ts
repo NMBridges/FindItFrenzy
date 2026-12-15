@@ -60,7 +60,11 @@ export const api = {
   queue: () => request<{ type: string }>("/api/queue", { method: "POST" }),
   leaveQueue: () => request<{ type: string }>("/api/queue", { method: "DELETE" }),
   solo: (difficulty: string) => request<object>("/api/solo", { method: "POST", body: JSON.stringify({ difficulty }) }),
-  leaderboard: () => request<Leaderboard>("/api/leaderboard"),
+  leaderboard: (mode = "duel", difficulty = "") => {
+    const params = new URLSearchParams({ mode });
+    if (difficulty) params.set("difficulty", difficulty);
+    return request<Leaderboard>(`/api/leaderboard?${params}`);
+  },
   credentials: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/credentials`, { method: "POST" }),
   frame: async (url: string) => {
     const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });

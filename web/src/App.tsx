@@ -15,7 +15,6 @@ import {
   useGuest,
   useCredentials,
   useJoinQueue,
-  useLeaderboard,
   useLeaveQueue,
   useLogin,
   useLogout,
@@ -71,7 +70,6 @@ export default function App() {
   const joiningId = useRef<string | null>(null);
   const latest = useRef({ game, result, status });
   latest.current = { game, result, status };
-  const board = useLeaderboard(screen === "board" && Boolean(session.data));
   const user = session.data ? { ...session.data, ...profile.data } : null;
   const access = session.data?.access_token || "";
 
@@ -373,7 +371,7 @@ export default function App() {
   }
 
   const remaining = result?.open_until ? Math.max(0, Math.ceil((Date.parse(result.open_until) - now) / 1000)) : null;
-  const error = notice || problem(guest, joinQueue, leaveQueue, solo, credentials, screen === "board" ? board : null);
+  const error = notice || problem(guest, joinQueue, leaveQueue, solo, credentials);
   const waiting = !user && (session.isPending || guest.isPending);
   const back = () => setScreen(game ? "play" : "lobby");
   const page = screen === "board" || screen === "profile" ? screen : "main";
@@ -475,8 +473,6 @@ export default function App() {
             ) : null}
             {screen === "board" && user ? (
               <Leaderboard
-                rows={board.data?.ratings || []}
-                loading={board.isPending}
                 guest={user.kind !== "account"}
                 onAccount={() => setAccountOpen(true)}
               />

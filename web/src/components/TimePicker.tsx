@@ -18,7 +18,19 @@ const optionMotion = {
   open: { opacity: 1, x: 0 },
 };
 
-export function TimePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function TimePicker({
+  value,
+  onChange,
+  variant = "clock",
+  active = false,
+  onOpen,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  variant?: "clock" | "filter";
+  active?: boolean;
+  onOpen?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -40,46 +52,59 @@ export function TimePicker({ value, onChange }: { value: string; onChange: (valu
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+  useEffect(() => {
+    if (variant === "filter" && !active) setOpen(false);
+  }, [active, variant]);
   return (
     <div className="time-picker" ref={root}>
       <button
         ref={trigger}
         type="button"
-        className="secondary time-button"
+        className={variant === "filter" ? "filter" : "secondary time-button"}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Solo time limit: ${current.label}, ${current.seconds} seconds`}
-        onClick={() => setOpen((shown) => !shown)}
+        aria-pressed={variant === "filter" ? active : undefined}
+        aria-label={variant === "filter" ? (active ? `Solo, ${current.label}, ${current.seconds} seconds` : "Solo") : `Solo time limit: ${current.label}, ${current.seconds} seconds`}
+        onClick={() => {
+          onOpen?.();
+          setOpen((shown) => (variant === "filter" && !active ? true : !shown));
+        }}
       >
-        <ClockIcon />
-        <span className="time-value">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={current.seconds}
-              initial={{ y: 8, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -8, opacity: 0 }}
-              transition={{ duration: 0.12 }}
+        {variant === "filter" ? (
+          <>Solo{active ? <span className="filter-aside"> | {current.seconds}s</span> : null}</>
+        ) : (
+          <>
+            <ClockIcon />
+            <span className="time-value">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={current.seconds}
+                  initial={{ y: 8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -8, opacity: 0 }}
+                  transition={{ duration: 0.12 }}
+                >
+                  {current.seconds}s
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <motion.svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              animate={{ rotate: open ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
             >
-              {current.seconds}s
-            </motion.span>
-          </AnimatePresence>
-        </span>
-        <motion.svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <path d="M6 15l6-6 6 6" />
-        </motion.svg>
+              <path d="M6 15l6-6 6 6" />
+            </motion.svg>
+          </>
+        )}
       </button>
       <AnimatePresence>
         {open ? (
@@ -97,7 +122,7 @@ export function TimePicker({ value, onChange }: { value: string; onChange: (valu
                 key={option.value}
                 type="button"
                 role="menuitemradio"
-                aria-checked={option.value === value}
+                aria-checked={option.value === value && (variant !== "filter" || active)}
                 variants={optionMotion}
                 onClick={() => {
                   onChange(option.value);

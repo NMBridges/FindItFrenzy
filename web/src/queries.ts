@@ -40,10 +40,11 @@ export function useRounds(enabled: boolean, mode = "") {
   });
 }
 
-export function useLeaderboard(enabled: boolean) {
+export function useLeaderboard(enabled: boolean, mode = "duel", difficulty = "") {
   return useQuery({
-    queryKey: leaderboardKey,
-    queryFn: api.leaderboard,
+    queryKey: [...leaderboardKey, mode, difficulty],
+    queryFn: () => api.leaderboard(mode, difficulty),
+    placeholderData: keepPreviousData,
     enabled,
   });
 }
