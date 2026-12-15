@@ -14,6 +14,7 @@ from services.scanner.model import FrameModel, ScanHit, ScanSession
 log = logging.getLogger("find_it_frenzy.scanner.nsfw")
 
 MODEL_ID = "Falconsai/nsfw_image_detection"
+NSFW_SAMPLE_RATE = 0.25
 
 
 class NSFWModel(FrameModel):
@@ -51,10 +52,10 @@ class NSFWModel(FrameModel):
     def scan_frame(self, session: ScanSession, image: np.ndarray) -> ScanHit | None:
         with self.lock:
             state = self.states.setdefault(session.key, ScanState())
-            if state.kicked or random.random() >= state.nsfw_rate:
+            if state.kicked or random.random() >= NSFW_SAMPLE_RATE:
                 return None
             session.scanned = True
-            kick = state.on_nsfw(self.flagged(image)) == "kick"
+            kick = state.on_scan("nsfw", self.flagged(image)) == "kick"
         if kick:
             return ScanHit("kick")
         return None

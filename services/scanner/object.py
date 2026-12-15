@@ -123,6 +123,6 @@ class ObjectModel(FrameModel):
             detected = detection_for(predict(self.model, image, self.device), classes, width, height)
             state.note_scanned(small)
             self.next_at[session.key] = now + SCAN_INTERVAL
-            if state.on_detection(bool(detected["hit"])) != "win":
+            if state.on_scan("object", bool(detected["hit"])) != "win":
                 return None
             return ScanHit("win", detected["cls"], detected["conf"], detected["mask"])

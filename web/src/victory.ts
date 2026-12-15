@@ -118,13 +118,17 @@ export async function renderShare(
     paintCaption(ctx, width, height, mask, caption, article);
   }
 
-  const mark = Math.max(12, Math.round(width * 0.024));
-  ctx.font = `600 ${mark}px ui-sans-serif, system-ui, sans-serif`;
+  const mark = Math.max(16, Math.round(width * 0.034));
+  ctx.font = `700 ${mark}px ui-sans-serif, system-ui, sans-serif`;
   ctx.textBaseline = "bottom";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-  ctx.shadowBlur = mark * 0.3;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-  ctx.fillText("finditfrenzy.com", mark * 0.8, height - mark * 0.6);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(2, mark * 0.22);
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.strokeText("finditfrenzy.com", mark * 0.8, height - mark * 0.55);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+  ctx.shadowBlur = mark * 0.45;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.76)";
+  ctx.fillText("finditfrenzy.com", mark * 0.8, height - mark * 0.55);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not draw the image."))), "image/png");

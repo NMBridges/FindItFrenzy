@@ -8,6 +8,7 @@ from collections import defaultdict, deque
 
 import grpc
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketState
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -364,15 +365,26 @@ async def _accept(websocket: WebSocket):
     return claims
 
 
+def _socket_open(websocket: WebSocket) -> bool:
+    return websocket.client_state == WebSocketState.CONNECTED
+
+
 async def _pump(websocket: WebSocket, call, who: str) -> None:
     try:
         async for event in call:
+            if not _socket_open(websocket):
+                return
             payload = json.loads(event.payload_json or "{}")
             await websocket.send_json({"type": event.type, **payload})
     except grpc.aio.AioRpcError as exc:
+        if exc.code() == grpc.StatusCode.CANCELLED or not _socket_open(websocket):
+            return
         log.warning("watch for %s dropped: %s", who, exc.code())
+    except asyncio.CancelledError:
+        return
     # A socket with no stream behind it delivers nothing, so close it and let the browser reconnect.
-    await websocket.close(code=1012)
+    if _socket_open(websocket):
+        await websocket.close(code=1012)
 
 
 async def _presence(user_id: str, connection_id: str) -> None:

@@ -34,7 +34,7 @@ fi
 export DATABASE_URL="${DATABASE_URL:-postgresql://house:house@127.0.0.1:5432/househunt}"
 export RABBIT_URL="${RABBIT_URL:-amqp://guest:guest@127.0.0.1:5673/}"
 export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
-export JWT_SECRET="${JWT_SECRET:-dev-jwt-secret}"
+export JWT_SECRET="${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}"
 export MEDIA_HMAC_SECRET="${MEDIA_HMAC_SECRET:-dev-media-secret}"
 export TURN_SECRET="${TURN_SECRET:-dev-turn-secret}"
 export TURN_PUBLIC_HOST="${TURN_PUBLIC_HOST:-127.0.0.1}"

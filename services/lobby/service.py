@@ -41,10 +41,10 @@ async def _events(routing_keys: list[str], context):
                 return
             pending = None
             yield body
+    except asyncio.CancelledError:
+        return
     finally:
-        if pending is not None:
-            pending.cancel()
-        await stream.aclose()
+        await bus.close_watch(stream, pending)
 
 
 class LobbyService(lobby_pb2_grpc.LobbyServicer):

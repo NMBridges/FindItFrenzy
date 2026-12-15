@@ -96,7 +96,7 @@ services:
       dockerfile: docker/account.Dockerfile
     environment: &backend
       DATABASE_URL: postgresql://house:house@postgres:5432/househunt
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
       MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
     depends_on:
       postgres:
@@ -225,6 +225,10 @@ services:
       CONFIDENCE: ${CONFIDENCE:-0.25}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
       SCAN_HZ: ${SCAN_HZ:-4}
+      OBJECT_WINDOW: ${OBJECT_WINDOW:-3}
+      OBJECT_HITS: ${OBJECT_HITS:-3}
+      NSFW_WINDOW: ${NSFW_WINDOW:-2}
+      NSFW_HITS: ${NSFW_HITS:-2}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       rabbitmq:
@@ -270,7 +274,7 @@ services:
       ROUND_GRPC: round:50055
       LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
       MEDIA_HMAC_SECRET: ${MEDIA_HMAC_SECRET:-dev-media-secret}
       TURN_SECRET: ${TURN_SECRET:-dev-turn-secret}
       TURN_PUBLIC_HOST: ${TURN_PUBLIC_HOST:-127.0.0.1}

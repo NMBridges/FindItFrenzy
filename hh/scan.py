@@ -1,17 +1,31 @@
+import os
 from collections import deque
 
 import numpy as np
 
-INITIAL_NSFW_SAMPLE_RATE = 0.1
-SCAN_WINDOW_SIZE = 1
-SCAN_HITS_NEEDED_IN_WINDOW = 1
+CHANNELS = {
+    "object": {
+        "window": int(os.environ.get("OBJECT_WINDOW", "3")),
+        "hits": int(os.environ.get("OBJECT_HITS", "3")),
+        "kind": "win",
+        "flag": "won",
+    },
+    "nsfw": {
+        "window": int(os.environ.get("NSFW_WINDOW", "5")),
+        "hits": int(os.environ.get("NSFW_HITS", "3")),
+        "kind": "kick",
+        "flag": "kicked",
+    },
+}
 
 
 class ScanState:
     def __init__(self):
-        self.scans = deque(maxlen=SCAN_WINDOW_SIZE)
-        self.confirming = False
-        self.nsfw_rate = INITIAL_NSFW_SAMPLE_RATE
+        self.scans = {}
+        self.last_hit = {}
+        for channel, spec in CHANNELS.items():
+            self.scans[channel] = deque(maxlen=spec["window"])
+            self.last_hit[channel] = False
         self.won = False
         self.kicked = False
         self.last_small = None
@@ -19,7 +33,7 @@ class ScanState:
     def should_scan(self, small: np.ndarray, threshold: float = 1.5) -> bool:
         if self.won or self.kicked:
             return False
-        if self.last_small is None or self.confirming:
+        if self.last_small is None or self.last_hit["object"]:
             return True
         delta = np.abs(small.astype(np.float32) - self.last_small.astype(np.float32))
         return float(delta.mean()) >= threshold
@@ -27,27 +41,14 @@ class ScanState:
     def note_scanned(self, small: np.ndarray) -> None:
         self.last_small = small
 
-    def on_detection(self, hit: bool) -> str | None:
-        self.scans.append(bool(hit))
-        if hit:
-            self.confirming = True
-        elif self.confirming and not any(self.scans):
-            self.confirming = False
-        if hit and sum(self.scans) >= SCAN_HITS_NEEDED_IN_WINDOW and not self.won:
-            self.won = True
-            self.confirming = False
-            return "win"
-        return None
-
-    def on_nsfw(self, flagged: bool) -> str | None:
-        if self.kicked:
+    def on_scan(self, channel: str, hit: bool) -> str | None:
+        spec = CHANNELS[channel]
+        scans = self.scans[channel]
+        self.last_hit[channel] = hit
+        scans.append(bool(hit))
+        if getattr(self, spec["flag"]) or not hit:
             return None
-        if flagged:
-            self.nsfw_rate += 0.5
-        else:
-            self.nsfw_rate = max(INITIAL_NSFW_SAMPLE_RATE, self.nsfw_rate - 0.05)
-        if self.nsfw_rate >= 1:
-            self.kicked = True
-            self.confirming = False
-            return "kick"
-        return None
+        if sum(scans) < spec["hits"]:
+            return None
+        setattr(self, spec["flag"], True)
+        return spec["kind"]

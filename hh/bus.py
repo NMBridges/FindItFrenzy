@@ -97,6 +97,23 @@ async def consume(queue_name: str, handler) -> None:
     log.info("consuming %s", queue_name)
 
 
+async def close_watch(stream, pending) -> None:
+    # A cancelled RPC is still marked cancelling, so clear that before the cleanup awaits.
+    # aclose() raises if it runs while __anext__ is in progress.
+    task = asyncio.current_task()
+    if task is not None:
+        while task.cancelling():
+            task.uncancel()
+    if pending is not None and not pending.done():
+        pending.cancel()
+    if pending is not None:
+        try:
+            await pending
+        except (asyncio.CancelledError, StopAsyncIteration):
+            pass
+    await stream.aclose()
+
+
 async def watch(routing_keys: list[str]):
     conn = await connection()
     channel = await conn.channel()

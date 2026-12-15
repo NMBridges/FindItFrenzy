@@ -11,7 +11,7 @@ GUEST_REFRESH_SECONDS = 12 * 3600
 
 
 def secret() -> str:
-    return os.environ.get("JWT_SECRET", "dev-jwt-secret")
+    return os.environ.get("JWT_SECRET", "dev-jwt-secret-must-be-32-bytes!!")
 
 
 def access_token(user_id: str, kind: str) -> str:
