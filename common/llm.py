@@ -1,6 +1,7 @@
 import os
+import random
 import re
-
+from abc import ABC, abstractmethod
 from typing import NamedTuple
 
 import httpx
@@ -11,6 +12,59 @@ SYSTEM = (
     "as in \"a water bottle\", \"an ice pack\" or \"keys\". "
     "No people, pets, or abstract nouns. No punctuation or explanation."
 )
+
+OBJECTS = [
+    "a water bottle",
+    "a coffee mug",
+    "a spoon",
+    "a fork",
+    "a book",
+    "a shoe",
+    "a toothbrush",
+    "a remote control",
+    "a cell phone",
+    "scissors",
+    "a banana",
+    "a backpack",
+    "a pillow",
+    "a towel",
+    "a pen",
+    "sunglasses",
+    "a hat",
+    "a bowl",
+    "keys",
+    "headphones",
+    "an apple",
+    "an egg",
+    "a plate",
+    "a frying pan",
+    "a cutting board",
+    "a spatula",
+    "a can opener",
+    "an oven mitt",
+    "a toaster",
+    "a salt shaker",
+    "a jar",
+    "a kitchen knife",
+    "a laptop",
+    "a wallet",
+    "a lamp",
+    "a candle",
+    "a picture frame",
+    "an umbrella",
+    "a suitcase",
+    "a belt",
+    "a sock",
+    "a comb",
+    "a hair dryer",
+    "a broom",
+    "a vacuum cleaner",
+    "a toilet paper roll",
+    "a sponge",
+    "a trash can",
+    "a laundry basket",
+    "a clothes hanger",
+]
 
 
 class Target(NamedTuple):
@@ -34,28 +88,46 @@ def _target(text: str) -> Target:
     return Target(article, " ".join(words)[:64])
 
 
-async def choose_target() -> Target:
-    base = os.environ.get("LLM_BASE_URL", "").rstrip("/")
-    if not base:
-        raise RuntimeError("LLM_BASE_URL is not set")
-    key = os.environ.get("LLM_API_KEY", "")
-    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
-    headers = {"Content-Type": "application/json"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.post(
-            f"{base}/chat/completions",
-            headers=headers,
-            json={
-                "model": model,
-                "temperature": 1,
-                "messages": [
-                    {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": "Name the object."},
-                ],
-            },
-        )
-        response.raise_for_status()
-        body = response.json()
-    return _target(body["choices"][0]["message"]["content"])
+class TargetGenerator(ABC):
+    @abstractmethod
+    async def choose_target(self) -> Target:
+        raise NotImplementedError
+
+
+class LLMTargetGenerator(TargetGenerator):
+    async def choose_target(self) -> Target:
+        base = os.environ.get("LLM_BASE_URL", "").rstrip("/")
+        if not base:
+            raise RuntimeError("LLM_BASE_URL is not set")
+        key = os.environ.get("LLM_API_KEY", "")
+        model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(
+                f"{base}/chat/completions",
+                headers=headers,
+                json={
+                    "model": model,
+                    "temperature": 1,
+                    "messages": [
+                        {"role": "system", "content": SYSTEM},
+                        {"role": "user", "content": "Name the object."},
+                    ],
+                },
+            )
+            response.raise_for_status()
+            body = response.json()
+        return _target(body["choices"][0]["message"]["content"])
+
+
+class RandomTargetGenerator(TargetGenerator):
+    async def choose_target(self) -> Target:
+        return _target(random.choice(OBJECTS))
+
+
+def generator() -> TargetGenerator:
+    if os.environ.get("LLM_BASE_URL", "").strip():
+        return LLMTargetGenerator()
+    return RandomTargetGenerator()

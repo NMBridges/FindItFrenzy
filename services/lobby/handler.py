@@ -6,7 +6,7 @@ from common import bus, db
 from common.game import SOLO_LIMITS, play_payload
 from common.gen import round_pb2
 from common.livekit import rooms
-from common.llm import choose_target
+from common.llm import generator
 from common.redis import client
 from services.lobby import clients
 from services.lobby.lobby import Lobby
@@ -94,7 +94,7 @@ async def _create_round(lobby, body: dict) -> None:
     else:
         difficulty = None
     try:
-        target = await choose_target()
+        target = await generator().choose_target()
     except Exception:
         log.exception("could not choose a target for %s", lobby.id)
         return

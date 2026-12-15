@@ -44,8 +44,6 @@ export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
 export RABBIT_MGMT_URL="${RABBIT_MGMT_URL:-http://guest:guest@127.0.0.1:15673}"
-export LLM_STUB_PORT="${LLM_STUB_PORT:-8766}"
-export LLM_BASE_URL="${LLM_BASE_URL:-http://127.0.0.1:${LLM_STUB_PORT}}"
 export PYTHONPATH="$root"
 python=.venv/bin/python
 if ! "$python" -c "import livekit.rtc" >/dev/null 2>&1; then
@@ -59,7 +57,6 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$python" -m scripts.llm_stub &
 "$python" -m services.account &
 "$python" -m services.leaderboard &
 "$python" -m services.matching &
