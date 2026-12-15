@@ -33,21 +33,8 @@ function quietProxyClose(proxy: { on: (event: string, handler: (...args: never[]
   };
 }
 
-function ogOrigin() {
-  return {
-    name: "og-origin",
-    transformIndexHtml: {
-      order: "pre" as const,
-      handler(html: string, ctx: { server?: unknown }) {
-        if (!ctx.server) return html;
-        return html.replaceAll("__OG_ORIGIN__", "");
-      },
-    },
-  };
-}
-
 export default defineConfig({
-  plugins: [react(), ogOrigin()],
+  plugins: [react()],
   server: {
     https,
     proxy: {
