@@ -29,7 +29,7 @@ class NSFWModel(FrameModel):
             self.device = "cuda"
         elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
             self.device = "mps"
-        self.device = "cpu" # override for testing
+        # self.device = "cpu" # override for testing
         self.model.to(self.device)
         self.labels = {index: name.lower() for index, name in self.model.config.id2label.items()}
         self.states: dict[str, ScanState] = {}
