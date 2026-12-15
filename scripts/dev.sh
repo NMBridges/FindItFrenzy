@@ -65,7 +65,7 @@ trap cleanup EXIT INT TERM
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
 "$python" -m dashboard &
 
-export INFERENCE_MODE="${INFERENCE_MODE:-modal}"
+export INFERENCE_MODE="${INFERENCE_MODE:-local}"
 inference_mode="$INFERENCE_MODE"
 if ! "$python" -c "import modal" >/dev/null 2>&1; then
   echo "installing the modal client into .venv"
