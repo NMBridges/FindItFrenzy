@@ -65,6 +65,7 @@ export default function App() {
   const [removed, setRemoved] = useState(false);
   const [trace, setTrace] = useState<ScanFrame[]>([]);
   const guestAttempt = useRef(false);
+  const [socketEpoch, setSocketEpoch] = useState(0);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
   const lobbySocketRef = useRef<ReturnType<typeof connectLobbySocket> | null>(null);
   const sessionRef = useRef<CallSession | null>(null);
@@ -75,10 +76,13 @@ export default function App() {
   latest.current = { game, result, status };
   const user = session.data ? { ...session.data, ...profile.data } : null;
   const access = session.data?.access_token || "";
+  const userId = session.data?.user_id || "";
+  const accessRef = useRef(access);
+  accessRef.current = access;
 
   useEffect(() => {
-    if (!access) return undefined;
-    const userId = session.data?.user_id || "";
+    const currentAccess = accessRef.current;
+    if (!currentAccess) return undefined;
 
     function resultFor(message: RoundResult): RoundResult {
       const rating = message.ratings?.[userId];
@@ -98,7 +102,7 @@ export default function App() {
 
     function openLobby(lobbyId: string) {
       closeLobby();
-      lobbySocketRef.current = connectLobbySocket(access, lobbyId, {
+      lobbySocketRef.current = connectLobbySocket(accessRef.current, lobbyId, {
         onRound: (message) => {
           if (message.round_id && message.round_id !== roundId.current) {
             roundId.current = message.round_id;
@@ -215,11 +219,15 @@ export default function App() {
           setRematchVoters([]);
           setNotice(detail);
         },
-        onUnauthorized: () => void queryClient.refetchQueries({ queryKey: sessionKey }),
+        onUnauthorized: () => {
+          void queryClient.refetchQueries({ queryKey: sessionKey }).then(() => {
+            setSocketEpoch((current) => current + 1);
+          });
+        },
       });
     }
 
-    const socket = connectSocket(access, {
+    const socket = connectSocket(currentAccess, {
       onIdle: () => {
         const seen = latest.current;
         if (seen.result) return;
@@ -248,7 +256,11 @@ export default function App() {
         void startCallRef.current?.({ game_id: message.game_id, target: "", solo: message.solo });
       },
       onError: (detail) => setNotice(detail),
-      onUnauthorized: () => void queryClient.refetchQueries({ queryKey: sessionKey }),
+      onUnauthorized: () => {
+        void queryClient.refetchQueries({ queryKey: sessionKey }).then(() => {
+          setSocketEpoch((current) => current + 1);
+        });
+      },
     });
     socketRef.current = socket;
     return () => {
@@ -256,7 +268,8 @@ export default function App() {
       closeLobby();
       sessionRef.current?.stop();
     };
-  }, [access, queryClient, session.data?.user_id]);
+    // access is read from accessRef so a new token for this same user does not drop the match.
+  }, [queryClient, socketEpoch, userId]);
 
   useEffect(() => {
     if (session.data) {

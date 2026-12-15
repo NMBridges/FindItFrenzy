@@ -146,12 +146,7 @@ class Round:
                     except ValueError:
                         continue
                 ratings = {}
-                if (
-                    lobby["kind"] == "duel"
-                    and lobby["pool"] == "account"
-                    and len(part_ids) == 2
-                    and winner_id in part_ids
-                ):
+                if lobby["kind"] == "duel" and len(part_ids) == 2 and winner_id in part_ids:
                     result = await clients.board.ApplyResult(
                         leaderboard_pb2.ApplyResultRequest(
                             round_id=str(self.id),

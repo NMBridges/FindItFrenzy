@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\raccount.proto\x12\x11househunt.account\"\x07\n\x05\x45mpty\"H\n\x0fRegisterRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x03 \x01(\t\"/\n\x0cLoginRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"\'\n\x0eRefreshRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"&\n\rLogoutRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"m\n\tTokenPair\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\x12\x15\n\rrefresh_token\x18\x02 \x01(\t\x12\x0f\n\x07user_id\x18\x03 \x01(\t\x12\x0c\n\x04kind\x18\x04 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x05 \x01(\t\"!\n\x0eGetUserRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\":\n\nDuelRecord\x12\x0e\n\x06rating\x18\x01 \x01(\x05\x12\x0c\n\x04wins\x18\x02 \x01(\x05\x12\x0e\n\x06losses\x18\x03 \x01(\x05\">\n\nSoloRecord\x12\x12\n\ndifficulty\x18\x01 \x01(\t\x12\x0c\n\x04wins\x18\x02 \x01(\x05\x12\x0e\n\x06losses\x18\x03 \x01(\x05\"\xa4\x01\n\x04User\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x03 \x01(\t\x12\r\n\x05\x65mail\x18\x04 \x01(\t\x12+\n\x04\x64uel\x18\x05 \x01(\x0b\x32\x1d.househunt.account.DuelRecord\x12+\n\x04solo\x18\t \x03(\x0b\x32\x1d.househunt.account.SoloRecord\"H\n\x13\x41\x64\x64ViolationRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x10\n\x08round_id\x18\x02 \x01(\t\x12\x0e\n\x06reason\x18\x03 \x01(\t2\x90\x04\n\x07\x41\x63\x63ount\x12L\n\x08Register\x12\".househunt.account.RegisterRequest\x1a\x1c.househunt.account.TokenPair\x12\x46\n\x05Login\x12\x1f.househunt.account.LoginRequest\x1a\x1c.househunt.account.TokenPair\x12\x44\n\nIssueGuest\x12\x18.househunt.account.Empty\x1a\x1c.househunt.account.TokenPair\x12J\n\x07Refresh\x12!.househunt.account.RefreshRequest\x1a\x1c.househunt.account.TokenPair\x12\x44\n\x06Logout\x12 .househunt.account.LogoutRequest\x1a\x18.househunt.account.Empty\x12P\n\x0c\x41\x64\x64Violation\x12&.househunt.account.AddViolationRequest\x1a\x18.househunt.account.Empty\x12\x45\n\x07GetUser\x12!.househunt.account.GetUserRequest\x1a\x17.househunt.account.Userb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\raccount.proto\x12\x11househunt.account\"\x07\n\x05\x45mpty\"u\n\x0fRegisterRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x03 \x01(\t\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x04 \x01(\t\x12\x15\n\rrefresh_token\x18\x05 \x01(\t\"/\n\x0cLoginRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"\'\n\x0eRefreshRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"&\n\rLogoutRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"m\n\tTokenPair\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\x12\x15\n\rrefresh_token\x18\x02 \x01(\t\x12\x0f\n\x07user_id\x18\x03 \x01(\t\x12\x0c\n\x04kind\x18\x04 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x05 \x01(\t\"!\n\x0eGetUserRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\":\n\nDuelRecord\x12\x0e\n\x06rating\x18\x01 \x01(\x05\x12\x0c\n\x04wins\x18\x02 \x01(\x05\x12\x0e\n\x06losses\x18\x03 \x01(\x05\">\n\nSoloRecord\x12\x12\n\ndifficulty\x18\x01 \x01(\t\x12\x0c\n\x04wins\x18\x02 \x01(\x05\x12\x0e\n\x06losses\x18\x03 \x01(\x05\"\xa4\x01\n\x04User\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x03 \x01(\t\x12\r\n\x05\x65mail\x18\x04 \x01(\t\x12+\n\x04\x64uel\x18\x05 \x01(\x0b\x32\x1d.househunt.account.DuelRecord\x12+\n\x04solo\x18\t \x03(\x0b\x32\x1d.househunt.account.SoloRecord\"H\n\x13\x41\x64\x64ViolationRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\x10\n\x08round_id\x18\x02 \x01(\t\x12\x0e\n\x06reason\x18\x03 \x01(\t2\x90\x04\n\x07\x41\x63\x63ount\x12L\n\x08Register\x12\".househunt.account.RegisterRequest\x1a\x1c.househunt.account.TokenPair\x12\x46\n\x05Login\x12\x1f.househunt.account.LoginRequest\x1a\x1c.househunt.account.TokenPair\x12\x44\n\nIssueGuest\x12\x18.househunt.account.Empty\x1a\x1c.househunt.account.TokenPair\x12J\n\x07Refresh\x12!.househunt.account.RefreshRequest\x1a\x1c.househunt.account.TokenPair\x12\x44\n\x06Logout\x12 .househunt.account.LogoutRequest\x1a\x18.househunt.account.Empty\x12P\n\x0c\x41\x64\x64Violation\x12&.househunt.account.AddViolationRequest\x1a\x18.househunt.account.Empty\x12\x45\n\x07GetUser\x12!.househunt.account.GetUserRequest\x1a\x17.househunt.account.Userb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,25 +34,25 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_EMPTY']._serialized_start=36
   _globals['_EMPTY']._serialized_end=43
   _globals['_REGISTERREQUEST']._serialized_start=45
-  _globals['_REGISTERREQUEST']._serialized_end=117
-  _globals['_LOGINREQUEST']._serialized_start=119
-  _globals['_LOGINREQUEST']._serialized_end=166
-  _globals['_REFRESHREQUEST']._serialized_start=168
-  _globals['_REFRESHREQUEST']._serialized_end=207
-  _globals['_LOGOUTREQUEST']._serialized_start=209
-  _globals['_LOGOUTREQUEST']._serialized_end=247
-  _globals['_TOKENPAIR']._serialized_start=249
-  _globals['_TOKENPAIR']._serialized_end=358
-  _globals['_GETUSERREQUEST']._serialized_start=360
-  _globals['_GETUSERREQUEST']._serialized_end=393
-  _globals['_DUELRECORD']._serialized_start=395
-  _globals['_DUELRECORD']._serialized_end=453
-  _globals['_SOLORECORD']._serialized_start=455
-  _globals['_SOLORECORD']._serialized_end=517
-  _globals['_USER']._serialized_start=520
-  _globals['_USER']._serialized_end=684
-  _globals['_ADDVIOLATIONREQUEST']._serialized_start=686
-  _globals['_ADDVIOLATIONREQUEST']._serialized_end=758
-  _globals['_ACCOUNT']._serialized_start=761
-  _globals['_ACCOUNT']._serialized_end=1289
+  _globals['_REGISTERREQUEST']._serialized_end=162
+  _globals['_LOGINREQUEST']._serialized_start=164
+  _globals['_LOGINREQUEST']._serialized_end=211
+  _globals['_REFRESHREQUEST']._serialized_start=213
+  _globals['_REFRESHREQUEST']._serialized_end=252
+  _globals['_LOGOUTREQUEST']._serialized_start=254
+  _globals['_LOGOUTREQUEST']._serialized_end=292
+  _globals['_TOKENPAIR']._serialized_start=294
+  _globals['_TOKENPAIR']._serialized_end=403
+  _globals['_GETUSERREQUEST']._serialized_start=405
+  _globals['_GETUSERREQUEST']._serialized_end=438
+  _globals['_DUELRECORD']._serialized_start=440
+  _globals['_DUELRECORD']._serialized_end=498
+  _globals['_SOLORECORD']._serialized_start=500
+  _globals['_SOLORECORD']._serialized_end=562
+  _globals['_USER']._serialized_start=565
+  _globals['_USER']._serialized_end=729
+  _globals['_ADDVIOLATIONREQUEST']._serialized_start=731
+  _globals['_ADDVIOLATIONREQUEST']._serialized_end=803
+  _globals['_ACCOUNT']._serialized_start=806
+  _globals['_ACCOUNT']._serialized_end=1334
 # @@protoc_insertion_point(module_scope)

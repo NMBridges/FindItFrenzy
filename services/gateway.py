@@ -89,6 +89,13 @@ async def rpc(awaitable):
         raise HTTPException(status_code=GRPC_STATUS.get(exc.code(), 500), detail=exc.details() or "Request failed.") from exc
 
 
+def presented_access(request: Request) -> str:
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("bearer "):
+        return ""
+    return header.split(" ", 1)[1].strip()
+
+
 def bearer(request: Request) -> dict:
     header = request.headers.get("authorization", "")
     if not header.lower().startswith("bearer "):
@@ -166,7 +173,13 @@ async def register(body: Credentials, request: Request, response: Response):
     limit(f"register:{client_ip(request)}", 10)
     pair = await rpc(
         app.state.account.Register(
-            account_pb2.RegisterRequest(email=body.email, password=body.password, display_name=body.display_name)
+            account_pb2.RegisterRequest(
+                email=body.email,
+                password=body.password,
+                display_name=body.display_name,
+                access_token=presented_access(request),
+                refresh_token=request.cookies.get("refresh_token", ""),
+            )
         )
     )
     set_refresh(response, pair.refresh_token, pair.kind)

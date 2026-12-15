@@ -18,16 +18,14 @@ def idle() -> matching_pb2.GameEvent:
     return matching_pb2.GameEvent(type="idle", payload_json="{}")
 
 
-async def _pair(pool_name: str) -> None:
+async def _pair() -> None:
     async with db.pool().acquire() as conn:
         peek = await conn.fetch(
             """
             SELECT user_id FROM queue_entries
-            WHERE pool = $1
             ORDER BY enqueued_at, user_id
             LIMIT 2
-            """,
-            pool_name,
+            """
         )
     if len(peek) < 2:
         return
@@ -42,7 +40,7 @@ async def _pair(pool_name: str) -> None:
                 return
             await conn.execute("DELETE FROM queue_entries WHERE user_id = ANY($1::uuid[])", ids)
     created = await clients.lobby.Create(
-        lobby_pb2.CreateRequest(kind="duel", pool=pool_name, user_ids=[str(user_id) for user_id in ids])
+        lobby_pb2.CreateRequest(kind="duel", user_ids=[str(user_id) for user_id in ids])
     )
     payload = {"game_id": created.lobby_id, "solo": False}
     for user_id in ids:
@@ -68,8 +66,8 @@ async def join(context, raw_user_id: str):
             user_id,
             row["kind"],
         )
-        pool_name = row["kind"]
-    await _pair(pool_name)
+    # Guests and accounts wait in one queue. The pool column only records who joined.
+    await _pair()
     async with db.pool().acquire() as conn:
         still = await conn.fetchval("SELECT 1 FROM queue_entries WHERE user_id = $1", user_id)
     if still:

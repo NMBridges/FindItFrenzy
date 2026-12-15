@@ -161,9 +161,11 @@ def _applied(row):
 async def _lock_duel(conn, user_id):
     return await conn.fetchrow(
         """
-        SELECT rating FROM ratings
-        WHERE user_id = $1 AND mode = 'duel' AND difficulty IS NULL
-        FOR UPDATE
+        INSERT INTO ratings (user_id, mode, rating, wins, losses)
+        VALUES ($1, 'duel', 1000, 0, 0)
+        ON CONFLICT (user_id, mode, difficulty) DO UPDATE
+        SET rating = ratings.rating
+        RETURNING rating
         """,
         user_id,
     )

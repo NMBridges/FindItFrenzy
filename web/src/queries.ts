@@ -87,7 +87,10 @@ export function useRegister() {
   return useMutation({
     mutationFn: ({ email, password, name }: { email: string; password: string; name: string }) =>
       api.register(email, password, name),
-    onSuccess: (body) => storeSession(queryClient, body),
+    onSuccess: (body) => {
+      storeSession(queryClient, body);
+      void queryClient.invalidateQueries({ queryKey: leaderboardKey });
+    },
   });
 }
 

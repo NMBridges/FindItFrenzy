@@ -18,6 +18,36 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SOLO_DIFFICULTIES = ("easy", "medium", "hard", "impossible")
 
 
+def _user_id_from_access(raw: str):
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(str(tokens.decode_access(raw).get("sub", "")))
+    except Exception:
+        return None
+
+
+async def _ensure_ratings(conn, user_id) -> None:
+    await conn.execute(
+        """
+        INSERT INTO ratings (user_id, mode, rating, wins, losses)
+        VALUES ($1, 'duel', 1000, 0, 0)
+        ON CONFLICT (user_id, mode, difficulty) DO NOTHING
+        """,
+        user_id,
+    )
+    await conn.execute(
+        """
+        INSERT INTO ratings (user_id, mode, difficulty, rating, wins, losses)
+        SELECT $1, 'solo', difficulty, 1000, 0, 0
+        FROM unnest($2::text[]) AS difficulty
+        ON CONFLICT (user_id, mode, difficulty) DO NOTHING
+        """,
+        user_id,
+        list(SOLO_DIFFICULTIES),
+    )
+
+
 def _pair(user, access: str, refresh: str) -> account_pb2.TokenPair:
     return account_pb2.TokenPair(
         access_token=access,
@@ -41,6 +71,28 @@ class AccountService(account_pb2_grpc.AccountServicer):
         access = tokens.access_token(str(user["id"]), user["kind"])
         return _pair(user, access, refresh)
 
+    async def _guest_to_upgrade(self, conn, request):
+        user_id = None
+        if request.refresh_token:
+            row = await self._valid_refresh(conn, request.refresh_token)
+            now = datetime.now(timezone.utc)
+            if row is not None and row["revoked_at"] is None and row["expires_at"] >= now:
+                user_id = row["id"]
+        if user_id is None:
+            user_id = _user_id_from_access(request.access_token)
+        if user_id is None:
+            return None
+        current = await conn.fetchrow("SELECT id, kind FROM users WHERE id = $1", user_id)
+        if current is None or current["kind"] != "guest":
+            return None
+        locked = await conn.fetchrow(
+            "SELECT id, kind, display_name FROM users WHERE id = $1 FOR UPDATE",
+            current["id"],
+        )
+        if locked is None or locked["kind"] != "guest":
+            return None
+        return locked
+
     async def Register(self, request, context):
         email = request.email.strip().lower()
         name = " ".join(request.display_name.split())
@@ -50,37 +102,54 @@ class AccountService(account_pb2_grpc.AccountServicer):
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Password must be at least 8 characters.")
         if not name or len(name) > 32:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Display name must be 1 to 32 characters.")
+        password_hash = hasher.hash(request.password)
         pool = db.pool()
         async with pool.acquire() as conn:
             async with conn.transaction():
+                guest = await self._guest_to_upgrade(conn, request)
                 exists = await conn.fetchval("SELECT 1 FROM users WHERE email = $1", email)
                 if exists:
                     await context.abort(grpc.StatusCode.ALREADY_EXISTS, "An account with that email already exists.")
-                user = await conn.fetchrow(
-                    """
-                    INSERT INTO users (kind, email, password_hash, display_name)
-                    VALUES ('account', $1, $2, $3)
-                    RETURNING id, kind, display_name
-                    """,
-                    email,
-                    hasher.hash(request.password),
-                    name,
-                )
-                await conn.execute(
-                    "INSERT INTO ratings (user_id, mode, rating, wins, losses) VALUES ($1, 'duel', 1000, 0, 0)",
-                    user["id"],
-                )
-                await conn.execute(
-                    """
-                    INSERT INTO ratings (user_id, mode, difficulty, rating, wins, losses)
-                    SELECT $1, 'solo', difficulty, 1000, 0, 0
-                    FROM unnest($2::text[]) AS difficulty
-                    """,
-                    user["id"],
-                    list(SOLO_DIFFICULTIES),
-                )
+                if guest is not None:
+                    user = await conn.fetchrow(
+                        """
+                        UPDATE users
+                        SET kind = 'account', email = $2, password_hash = $3, display_name = $4
+                        WHERE id = $1 AND kind = 'guest'
+                        RETURNING id, kind, display_name
+                        """,
+                        guest["id"],
+                        email,
+                        password_hash,
+                        name,
+                    )
+                    if user is None:
+                        await context.abort(grpc.StatusCode.FAILED_PRECONDITION, "That guest session is no longer available.")
+                    await conn.execute(
+                        """
+                        UPDATE refresh_tokens
+                        SET revoked_at = now()
+                        WHERE user_id = $1 AND revoked_at IS NULL
+                        """,
+                        user["id"],
+                    )
+                else:
+                    user = await conn.fetchrow(
+                        """
+                        INSERT INTO users (kind, email, password_hash, display_name)
+                        VALUES ('account', $1, $2, $3)
+                        RETURNING id, kind, display_name
+                        """,
+                        email,
+                        password_hash,
+                        name,
+                    )
+                await _ensure_ratings(conn, user["id"])
                 pair = await self._issue(conn, user)
-        log.info("registered %s", pair.user_id)
+        if guest is not None:
+            log.info("upgraded guest %s", pair.user_id)
+        else:
+            log.info("registered %s", pair.user_id)
         return pair
 
     async def Login(self, request, context):
@@ -104,15 +173,17 @@ class AccountService(account_pb2_grpc.AccountServicer):
         name = "Guest-" + uuid.uuid4().hex[:4]
         pool = db.pool()
         async with pool.acquire() as conn:
-            user = await conn.fetchrow(
-                """
-                INSERT INTO users (kind, display_name)
-                VALUES ('guest', $1)
-                RETURNING id, kind, display_name
-                """,
-                name,
-            )
-            pair = await self._issue(conn, user)
+            async with conn.transaction():
+                user = await conn.fetchrow(
+                    """
+                    INSERT INTO users (kind, display_name)
+                    VALUES ('guest', $1)
+                    RETURNING id, kind, display_name
+                    """,
+                    name,
+                )
+                await _ensure_ratings(conn, user["id"])
+                pair = await self._issue(conn, user)
         log.info("guest %s", pair.user_id)
         return pair
 
