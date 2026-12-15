@@ -229,6 +229,12 @@ services:
       NSFW_WINDOW: ${NSFW_WINDOW:-2}
       NSFW_HITS: ${NSFW_HITS:-2}
       REDIS_URL: redis://redis:6379/0
+      INFERENCE_MODE: ${INFERENCE_MODE:-local}
+      MODAL_APP_NAME: ${MODAL_APP_NAME:-finditfrenzy-scanner}
+      MODAL_CLS_NAME: ${MODAL_CLS_NAME:-Scanner}
+      MODAL_ENVIRONMENT: ${MODAL_ENVIRONMENT:-}
+      MODAL_TOKEN_ID: ${MODAL_TOKEN_ID:-}
+      MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
     depends_on:
       rabbitmq:
         condition: service_healthy

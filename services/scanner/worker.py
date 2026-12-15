@@ -3,7 +3,9 @@ import io
 import json
 import logging
 import math
+import os
 import time
+from collections.abc import Callable
 
 import aio_pika
 import cv2
@@ -14,9 +16,10 @@ from minio import Minio
 from common import broker, bus, picture
 from common.store import bucket, connect
 from common.observe import note_scan_latency
-from services.scanner.utils import FrameModel, ScanHit, ScanSession
+from services.scanner.modal_client import ModalScanner
 from services.scanner.nsfw import NSFWModel
 from services.scanner.object import ObjectModel
+from services.scanner.utils import FrameModel, ScanHit, ScanSession
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 logging.getLogger("livekit").setLevel(logging.ERROR)
@@ -36,13 +39,18 @@ def prefer_medium(publication: rtc.RemoteTrackPublication) -> None:
 
 
 class Scanner:
-    def __init__(self, models: list[FrameModel], store: Minio):
+    def __init__(self, models: list[FrameModel], store: Minio, prepare=None):
         self.models = models
         self.store = store
+        self.prepare = prepare
 
     async def run_room(self, job: dict) -> None:
-        players = {str(user_id) for user_id in job["players"]}
         lobby_id = str(job["lobby_id"])
+        if self.prepare is not None:
+            log.info("warming modal for round %s", job.get("round_id"))
+            await bus.publish_lobby(lobby_id, "warming_engine", {"game_id": lobby_id})
+            await asyncio.to_thread(self.prepare)
+        players = {str(user_id) for user_id in job["players"]}
         round_id = str(job["round_id"])
         target = str(job.get("target") or "")
         secret = str(job["secret"])
@@ -253,8 +261,8 @@ def _note(session: ScanSession, recorded_us: int) -> None:
         note_scan_latency(latency_ms)
 
 
-async def serve(models: list[FrameModel], store: Minio) -> None:
-    scanner = Scanner(models, store)
+async def serve(models: list[FrameModel], store: Minio, prepare=None) -> None:
+    scanner = Scanner(models, store, prepare)
     connection = await aio_pika.connect_robust(broker.RABBIT_URL)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=4)
@@ -280,12 +288,24 @@ async def serve(models: list[FrameModel], store: Minio) -> None:
     await asyncio.Future()
 
 
+def load_models() -> tuple[list[FrameModel], Callable[[], None] | None]:
+    mode = os.environ.get("INFERENCE_MODE", "local").strip().lower()
+    if mode == "local":
+        log.info("scanner inference local")
+        return [ObjectModel(), NSFWModel()], None
+    if mode == "modal":
+        remote = ModalScanner()
+        log.info("scanner inference modal %s.%s", remote.app_name, remote.class_name)
+        return [ObjectModel(remote.detect), NSFWModel(remote.classify)], remote.warm
+    raise SystemExit(f"INFERENCE_MODE must be 'local' or 'modal', got {mode!r}")
+
+
 def main() -> None:
     store = connect()
     if not store.bucket_exists(bucket()):
         store.make_bucket(bucket())
-    models: list[FrameModel] = [ObjectModel(), NSFWModel()]
-    asyncio.run(serve(models, store))
+    models, prepare = load_models()
+    asyncio.run(serve(models, store, prepare))
 
 
 if __name__ == "__main__":

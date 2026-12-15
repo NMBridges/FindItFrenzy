@@ -144,6 +144,7 @@ export type MatchingMessage =
 export type LobbyMessage =
   | ({ type: "round" | "started" } & Game)
   | ({ type: "countdown_start" } & Countdown)
+  | { type: "warming_engine"; game_id?: string }
   | ({ type: "ended" } & RoundResult)
   | { type: "opponent_left"; game_id?: string; user_id?: string }
   | { type: "closed"; game_id?: string }
@@ -165,6 +166,7 @@ export type MatchingHandlers = {
 export type LobbyHandlers = {
   onRound: (message: Game) => void;
   onCountdown: (message: Countdown) => void;
+  onWarming: () => void;
   onStarted: (message: Game) => void;
   onEnded: (message: RoundResult) => void;
   onOpponentLeft: (userId: string) => void;

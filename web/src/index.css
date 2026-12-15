@@ -833,6 +833,34 @@ video.mirror {
   letter-spacing: 0.02em;
 }
 
+.warming {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.warming-ring {
+  width: 4.25rem;
+  height: 4.25rem;
+  transform: rotate(-90deg);
+}
+
+.warming-ring-track,
+.warming-ring-arc {
+  fill: none;
+  stroke-width: 4;
+}
+
+.warming-ring-track {
+  stroke: rgba(200, 191, 178, 0.35);
+}
+
+.warming-ring-arc {
+  stroke: #f4f1ec;
+}
+
 .countdown-num {
   margin: 0;
   font-size: clamp(7rem, 18vw, 12rem);

@@ -83,6 +83,9 @@ export function connectLobbySocket(access: string, lobbyId: string, handlers: Lo
       case "countdown_start":
         handlers.onCountdown(message);
         break;
+      case "warming_engine":
+        handlers.onWarming();
+        break;
       case "started":
         handlers.onStarted(message);
         break;

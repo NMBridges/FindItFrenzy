@@ -57,6 +57,7 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState("");
   const [rematchWaiting, setRematchWaiting] = useState(false);
+  const [warming, setWarming] = useState(false);
   const [rematchVoters, setRematchVoters] = useState<string[]>([]);
   const [leftIds, setLeftIds] = useState<string[]>([]);
   const [startingAgain, setStartingAgain] = useState(false);
@@ -111,11 +112,14 @@ export default function App() {
           setLeftIds([]);
           setResult(null);
           setGame({ ...message, live: false });
+          setWarming(false);
           setStatus(same ? "Get ready" : "Connecting");
           setScreen("play");
           if (!same) void startCallRef.current?.(message);
         },
+        onWarming: () => setWarming(true),
         onCountdown: (message) => {
+          setWarming(false);
           setGame((current) => (
             current && current.game_id === message.game_id
               ? { ...current, starts_at: message.starts_at, live: false }
@@ -124,6 +128,7 @@ export default function App() {
           setStatus("Get ready");
         },
         onStarted: (message) => {
+          setWarming(false);
           setGame((current) => (
             current && current.game_id === message.game_id
               ? { ...current, ...message, starts_at: undefined, live: true }
@@ -135,6 +140,7 @@ export default function App() {
           void queryClient.invalidateQueries({ queryKey: meKey });
           const result = resultFor(message);
           if (result.you_kicked) {
+            setWarming(false);
             sessionRef.current?.stop();
             closeLobby();
             joiningId.current = null;
@@ -150,6 +156,7 @@ export default function App() {
             return;
           }
           setResult(result);
+          setWarming(false);
           setStartingAgain(false);
           setRematchWaiting(false);
           setRematchVoters([]);
@@ -189,6 +196,7 @@ export default function App() {
           });
         },
         onClosed: () => {
+          setWarming(false);
           closeLobby();
           sessionRef.current?.stop();
           setStartingAgain(false);
@@ -495,6 +503,7 @@ export default function App() {
                     rematchWaiting={rematchWaiting}
                     rematchVoters={rematchVoters}
                     leftIds={leftIds}
+                    warming={warming}
                     trace={trace}
                     onPruneTrace={pruneTrace}
                     onRematch={voteRematch}

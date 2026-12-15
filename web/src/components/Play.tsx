@@ -23,6 +23,7 @@ type PlayProps = {
   rematchWaiting: boolean;
   rematchVoters: string[];
   leftIds: string[];
+  warming: boolean;
   trace: ScanFrame[];
   onPruneTrace: (cutoff: number) => void;
   onRematch: () => void;
@@ -31,7 +32,7 @@ type PlayProps = {
   onMenu: () => void;
 };
 
-export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
@@ -111,7 +112,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             </div>
           )}
           <AnimatePresence>
-            {connecting ? <ConnectingOverlay key="connecting" /> : null}
+            {warming ? <WarmingOverlay key="warming" /> : connecting ? <ConnectingOverlay key="connecting" /> : null}
             {showCountdown && count != null ? <CountdownOverlay key="countdown" value={count} /> : null}
           </AnimatePresence>
           {showClock ? <p className="clock">{deadline}</p> : null}
@@ -311,6 +312,44 @@ function ActionButton({ disabled, dot, onClick, children }: ActionButtonProps) {
       </svg>
       {children}
     </motion.button>
+  );
+}
+
+const WARM_SECONDS = 15;
+const RING_RADIUS = 28;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+function WarmingOverlay() {
+  return (
+    <motion.div
+      className="video-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <div className="warming">
+        <motion.p
+          className="connecting"
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+        >
+          Preparing game...
+        </motion.p>
+        <svg className="warming-ring" viewBox="0 0 72 72" aria-hidden="true">
+          <circle className="warming-ring-track" cx="36" cy="36" r={RING_RADIUS} />
+          <motion.circle
+            className="warming-ring-arc"
+            cx="36"
+            cy="36"
+            r={RING_RADIUS}
+            strokeDasharray={RING_LENGTH}
+            initial={{ strokeDashoffset: RING_LENGTH }}
+            animate={{ strokeDashoffset: 0 }}
+            transition={{ duration: WARM_SECONDS, ease: "linear" }}
+          />
+        </svg>
+      </div>
+    </motion.div>
   );
 }
 

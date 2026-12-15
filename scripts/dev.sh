@@ -65,12 +65,24 @@ trap cleanup EXIT INT TERM
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
 "$python" -m dashboard &
 
-if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
-  echo "installing the scanner models into .venv"
-  "$python" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-  "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
-  "$python" -m pip install --no-deps "ultralytics>=8.4"
+export INFERENCE_MODE="${INFERENCE_MODE:-modal}"
+inference_mode="$INFERENCE_MODE"
+if ! "$python" -c "import modal" >/dev/null 2>&1; then
+  echo "installing the modal client into .venv"
+  "$python" -m pip install "modal>=0.73.26"
 fi
+if [[ "$inference_mode" == "local" ]]; then
+  if ! "$python" -c "import cv2, ultralytics, clip, transformers" >/dev/null 2>&1; then
+    echo "installing the scanner models into .venv"
+    "$python" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+    "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
+    "$python" -m pip install --no-deps "ultralytics>=8.4"
+  fi
+elif [[ "$inference_mode" != "modal" ]]; then
+  echo "INFERENCE_MODE must be local or modal" >&2
+  exit 1
+fi
+echo "scanner inference: $inference_mode"
 "$python" -m services.scanner.worker &
 
 npm run dev --prefix web -- --host 0.0.0.0 &
