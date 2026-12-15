@@ -126,6 +126,7 @@ export default function App() {
           setStatus("Live");
         },
         onEnded: (message) => {
+          void queryClient.invalidateQueries({ queryKey: meKey });
           const result = resultFor(message);
           if (result.you_kicked) {
             sessionRef.current?.stop();
@@ -187,6 +188,7 @@ export default function App() {
         if (seen.game) {
           sessionRef.current?.stop();
           setNotice("You were disconnected, so the round ended.");
+          void queryClient.invalidateQueries({ queryKey: meKey });
         } else if (seen.status === "Waiting for an opponent") {
           setNotice("You were disconnected and left the queue.");
         }
