@@ -6,9 +6,11 @@ import { createSession, type CallSession } from "./call/session";
 import { Auth } from "./components/Auth";
 import { Header } from "./components/Header";
 import { Leaderboard } from "./components/Leaderboard";
+import { Lobbies } from "./components/Lobbies";
 import { Lobby } from "./components/Lobby";
 import { Play } from "./components/Play";
 import { Profile } from "./components/Profile";
+import { api } from "./api";
 import {
   meKey,
   sessionKey,
@@ -23,7 +25,7 @@ import {
   useSession,
   useSolo,
 } from "./queries";
-import type { Game, RoundResult, ScanFrame, ScanMark, Screen } from "./types";
+import type { Game, LobbySummary, RoundResult, ScanFrame, ScanMark, Screen } from "./types";
 
 const pageMotion: Variants = {
   enter: (direction: number) => ({ opacity: 0, x: 20 * direction }),
@@ -62,6 +64,11 @@ export default function App() {
   const [leftIds, setLeftIds] = useState<string[]>([]);
   const [startingAgain, setStartingAgain] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [lobbiesOpen, setLobbiesOpen] = useState(false);
+  // A lobby link opens with ?lobby_id=..., and it stays in the address bar while you are in that lobby.
+  const pendingLobby = useRef<string | null>(new URLSearchParams(window.location.search).get("lobby_id"));
+  const [sharedLobby, setSharedLobby] = useState<string | null>(pendingLobby.current);
+  const connectRef = useRef<((lobbyId: string, solo: boolean) => Promise<void>) | null>(null);
   const [removed, setRemoved] = useState(false);
   const [trace, setTrace] = useState<ScanFrame[]>([]);
   const guestAttempt = useRef(false);
@@ -227,6 +234,32 @@ export default function App() {
       });
     }
 
+    connectRef.current = async (lobbyId, solo) => {
+      // Asking for credentials is also what adds you to an open lobby, and the lobby socket
+      // refuses non-members, so this has to finish before the socket opens.
+      try {
+        await api.credentials(lobbyId);
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : "Could not open that lobby.");
+        setSharedLobby(null);
+        return;
+      }
+      roundId.current = "";
+      setTrace([]);
+      setNotice("");
+      setStartingAgain(false);
+      setRematchWaiting(false);
+      setRematchVoters([]);
+      setLeftIds([]);
+      setWarming(false);
+      setResult(null);
+      setGame({ game_id: lobbyId, target: "", solo, live: false });
+      setStatus("Connecting");
+      setScreen("play");
+      openLobby(lobbyId);
+      void startCallRef.current?.({ game_id: lobbyId, target: "", solo });
+    };
+
     const socket = connectSocket(currentAccess, {
       onIdle: () => {
         const seen = latest.current;
@@ -264,12 +297,32 @@ export default function App() {
     });
     socketRef.current = socket;
     return () => {
+      connectRef.current = null;
       socket.close();
       closeLobby();
       sessionRef.current?.stop();
     };
     // access is read from accessRef so a new token for this same user does not drop the match.
   }, [queryClient, socketEpoch, userId]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (sharedLobby) url.searchParams.set("lobby_id", sharedLobby);
+    else url.searchParams.delete("lobby_id");
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [sharedLobby]);
+
+  useEffect(() => {
+    if (!game && !pendingLobby.current) setSharedLobby(null);
+  }, [game]);
+
+  // Follows a lobby link as soon as there is a session, guest or account.
+  useEffect(() => {
+    const lobbyId = pendingLobby.current;
+    if (!lobbyId || !userId) return;
+    pendingLobby.current = null;
+    void connectRef.current?.(lobbyId, false);
+  }, [userId, socketEpoch]);
 
   useEffect(() => {
     if (session.data) {
@@ -284,6 +337,7 @@ export default function App() {
 
   useEffect(() => {
     if (user?.kind === "account") setAccountOpen(false);
+    else setLobbiesOpen(false);
   }, [user?.kind]);
 
   useEffect(() => {
@@ -291,6 +345,14 @@ export default function App() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [result?.open_until]);
+
+  function connectLobby(lobby: LobbySummary) {
+    pendingLobby.current = null;
+    setLobbiesOpen(false);
+    // Only an open lobby can be joined from its link, so only those keep it in the address bar.
+    setSharedLobby(lobby.kind === "open" ? lobby.lobby_id : null);
+    void connectRef.current?.(lobby.lobby_id, lobby.kind === "solo");
+  }
 
   function resetErrors() {
     setNotice("");
@@ -445,6 +507,8 @@ export default function App() {
         onBack={screen === "board" || screen === "profile" ? back : undefined}
         onBoard={() => setScreen("board")}
         onProfile={() => setScreen("profile")}
+        onAccount={() => setAccountOpen(true)}
+        onLobbies={() => setLobbiesOpen(true)}
       />
       {error ? <p className="error">{error}</p> : null}
       {waiting ? <p>Loading…</p> : null}
@@ -480,6 +544,11 @@ export default function App() {
       <AnimatePresence>
         {accountOpen && user?.kind !== "account" ? (
           <Auth key="auth" login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
+        ) : null}
+      </AnimatePresence>
+      <AnimatePresence>
+        {lobbiesOpen && user?.kind === "account" ? (
+          <Lobbies key="lobbies" onConnect={connectLobby} onClose={() => setLobbiesOpen(false)} />
         ) : null}
       </AnimatePresence>
       <MotionConfig reducedMotion="user">

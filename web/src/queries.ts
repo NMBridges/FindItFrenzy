@@ -6,6 +6,7 @@ export const sessionKey = ["session"];
 export const meKey = ["me"];
 export const leaderboardKey = ["leaderboard"];
 export const roundsKey = ["rounds"];
+export const lobbiesKey = ["lobbies"];
 const ROUNDS_PAGE = 20;
 
 export function useSession() {
@@ -46,6 +47,23 @@ export function useLeaderboard(enabled: boolean, mode = "duel", difficulty = "")
     queryFn: () => api.leaderboard(mode, difficulty),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+export function useLobbies(enabled: boolean) {
+  return useQuery({
+    queryKey: lobbiesKey,
+    queryFn: api.lobbies,
+    enabled,
+    staleTime: 0,
+  });
+}
+
+export function useCreateLobby() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.createLobby,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: lobbiesKey }),
   });
 }
 
@@ -112,6 +130,7 @@ export function useLogout() {
       queryClient.removeQueries({ queryKey: meKey });
       queryClient.removeQueries({ queryKey: leaderboardKey });
       queryClient.removeQueries({ queryKey: roundsKey });
+      queryClient.removeQueries({ queryKey: lobbiesKey });
       queryClient.removeQueries({ queryKey: ["frame"] });
       queryClient.removeQueries({ queryKey: ["outline"] });
     },

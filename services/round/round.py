@@ -79,7 +79,7 @@ class Round:
             return True
         async with db.pool().acquire() as conn:
             status = await conn.fetchval("SELECT status FROM lobbies WHERE id = $1", self.row["lobby_id"])
-        return status in ("live", "open")
+        return status in ("live", "idle")
 
     async def info(self, user_id=None):
         async with db.pool().acquire() as conn:
@@ -214,9 +214,9 @@ class Round:
             "ended",
             ended_payload(lobby, updated, lobby["open_until"], ratings, kicked_id),
         )
-        if lobby["status"] == "open":
+        if lobby["status"] == "idle":
             await rooms.remove(lobby["id"], rooms.scanner_name(lobby["id"]))
-            await rooms.metadata(lobby["id"], "open")
+            await rooms.metadata(lobby["id"], "idle")
         log.info("round %s ended (%s)", self.id, reason)
         return True
 
@@ -310,13 +310,13 @@ async def _deadline(round_id, lobby_id, delay: float) -> None:
 
 
 def _winner(remaining: set[str], kind: str):
-    if kind == "duel" and len(remaining) == 1:
+    if kind in ("duel", "open") and len(remaining) == 1:
         return uuid.UUID(next(iter(remaining)))
     return None
 
 
 def _continues(remaining: set[str], kind: str) -> bool:
-    if kind == "duel":
+    if kind in ("duel", "open"):
         return len(remaining) >= 2
     elif kind == "solo":
         return len(remaining) >= 1

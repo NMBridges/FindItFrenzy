@@ -42,7 +42,11 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
   const othersHere = others.filter((person) => !leftIds.includes(person.user_id));
   const alone = !solo && (others.length > 0 ? othersHere.length === 0 : leftIds.length > 0);
   const otherRequested = rematchVoters.some((id) => id !== userId && !leftIds.includes(id));
-  const remoteName = others.map((person) => person.display_name).join(", ") || "Player";
+  // A duel keeps the opponent's card after they leave. With several others, those who left are dropped.
+  const tiles = others.length > 1 ? othersHere : others;
+  const columns = Math.min(3, Math.ceil(Math.sqrt(tiles.length + 1)));
+  const rows = Math.ceil((tiles.length + 1) / columns);
+  const crowded = !solo && tiles.length > 1;
   const deadlineAt = game.live && game.deadline_at ? game.deadline_at : null;
   const startsAt = !game.live && !result && game.starts_at ? game.starts_at : null;
   const [syncedDeadline, setSyncedDeadline] = useState(deadlineAt);
@@ -86,7 +90,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             <ActionButton disabled={rematchWaiting || alone} dot={otherRequested} onClick={onRematch}>
               {rematchWaiting ? "Waiting" : "Rematch"}
             </ActionButton>
-            <ActionButton onClick={onRequeue}>Requeue</ActionButton>
+            {game.kind === "open" ? null : <ActionButton onClick={onRequeue}>Requeue</ActionButton>}
           </>
         )}
       </div>
@@ -97,7 +101,10 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
     <section className="stage">
       <motion.div className="stage-main" {...settle}>
         <p className="target">{game.live ? `Find ${game.target_article ? `${game.target_article} ` : ""}${game.target}` : "Get ready"}</p>
-        <div className={solo ? "videos solo" : "videos"}>
+        <div
+          className={solo ? "videos solo" : crowded ? "videos many" : "videos"}
+          style={crowded ? { "--cols": columns, "--rows": rows } as CSSProperties : undefined}
+        >
           <div
             className={DISPLAY === "border" && showTrace ? "video-card scan-border" : "video-card"}
             style={DISPLAY === "border" && showTrace ? { "--scan-border": border } as CSSProperties : undefined}
@@ -105,10 +112,16 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             <video ref={attachLocal} className="mirror" autoPlay playsInline muted />
             <span>You</span>
           </div>
-          {solo ? null : (
+          {solo ? null : tiles.length ? (
+            tiles.map((person) => (
+              <div key={person.user_id} className="video-card">
+                <video ref={attachRemote(person.user_id)} autoPlay playsInline />
+                <span>{person.display_name || "Player"}</span>
+              </div>
+            ))
+          ) : (
             <div className="video-card">
-              <video ref={attachRemote} autoPlay playsInline />
-              <span>{remoteName}</span>
+              <span>Player</span>
             </div>
           )}
           <AnimatePresence>

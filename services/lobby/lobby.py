@@ -84,6 +84,30 @@ class Lobby:
                 )
             )
 
+    async def add_member(self, user_id, cap: int) -> bool:
+        """Adds a member unless the lobby already holds `cap` of them."""
+        async with db.pool().acquire() as conn:
+            async with conn.transaction():
+                # Locking the lobby serializes joins, so two at once cannot both take the last seat.
+                await conn.execute("SELECT 1 FROM lobbies WHERE id = $1 FOR UPDATE", self.id)
+                count = await conn.fetchval("SELECT count(*) FROM lobby_members WHERE lobby_id = $1", self.id)
+                if count >= cap:
+                    return False
+                await conn.execute(
+                    "INSERT INTO lobby_members (lobby_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+                    self.id,
+                    user_id,
+                )
+        return True
+
+    async def remove_member(self, user_id) -> None:
+        async with db.pool().acquire() as conn:
+            await conn.execute(
+                "DELETE FROM lobby_members WHERE lobby_id = $1 AND user_id = $2",
+                self.id,
+                user_id,
+            )
+
     async def participant_joined(self, user_id) -> None:
         await client().sadd(_call_key(self.id), str(user_id))
 
@@ -126,7 +150,7 @@ class Lobby:
             await self.discard_rematch_votes(*stale)
             votes -= stale
         enough = bool(active) and active <= votes
-        if self.row["kind"] == "duel":
+        if self.row["kind"] in ("duel", "open"):
             enough = enough and len(active) >= 2
         if enough:
             chosen = difficulty or await self.voted_difficulty() or self.row["difficulty"]

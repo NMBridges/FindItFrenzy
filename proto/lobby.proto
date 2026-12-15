@@ -8,6 +8,26 @@ service Lobby {
   rpc GetLobby(LobbyId) returns (LobbyInfo);
   rpc ClearActiveRound(ClearActiveRoundRequest) returns (LobbyInfo);
   rpc Watch(WatchRequest) returns (stream GameEvent);
+  rpc ListForUser(UserLobbiesRequest) returns (LobbyList);
+}
+
+message UserLobbiesRequest {
+  string user_id = 1;
+}
+
+message LobbySummary {
+  string lobby_id = 1;
+  string kind = 2;
+  string status = 3;
+  string difficulty = 4;
+  string created_at = 5;
+  // Display names of the other members.
+  repeated string members = 6;
+  int32 rounds = 7;
+}
+
+message LobbyList {
+  repeated LobbySummary lobbies = 1;
 }
 
 message Empty {}

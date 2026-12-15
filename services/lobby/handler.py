@@ -197,7 +197,7 @@ async def _user_joined(lobby, body: dict) -> None:
     present = await lobby.member_ids() & await lobby.participants()
     if row["kind"] == "solo" and present:
         await bus.publish_game("round_create", lobby.id, payload={"difficulty": row["difficulty"] or ""})
-    elif row["kind"] == "duel" and len(present) >= 2:
+    elif row["kind"] in ("duel", "open") and len(present) >= 2:
         await bus.publish_game("round_create", lobby.id)
 
 
@@ -208,6 +208,9 @@ async def _user_left(lobby, body: dict) -> None:
         return
     await lobby.participant_left(user_id)
     await lobby.discard_rematch_votes(user_id)
+    if lobby.row["kind"] == "open":
+        # Nobody holds a seat in an open lobby once they leave. The link lets them back in.
+        await lobby.remove_member(user_id)
     present = await lobby.participants()
     if not present:
         async with db.pool().acquire() as conn:
@@ -261,7 +264,7 @@ async def sweep() -> None:
                     """
                     UPDATE lobbies
                     SET status = 'closed', closed_at = now(), open_until = NULL
-                    WHERE status = 'open' AND open_until IS NOT NULL AND open_until < now()
+                    WHERE status = 'idle' AND open_until IS NOT NULL AND open_until < now()
                     RETURNING id
                     """
                 )
@@ -273,5 +276,5 @@ async def sweep() -> None:
                 await rooms.delete(row["id"])
                 await bus.publish_lobby(row["id"], "closed", {"game_id": str(row["id"])})
         except Exception:
-            log.exception("could not close open lobbies")
+            log.exception("could not close idle lobbies")
 

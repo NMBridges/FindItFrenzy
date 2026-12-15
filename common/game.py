@@ -29,6 +29,7 @@ def play_payload(lobby, rnd, members) -> dict:
         "target_article": rnd["target_article"],
         "participants": participants,
         "solo": lobby["kind"] == "solo",
+        "kind": lobby["kind"],
         "pool": lobby["pool"],
     }
     if rnd["difficulty"]:

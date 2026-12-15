@@ -6,11 +6,51 @@ import uuid
 import grpc
 
 from common import bus, db
+from common.game import iso
 from common.gen import lobby_pb2, lobby_pb2_grpc
 from common.livekit import PUBLIC_URL, rooms
 from services.lobby.lobby import Lobby
 
 log = logging.getLogger("find_it_frenzy.lobby")
+
+MAX_MEMBERS = 8
+
+
+async def _summaries(user_id) -> list[lobby_pb2.LobbySummary]:
+    async with db.pool().acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT l.id, l.kind, l.status, l.difficulty, l.created_at,
+                (SELECT count(*) FROM rounds r WHERE r.lobby_id = l.id) AS rounds,
+                COALESCE(
+                    (
+                        SELECT array_agg(u.display_name ORDER BY u.display_name)
+                        FROM lobby_members other
+                        JOIN users u ON u.id = other.user_id
+                        WHERE other.lobby_id = l.id AND other.user_id <> $1
+                    ),
+                    ARRAY[]::text[]
+                ) AS members
+            FROM lobbies l
+            JOIN lobby_members m ON m.lobby_id = l.id
+            WHERE m.user_id = $1 AND l.status <> 'closed'
+            ORDER BY l.created_at DESC
+            LIMIT 50
+            """,
+            user_id,
+        )
+    return [
+        lobby_pb2.LobbySummary(
+            lobby_id=str(row["id"]),
+            kind=row["kind"],
+            status=row["status"],
+            difficulty=row["difficulty"] or "",
+            created_at=iso(row["created_at"]) or "",
+            members=[name or "" for name in row["members"]],
+            rounds=row["rounds"],
+        )
+        for row in rows
+    ]
 
 
 def _info(lobby: Lobby, participants: set[str]) -> lobby_pb2.LobbyInfo:
@@ -49,7 +89,7 @@ async def _events(routing_keys: list[str], context):
 
 class LobbyService(lobby_pb2_grpc.LobbyServicer):
     async def Create(self, request, context):
-        if request.kind not in ("solo", "duel"):
+        if request.kind not in ("solo", "duel", "open"):
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Unknown lobby kind.")
         try:
             user_ids = [uuid.UUID(user_id) for user_id in request.user_ids]
@@ -69,8 +109,15 @@ class LobbyService(lobby_pb2_grpc.LobbyServicer):
         except ValueError:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
         lobby = await Lobby.find(lobby_id)
-        if lobby is None or lobby.row["status"] not in ("live", "open") or not await lobby.is_member(user_id):
+        if lobby is None or lobby.row["status"] not in ("live", "idle"):
             await context.abort(grpc.StatusCode.NOT_FOUND, "Lobby not found.")
+        if not await lobby.is_member(user_id):
+            # Anyone with the link may join an open lobby, until it is full.
+            if lobby.row["kind"] != "open":
+                await context.abort(grpc.StatusCode.NOT_FOUND, "Lobby not found.")
+            if not await lobby.add_member(user_id, MAX_MEMBERS):
+                await context.abort(grpc.StatusCode.FAILED_PRECONDITION, "That lobby is full.")
+            log.info("lobby %s joined by %s", lobby.id, user_id)
         return lobby_pb2.JoinCredentials(url=PUBLIC_URL, token=rooms.player_token(user_id, lobby.id))
 
     async def GetLobby(self, request, context):
@@ -94,7 +141,7 @@ class LobbyService(lobby_pb2_grpc.LobbyServicer):
                 """
                 UPDATE lobbies
                 SET active_round = NULL,
-                    status = CASE WHEN status = 'closed' THEN status ELSE 'open' END,
+                    status = CASE WHEN status = 'closed' THEN status ELSE 'idle' END,
                     open_until = CASE
                         WHEN status = 'closed' THEN open_until
                         ELSE now() + interval '5 minutes'
@@ -112,6 +159,13 @@ class LobbyService(lobby_pb2_grpc.LobbyServicer):
             return _info(lobby, await lobby.participants())
         lobby = Lobby(row)
         return _info(lobby, await lobby.participants())
+
+    async def ListForUser(self, request, context):
+        try:
+            user_id = uuid.UUID(request.user_id)
+        except ValueError:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
+        return lobby_pb2.LobbyList(lobbies=await _summaries(user_id))
 
     async def Watch(self, request, context):
         try:

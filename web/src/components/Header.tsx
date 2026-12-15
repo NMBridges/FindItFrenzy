@@ -7,9 +7,11 @@ type HeaderProps = {
   onBack?: () => void;
   onBoard: () => void;
   onProfile: () => void;
+  onAccount: () => void;
+  onLobbies: () => void;
 };
 
-export function Header({ user, wordmark, onBack, onBoard, onProfile }: HeaderProps) {
+export function Header({ user, wordmark, onBack, onBoard, onProfile, onAccount, onLobbies }: HeaderProps) {
   return (
     <header>
       <div className="header-start">
@@ -37,6 +39,11 @@ export function Header({ user, wordmark, onBack, onBoard, onProfile }: HeaderPro
         </MotionConfig>
       </div>
       <div className="header-actions">
+        {user?.kind === "account" ? (
+          <button type="button" className="secondary" onClick={onLobbies}>View lobbies</button>
+        ) : user ? (
+          <button type="button" className="secondary" onClick={onAccount}>Create account</button>
+        ) : null}
         <button type="button" className="secondary" onClick={onBoard}>Leaderboard</button>
         {user?.kind === "account" ? (
           <button type="button" className="secondary" onClick={onProfile}>Profile</button>

@@ -50,6 +50,20 @@ export type RoundPage = {
   rounds: RoundSummary[];
 };
 
+export type LobbySummary = {
+  lobby_id: string;
+  kind: string;
+  status: string;
+  difficulty: string;
+  created_at: string;
+  members: string[];
+  rounds: number;
+};
+
+export type LobbyList = {
+  lobbies: LobbySummary[];
+};
+
 export type Participant = {
   user_id: string;
   display_name: string;
@@ -62,6 +76,7 @@ export type Game = {
   // "a" or "an", or null when the target takes no article, as with "keys".
   target_article?: string | null;
   solo: boolean;
+  kind?: string;
   participants?: Participant[];
   pool?: string;
   difficulty?: string;
@@ -147,8 +162,7 @@ export type LobbyMessage =
   | { type: "warming_engine"; game_id?: string }
   | ({ type: "ended" } & RoundResult)
   | { type: "opponent_left"; game_id?: string; user_id?: string }
-  | { type: "closed"; game_id?: string }
-  | { type: "error"; detail: string }
+  | { type: "closed"; game_id?: string }  | { type: "error"; detail: string }
   | ({ type: "rematch" } & Rematch)
   | FrameEvent
   | ScanEvent;

@@ -203,7 +203,7 @@ async def metrics(tz: str = Query(default="UTC")):
                 (SELECT count(*) FROM rounds
                  WHERE started_at >= (date_trunc('day', now() AT TIME ZONE $1) AT TIME ZONE $1)
                 ) AS rounds_played_today,
-                (SELECT count(*) FROM lobbies WHERE status IN ('live', 'open')) AS lobbies_now,
+                (SELECT count(*) FROM lobbies WHERE status IN ('live', 'idle')) AS lobbies_now,
                 (SELECT count(*) FROM rounds WHERE status = 'live') AS rounds_now
             """,
             tz,

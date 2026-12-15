@@ -15,17 +15,38 @@ const QUIET = new Set<DisconnectReason>([
 ]);
 
 const sessionHolder: { current: CallSession | null } = { current: null };
-const view: { local: HTMLVideoElement | null; remote: HTMLVideoElement | null } = { local: null, remote: null };
-let remoteVideo: RemoteTrack | null = null;
+const view: { local: HTMLVideoElement | null; remote: Map<string, HTMLVideoElement> } = { local: null, remote: new Map() };
+// Remote camera tracks and their video elements, both keyed by participant identity (the user id).
+const remoteVideos = new Map<string, RemoteTrack>();
+const remoteRefs = new Map<string, (node: HTMLVideoElement | null) => void>();
 
 export function attachLocal(node: HTMLVideoElement | null) {
   view.local = node;
   if (node && sessionHolder.current) node.srcObject = sessionHolder.current.media;
 }
 
-export function attachRemote(node: HTMLVideoElement | null) {
-  view.remote = node;
-  if (node && remoteVideo) remoteVideo.attach(node);
+// Returns a stable ref callback for one participant's video element.
+export function attachRemote(identity: string) {
+  let ref = remoteRefs.get(identity);
+  if (!ref) {
+    ref = (node) => {
+      if (!node) {
+        view.remote.delete(identity);
+        return;
+      }
+      view.remote.set(identity, node);
+      remoteVideos.get(identity)?.attach(node);
+    };
+    remoteRefs.set(identity, ref);
+  }
+  return ref;
+}
+
+function detachRemote(identity: string) {
+  const track = remoteVideos.get(identity);
+  const node = view.remote.get(identity);
+  if (track && node) track.detach(node);
+  remoteVideos.delete(identity);
 }
 
 export function createSession({
@@ -54,13 +75,19 @@ export function createSession({
     stopping: false,
     start: async () => {
       if (view.local) view.local.srcObject = media;
-      room.on(RoomEvent.TrackSubscribed, (track) => {
+      room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
         if (session.stopping || sessionHolder.current !== session) return;
         if (track.kind === Track.Kind.Video) {
-          remoteVideo = track;
-          if (view.remote) track.attach(view.remote);
+          remoteVideos.set(participant.identity, track);
+          const node = view.remote.get(participant.identity);
+          if (node) track.attach(node);
         } else if (track.kind === Track.Kind.Audio) {
           audio.push(track.attach());
+        }
+      });
+      room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
+        if (track.kind === Track.Kind.Video && remoteVideos.get(participant.identity) === track) {
+          detachRemote(participant.identity);
         }
       });
       room.on(RoomEvent.Disconnected, (reason) => {
@@ -96,8 +123,8 @@ export function createSession({
         element.remove();
       }
       if (sessionHolder.current === session) {
-        remoteVideo = null;
-        if (view.remote) view.remote.srcObject = null;
+        for (const identity of [...remoteVideos.keys()]) detachRemote(identity);
+        for (const node of view.remote.values()) node.srcObject = null;
         sessionHolder.current = null;
       }
       void room.disconnect();

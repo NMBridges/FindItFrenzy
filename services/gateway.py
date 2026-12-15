@@ -295,6 +295,36 @@ async def leaderboard(limit_n: int = 20, mode: str = "duel", difficulty: str = "
     }
 
 
+@api.get("/lobbies")
+async def list_lobbies(request: Request):
+    claims = bearer(request)
+    result = await rpc(app.state.lobby.ListForUser(lobby_pb2.UserLobbiesRequest(user_id=claims["sub"])))
+    return {
+        "lobbies": [
+            {
+                "lobby_id": row.lobby_id,
+                "kind": row.kind,
+                "status": row.status,
+                "difficulty": row.difficulty,
+                "created_at": row.created_at,
+                "members": list(row.members),
+                "rounds": row.rounds,
+            }
+            for row in result.lobbies
+        ]
+    }
+
+
+@api.post("/lobbies")
+async def create_lobby(request: Request):
+    claims = bearer(request)
+    if claims.get("kind") != "account":
+        raise HTTPException(status_code=403, detail="Create an account to make a lobby.")
+    limit(f"lobby:{claims['sub']}", 10)
+    created = await rpc(app.state.lobby.Create(lobby_pb2.CreateRequest(kind="open", user_ids=[claims["sub"]])))
+    return {"lobby_id": created.lobby_id}
+
+
 @api.post("/lobbies/{lobby_id}/credentials")
 async def lobby_credentials(lobby_id: str, request: Request):
     claims = bearer(request)

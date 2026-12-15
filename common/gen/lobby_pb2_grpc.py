@@ -59,6 +59,11 @@ class LobbyStub:
                 request_serializer=lobby__pb2.WatchRequest.SerializeToString,
                 response_deserializer=lobby__pb2.GameEvent.FromString,
                 _registered_method=True)
+        self.ListForUser = channel.unary_unary(
+                '/househunt.lobby.Lobby/ListForUser',
+                request_serializer=lobby__pb2.UserLobbiesRequest.SerializeToString,
+                response_deserializer=lobby__pb2.LobbyList.FromString,
+                _registered_method=True)
 
 
 class LobbyServicer:
@@ -94,6 +99,12 @@ class LobbyServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ListForUser(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_LobbyServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -121,6 +132,11 @@ def add_LobbyServicer_to_server(servicer, server):
                     servicer.Watch,
                     request_deserializer=lobby__pb2.WatchRequest.FromString,
                     response_serializer=lobby__pb2.GameEvent.SerializeToString,
+            ),
+            'ListForUser': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListForUser,
+                    request_deserializer=lobby__pb2.UserLobbiesRequest.FromString,
+                    response_serializer=lobby__pb2.LobbyList.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -258,6 +274,33 @@ class Lobby:
             '/househunt.lobby.Lobby/Watch',
             lobby__pb2.WatchRequest.SerializeToString,
             lobby__pb2.GameEvent.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListForUser(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/househunt.lobby.Lobby/ListForUser',
+            lobby__pb2.UserLobbiesRequest.SerializeToString,
+            lobby__pb2.LobbyList.FromString,
             options,
             channel_credentials,
             insecure,

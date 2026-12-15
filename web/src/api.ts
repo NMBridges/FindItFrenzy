@@ -1,4 +1,4 @@
-import type { Leaderboard, Outline, Profile, RoundPage, Session } from "./types";
+import type { Leaderboard, LobbyList, Outline, Profile, RoundPage, Session } from "./types";
 
 let accessToken = "";
 
@@ -103,6 +103,8 @@ export const api = {
     if (difficulty) params.set("difficulty", difficulty);
     return request<Leaderboard>(`/api/leaderboard?${params}`);
   },
+  lobbies: () => request<LobbyList>("/api/lobbies"),
+  createLobby: () => request<{ lobby_id: string }>("/api/lobbies", { method: "POST" }),
   credentials: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/credentials`, { method: "POST" }),
   frame: (url: string) => authorizedBlob(url),
   outline: (url: string) => request<Outline>(url),

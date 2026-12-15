@@ -24,31 +24,37 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0blobby.proto\x12\x0fhousehunt.lobby\"\x07\n\x05\x45mpty\"Q\n\rCreateRequest\x12\x0c\n\x04kind\x18\x01 \x01(\t\x12\x0c\n\x04pool\x18\x02 \x01(\t\x12\x10\n\x08user_ids\x18\x03 \x03(\t\x12\x12\n\ndifficulty\x18\x04 \x01(\t\"1\n\x0cLobbyRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"\x1b\n\x07LobbyId\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\"=\n\x17\x43learActiveRoundRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x10\n\x08round_id\x18\x02 \x01(\t\"1\n\x0cWatchRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"\x89\x01\n\tLobbyInfo\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x14\n\x0c\x61\x63tive_round\x18\x04 \x01(\t\x12\x14\n\x0cparticipants\x18\x05 \x03(\t\x12\x12\n\ndifficulty\x18\x06 \x01(\t\x12\x0c\n\x04pool\x18\x07 \x01(\t\"-\n\x0fJoinCredentials\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\"/\n\tGameEvent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12\x14\n\x0cpayload_json\x18\x02 \x01(\t2\x82\x03\n\x05Lobby\x12\x44\n\x06\x43reate\x12\x1e.househunt.lobby.CreateRequest\x1a\x1a.househunt.lobby.LobbyInfo\x12Q\n\x0eGetCredentials\x12\x1d.househunt.lobby.LobbyRequest\x1a .househunt.lobby.JoinCredentials\x12@\n\x08GetLobby\x12\x18.househunt.lobby.LobbyId\x1a\x1a.househunt.lobby.LobbyInfo\x12X\n\x10\x43learActiveRound\x12(.househunt.lobby.ClearActiveRoundRequest\x1a\x1a.househunt.lobby.LobbyInfo\x12\x44\n\x05Watch\x12\x1d.househunt.lobby.WatchRequest\x1a\x1a.househunt.lobby.GameEvent0\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0blobby.proto\x12\x0fhousehunt.lobby\"%\n\x12UserLobbiesRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\t\"\x87\x01\n\x0cLobbySummary\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x12\n\ndifficulty\x18\x04 \x01(\t\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x0f\n\x07members\x18\x06 \x03(\t\x12\x0e\n\x06rounds\x18\x07 \x01(\x05\";\n\tLobbyList\x12.\n\x07lobbies\x18\x01 \x03(\x0b\x32\x1d.househunt.lobby.LobbySummary\"\x07\n\x05\x45mpty\"Q\n\rCreateRequest\x12\x0c\n\x04kind\x18\x01 \x01(\t\x12\x0c\n\x04pool\x18\x02 \x01(\t\x12\x10\n\x08user_ids\x18\x03 \x03(\t\x12\x12\n\ndifficulty\x18\x04 \x01(\t\"1\n\x0cLobbyRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"\x1b\n\x07LobbyId\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\"=\n\x17\x43learActiveRoundRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x10\n\x08round_id\x18\x02 \x01(\t\"1\n\x0cWatchRequest\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\"\x89\x01\n\tLobbyInfo\x12\x10\n\x08lobby_id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x14\n\x0c\x61\x63tive_round\x18\x04 \x01(\t\x12\x14\n\x0cparticipants\x18\x05 \x03(\t\x12\x12\n\ndifficulty\x18\x06 \x01(\t\x12\x0c\n\x04pool\x18\x07 \x01(\t\"-\n\x0fJoinCredentials\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\"/\n\tGameEvent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12\x14\n\x0cpayload_json\x18\x02 \x01(\t2\xd2\x03\n\x05Lobby\x12\x44\n\x06\x43reate\x12\x1e.househunt.lobby.CreateRequest\x1a\x1a.househunt.lobby.LobbyInfo\x12Q\n\x0eGetCredentials\x12\x1d.househunt.lobby.LobbyRequest\x1a .househunt.lobby.JoinCredentials\x12@\n\x08GetLobby\x12\x18.househunt.lobby.LobbyId\x1a\x1a.househunt.lobby.LobbyInfo\x12X\n\x10\x43learActiveRound\x12(.househunt.lobby.ClearActiveRoundRequest\x1a\x1a.househunt.lobby.LobbyInfo\x12\x44\n\x05Watch\x12\x1d.househunt.lobby.WatchRequest\x1a\x1a.househunt.lobby.GameEvent0\x01\x12N\n\x0bListForUser\x12#.househunt.lobby.UserLobbiesRequest\x1a\x1a.househunt.lobby.LobbyListb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'lobby_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_EMPTY']._serialized_start=32
-  _globals['_EMPTY']._serialized_end=39
-  _globals['_CREATEREQUEST']._serialized_start=41
-  _globals['_CREATEREQUEST']._serialized_end=122
-  _globals['_LOBBYREQUEST']._serialized_start=124
-  _globals['_LOBBYREQUEST']._serialized_end=173
-  _globals['_LOBBYID']._serialized_start=175
-  _globals['_LOBBYID']._serialized_end=202
-  _globals['_CLEARACTIVEROUNDREQUEST']._serialized_start=204
-  _globals['_CLEARACTIVEROUNDREQUEST']._serialized_end=265
-  _globals['_WATCHREQUEST']._serialized_start=267
-  _globals['_WATCHREQUEST']._serialized_end=316
-  _globals['_LOBBYINFO']._serialized_start=319
-  _globals['_LOBBYINFO']._serialized_end=456
-  _globals['_JOINCREDENTIALS']._serialized_start=458
-  _globals['_JOINCREDENTIALS']._serialized_end=503
-  _globals['_GAMEEVENT']._serialized_start=505
-  _globals['_GAMEEVENT']._serialized_end=552
-  _globals['_LOBBY']._serialized_start=555
-  _globals['_LOBBY']._serialized_end=941
+  _globals['_USERLOBBIESREQUEST']._serialized_start=32
+  _globals['_USERLOBBIESREQUEST']._serialized_end=69
+  _globals['_LOBBYSUMMARY']._serialized_start=72
+  _globals['_LOBBYSUMMARY']._serialized_end=207
+  _globals['_LOBBYLIST']._serialized_start=209
+  _globals['_LOBBYLIST']._serialized_end=268
+  _globals['_EMPTY']._serialized_start=270
+  _globals['_EMPTY']._serialized_end=277
+  _globals['_CREATEREQUEST']._serialized_start=279
+  _globals['_CREATEREQUEST']._serialized_end=360
+  _globals['_LOBBYREQUEST']._serialized_start=362
+  _globals['_LOBBYREQUEST']._serialized_end=411
+  _globals['_LOBBYID']._serialized_start=413
+  _globals['_LOBBYID']._serialized_end=440
+  _globals['_CLEARACTIVEROUNDREQUEST']._serialized_start=442
+  _globals['_CLEARACTIVEROUNDREQUEST']._serialized_end=503
+  _globals['_WATCHREQUEST']._serialized_start=505
+  _globals['_WATCHREQUEST']._serialized_end=554
+  _globals['_LOBBYINFO']._serialized_start=557
+  _globals['_LOBBYINFO']._serialized_end=694
+  _globals['_JOINCREDENTIALS']._serialized_start=696
+  _globals['_JOINCREDENTIALS']._serialized_end=741
+  _globals['_GAMEEVENT']._serialized_start=743
+  _globals['_GAMEEVENT']._serialized_end=790
+  _globals['_LOBBY']._serialized_start=793
+  _globals['_LOBBY']._serialized_end=1259
 # @@protoc_insertion_point(module_scope)

@@ -667,6 +667,56 @@ button.auth-submit {
   font-weight: 600;
 }
 
+.lobby-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(50vh, 24rem);
+  overflow-y: auto;
+}
+
+.lobby-list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  background: #1c1916;
+  border: 1px solid #4a443d;
+  border-radius: 12px;
+}
+
+.lobby-list .muted {
+  font-size: 0.9rem;
+}
+
+.lobbies {
+  width: min(34rem, 100%);
+}
+
+.lobby-link {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lobby-link input {
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.9rem;
+  color: #c8bfb2;
+}
+
+.lobby-link button {
+  flex: none;
+  padding: 0.5rem 0.9rem;
+}
+
+.lobby-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 @media (max-width: 480px) {
   .auth {
     padding: 1.35rem;
@@ -782,6 +832,17 @@ button.action {
   grid-template-columns: 1fr;
   max-width: 960px;
   margin: 0 auto;
+}
+
+/* Three or more players: every camera shares one grid that fills the height of a two-player stage. */
+.videos.many {
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+}
+
+.videos.many .video-card,
+.videos.many video {
+  height: calc(min(72vh, 760px) / var(--rows, 2) - 0.35rem);
+  min-height: 150px;
 }
 
 .video-card {
@@ -1160,6 +1221,14 @@ th, td {
   .videos.solo video {
     height: min(68vh, 640px);
     min-height: 320px;
+  }
+  .videos.many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .videos.many .video-card,
+  .videos.many video {
+    height: min(22vh, 200px);
+    min-height: 120px;
   }
   .stage-bar { align-items: flex-start; flex-direction: column; }
 }
