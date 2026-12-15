@@ -5,17 +5,22 @@ type HeaderProps = {
   user: Profile | null;
   wordmark: boolean;
   onBack?: () => void;
+  onHome: () => void;
   onBoard: () => void;
   onProfile: () => void;
   onAccount: () => void;
   onLobbies: () => void;
 };
 
-export function Header({ user, wordmark, onBack, onBoard, onProfile, onAccount, onLobbies }: HeaderProps) {
+export function Header({ user, wordmark, onBack, onHome, onBoard, onProfile, onAccount, onLobbies }: HeaderProps) {
   return (
     <header>
       <div className="header-start">
-        {wordmark ? <img className="wordmark" src="/wordmark.svg" alt="Find it Frenzy" /> : null}
+        {wordmark ? (
+          <button type="button" className="home" onClick={onHome} aria-label="Find it Frenzy home">
+            <img className="wordmark" src="/wordmark.svg" alt="Find it Frenzy" />
+          </button>
+        ) : null}
         <MotionConfig reducedMotion="user">
           <AnimatePresence initial={false}>
             {onBack ? (

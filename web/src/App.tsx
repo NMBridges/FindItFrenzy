@@ -481,6 +481,12 @@ export default function App() {
     leavePlay();
   }
 
+  // The wordmark leads home. Mid-game that is the same as Return to menu.
+  function home() {
+    if (game) menu();
+    else setScreen("lobby");
+  }
+
   function logout() {
     sessionRef.current?.stop();
     socketRef.current?.close();
@@ -505,6 +511,7 @@ export default function App() {
         user={user}
         wordmark={page === "main"}
         onBack={screen === "board" || screen === "profile" ? back : undefined}
+        onHome={home}
         onBoard={() => setScreen("board")}
         onProfile={() => setScreen("profile")}
         onAccount={() => setAccountOpen(true)}

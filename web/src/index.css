@@ -73,6 +73,14 @@ header {
   max-width: min(18rem, 52vw);
 }
 
+button.home {
+  display: block;
+  padding: 0;
+  background: none;
+  border-radius: 8px;
+  line-height: 0;
+}
+
 button.back {
   display: inline-flex;
   align-items: center;
