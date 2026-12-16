@@ -986,6 +986,15 @@ video.mirror {
   background: #5c564f;
 }
 
+/* Sits above the connecting and countdown overlays so it can always be clicked. */
+.enable-audio {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 0.9rem;
+  transform: translateX(-50%);
+}
+
 .video-card span {
   position: absolute;
   z-index: 2;

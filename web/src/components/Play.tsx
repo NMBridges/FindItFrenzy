@@ -24,6 +24,8 @@ type PlayProps = {
   rematchVoters: string[];
   leftIds: string[];
   warming: boolean;
+  audioBlocked: boolean;
+  onEnableAudio: () => void;
   trace: ScanFrame[];
   onPruneTrace: (cutoff: number) => void;
   onRematch: () => void;
@@ -32,7 +34,7 @@ type PlayProps = {
   onMenu: () => void;
 };
 
-export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, audioBlocked, onEnableAudio, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
@@ -140,6 +142,9 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             {showCountdown && count != null ? <CountdownOverlay key="countdown" value={count} /> : null}
           </AnimatePresence>
           {showClock ? <p className="clock">{deadline}</p> : null}
+          {audioBlocked && !solo ? (
+            <button type="button" className="enable-audio" onClick={onEnableAudio}>Turn on sound</button>
+          ) : null}
         </div>
         {DISPLAY === "dots" && showTrace ? <ScanDots frames={trace} frozen={Boolean(result)} solo={solo} onPrune={onPruneTrace} /> : null}
       </motion.div>

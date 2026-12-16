@@ -60,6 +60,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [rematchWaiting, setRematchWaiting] = useState(false);
   const [warming, setWarming] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [rematchVoters, setRematchVoters] = useState<string[]>([]);
   const [leftIds, setLeftIds] = useState<string[]>([]);
   const [startingAgain, setStartingAgain] = useState(false);
@@ -385,6 +386,7 @@ export default function App() {
       media,
       gameId: message.game_id,
       onError: (err) => setNotice(err.message || "The connection failed."),
+      onAudioBlocked: setAudioBlocked,
       credentials: (gameId) => credentials.mutateAsync(gameId),
     });
     sessionRef.current = call;
@@ -601,6 +603,8 @@ export default function App() {
                     rematchVoters={rematchVoters}
                     leftIds={leftIds}
                     warming={warming}
+                    audioBlocked={audioBlocked}
+                    onEnableAudio={() => sessionRef.current?.enableAudio()}
                     trace={trace}
                     onPruneTrace={pruneTrace}
                     onRematch={voteRematch}
