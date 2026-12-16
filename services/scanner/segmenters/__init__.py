@@ -1,12 +1,13 @@
 """Open-vocabulary segmenters.
 
 SEGMENTER picks which implementation runs (default `yoloe`). Each model has its
-own weights and cutoff: YOLOE_MODEL, YOLOE_CONFIDENCE, SAM3_MODEL, SAM3_CONFIDENCE.
+own weights and cutoff: YOLOE_MODEL, YOLOE_CONFIDENCE, SAM3_MODEL,
+SAM3_CONFIDENCE, FLORENCE_MODEL, FLORENCE_CONFIDENCE.
 
 Every segmenter exposes `detect(image, classes) -> {"hit", "mask", "cls", "conf"}`.
 
-To add a model (for example Florence-2), add a module next to `yoloe.py`, one
-entry in SEGMENTERS, and that module's own model and confidence env vars.
+To add a model, add a module next to `yoloe.py`, one entry in SEGMENTERS, and
+that module's own model and confidence env vars.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import os
 SEGMENTERS = {
     "yoloe": ("segmenters.yoloe", "YoloeSegmenter"),
     "sam3": ("segmenters.sam3", "Sam3Segmenter"),
+    "florence2": ("segmenters.florence2", "Florence2Segmenter"),
 }
 
 

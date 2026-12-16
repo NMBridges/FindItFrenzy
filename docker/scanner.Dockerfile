@@ -23,7 +23,7 @@ RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
       pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
       && pip install --no-cache-dir -r requirements-worker.txt -r requirements-nsfw.txt \
       && pip install --no-cache-dir --no-deps "ultralytics>=8.4" \
-      && if [ "$SEGMENTER" = "sam3" ]; then pip install --no-cache-dir -r requirements-sam3.txt; fi \
+      && if [ "$SEGMENTER" = "sam3" ] || [ "$SEGMENTER" = "florence2" ]; then pip install --no-cache-dir -r requirements-sam3.txt; fi \
       && python -c "import cv2, clip; from ultralytics import YOLOE; YOLOE('yoloe-26x-seg.pt')"; \
     else \
       echo "INFERENCE_MODE must be local or modal, got '$INFERENCE_MODE'" >&2; \

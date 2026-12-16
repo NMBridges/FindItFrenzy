@@ -78,7 +78,7 @@ if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
 fi
 
 export INFERENCE_MODE="${INFERENCE_MODE:-local}"
-export SEGMENTER="${SEGMENTER:-sam3}"
+export SEGMENTER="${SEGMENTER:-yoloe}"
 inference_mode="$INFERENCE_MODE"
 if ! "$python" -c "import modal" >/dev/null 2>&1; then
   echo "installing the modal client into .venv"
@@ -93,6 +93,10 @@ if [[ "$inference_mode" == "local" ]]; then
   fi
   if [[ "$SEGMENTER" == "sam3" ]] && ! "$python" -c "from transformers import Sam3Model, Sam3Processor" >/dev/null 2>&1; then
     echo "installing SAM3 support into .venv"
+    "$python" -m pip install -r requirements-sam3.txt
+  fi
+  if [[ "$SEGMENTER" == "florence2" ]] && ! "$python" -c "from transformers import Florence2ForConditionalGeneration" >/dev/null 2>&1; then
+    echo "installing Florence-2 support into .venv"
     "$python" -m pip install -r requirements-sam3.txt
   fi
 elif [[ "$inference_mode" == "modal" ]]; then

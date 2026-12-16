@@ -1,7 +1,7 @@
 """Modal GPU worker for scanner inference.
 
 One container loads the NSFW classifier and the segmenter selected by SEGMENTER
-(`yoloe` or `sam3`) from the finditfrenzy-models Volume. `detect` and `nsfw`
+(`yoloe`, `sam3`, or `florence2`) from the finditfrenzy-models Volume. `detect` and `nsfw`
 are the two methods.
 
     modal volume create finditfrenzy-models
@@ -13,8 +13,9 @@ are the two methods.
 SAM 3 downloads facebook/sam3 at startup. That repo is gated: accept the license,
 export HF_TOKEN, then deploy. A local snapshot uploaded to sam3/ (config.json and
 model.safetensors) is used instead when it is present. SEGMENTER chooses the
-model. YOLOE_MODEL, YOLOE_CONFIDENCE, SAM3_MODEL, SAM3_CONFIDENCE, MODAL_GPU,
-and MODAL_SCALEDOWN_WINDOW are read on the machine that deploys this file.
+model. YOLOE_MODEL, YOLOE_CONFIDENCE, SAM3_MODEL, SAM3_CONFIDENCE, FLORENCE_MODEL,
+FLORENCE_CONFIDENCE, MODAL_GPU, and MODAL_SCALEDOWN_WINDOW are read on the machine
+that deploys this file.
 
 The scanner calls them when INFERENCE_MODE=modal, and that process requires
 MODAL_TOKEN_ID and MODAL_TOKEN_SECRET.
@@ -92,6 +93,8 @@ def _runtime_env() -> dict[str, str]:
         "YOLOE_CONFIDENCE": _setting("YOLOE_CONFIDENCE", "0.25"),
         "SAM3_MODEL": _setting("SAM3_MODEL", "facebook/sam3"),
         "SAM3_CONFIDENCE": _setting("SAM3_CONFIDENCE", "0.5"),
+        "FLORENCE_MODEL": _setting("FLORENCE_MODEL", "florence-community/Florence-2-base"),
+        "FLORENCE_CONFIDENCE": _setting("FLORENCE_CONFIDENCE", "0.25"),
     }
 
 
@@ -130,6 +133,12 @@ def _segmenter_options(name: str) -> dict:
         snapshot = Path(MODEL_MOUNT) / "sam3"
         chosen = _setting("SAM3_MODEL", "facebook/sam3")
         if chosen == "facebook/sam3" and (snapshot / "config.json").is_file():
+            return {"model_id": str(snapshot)}
+        return {"model_id": chosen}
+    if name == "florence2":
+        snapshot = Path(MODEL_MOUNT) / "florence2"
+        chosen = _setting("FLORENCE_MODEL", "florence-community/Florence-2-base")
+        if chosen == "florence-community/Florence-2-base" and (snapshot / "config.json").is_file():
             return {"model_id": str(snapshot)}
         return {"model_id": chosen}
     snapshot = Path(MODEL_MOUNT) / name
