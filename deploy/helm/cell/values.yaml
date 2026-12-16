@@ -1,0 +1,95 @@
+# One release per cell, e.g.
+#   helm install naw-2 deploy/helm/cell -n cell-naw-2 --create-namespace -f naw-2.yaml
+# Postgres (RDS), RabbitMQ (Amazon MQ or the RabbitMQ operator) and LiveKit run outside the chart,
+# in the same region, and their addresses go in the secret below.
+
+cell:
+  id: naw-2
+  region: us-west
+  # Public origin browsers open lobby sockets on. Must match the ingress host.
+  gatewayUrl: https://naw-2.finditfrenzy.example.com
+  # Where the global layer calls this cell's /internal routes.
+  internalUrl: https://naw-2.finditfrenzy.example.com
+  globalInternalUrl: https://api.finditfrenzy.example.com
+  lobbyCap: 500
+  draining: false
+
+webOrigin: https://finditfrenzy.example.com
+
+image:
+  registry: 000000000000.dkr.ecr.us-west-2.amazonaws.com/finditfrenzy
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Secret values. Set existingSecret to use a secret managed elsewhere (External Secrets, sealed
+# secrets) with the same keys, and leave these empty.
+existingSecret: ""
+secrets:
+  DATABASE_URL: ""
+  RABBIT_URL: ""
+  JWT_PUBLIC_KEY: ""
+  SERVICE_SECRET: ""
+  LIVEKIT_API_KEY: ""
+  LIVEKIT_API_SECRET: ""
+  LLM_API_KEY: ""
+  MODAL_TOKEN_ID: ""
+  MODAL_TOKEN_SECRET: ""
+  # Bucket keys with the "cell" policy from scripts/storage_setup.py policies.
+  STORAGE_ACCESS_KEY: ""
+  STORAGE_SECRET_KEY: ""
+
+env:
+  LIVEKIT_URL: wss://naw-2.livekit.cloud
+  LIVEKIT_PUBLIC_URL: wss://naw-2.livekit.cloud
+  LLM_BASE_URL: ""
+  LLM_MODEL: gpt-4o-mini
+  INFERENCE_MODE: modal
+  MODAL_APP_NAME: finditfrenzy-scanner-us-west
+  STORAGE_ENDPOINT: s3.us-west-2.amazonaws.com
+  STORAGE_BUCKET: finditfrenzy-frames
+  STORAGE_REGION: us-west-2
+  STORAGE_SECURE: "1"
+  STORAGE_VIRTUAL_STYLE: "1"
+
+lobby:
+  replicas: 2
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {memory: 512Mi}
+
+cellGateway:
+  replicas: 2
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {memory: 512Mi}
+
+ingress:
+  className: alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    # Lobby sockets stay open for a whole game.
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=3600
+  host: naw-2.finditfrenzy.example.com
+  # Routes LiveKit's webhook to the lobby service. Point LiveKit at https://<host>/livekit.
+  webhookPath: /livekit
+  tls: []
+
+scanner:
+  # Per-worker prefetch, from scripts/profile_scanner.py.
+  prefetch: 4
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  # KEDA scales workers on the scan.jobs backlog. Needs KEDA installed in the cluster.
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 40
+    # Ready messages per worker before KEDA adds one. About prefetch times two.
+    messagesPerWorker: 8
+    pollingInterval: 5
+    cooldownPeriod: 120
+  # Used only when autoscaling is off.
+  replicas: 4

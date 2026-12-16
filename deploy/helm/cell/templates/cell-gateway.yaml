@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cell.name" . }}-gateway
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+    app.kubernetes.io/name: cell-gateway
+spec:
+  replicas: {{ .Values.cellGateway.replicas }}
+  selector:
+    matchLabels:
+      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      app.kubernetes.io/name: cell-gateway
+  template:
+    metadata:
+      labels:
+        {{- include "cell.labels" . | nindent 8 }}
+        app.kubernetes.io/name: cell-gateway
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      # Clients reconnect and resume from their last event, so sockets may close on shutdown.
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: cell-gateway
+          image: {{ include "cell.image" (dict "root" . "name" "cell-gateway") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            {{- include "cell.envFrom" . | nindent 12 }}
+          ports:
+            - {name: http, containerPort: 8100}
+          readinessProbe:
+            httpGet: {path: /cell/health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /cell/health, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.cellGateway.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cell.name" . }}-gateway
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /cell/health
+spec:
+  selector:
+    finditfrenzy/cell: {{ .Values.cell.id | quote }}
+    app.kubernetes.io/name: cell-gateway
+  ports:
+    - {name: http, port: 8100, targetPort: http}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "cell.name" . }}-gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      app.kubernetes.io/name: cell-gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "cell.name" . }}
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.webhookPath }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "cell.name" . }}-lobby
+                port: {name: webhook}
+          - path: /cell
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "cell.name" . }}-gateway
+                port: {name: http}
+          - path: /internal
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "cell.name" . }}-gateway
+                port: {name: http}

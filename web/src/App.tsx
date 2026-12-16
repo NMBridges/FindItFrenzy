@@ -28,7 +28,7 @@ import {
   useSession,
   useSolo,
 } from "./queries";
-import type { Game, LobbySummary, RoundResult, ScanFrame, ScanMark, Screen } from "./types";
+import type { Game, LobbySummary, RoundResult, ScanFrame, ScanMark, Screen, TraceMessage } from "./types";
 
 const pageMotion: Variants = {
   enter: (direction: number) => ({ opacity: 0, x: 20 * direction }),
@@ -113,9 +113,9 @@ export default function App() {
       lobbySocketRef.current = null;
     }
 
-    function openLobby(lobbyId: string) {
+    function openLobby(lobbyId: string, gatewayUrl: string) {
       closeLobby();
-      lobbySocketRef.current = connectLobbySocket(accessRef.current, lobbyId, {
+      lobbySocketRef.current = connectLobbySocket(accessRef.current, lobbyId, gatewayUrl, {
         onRound: (message) => {
           if (message.round_id && message.round_id !== roundId.current) {
             roundId.current = message.round_id;
@@ -207,30 +207,6 @@ export default function App() {
           setRematchVoters(message.voters);
           setRematchWaiting(message.voters.includes(userId));
         },
-        onFrame: (message) => {
-          if (!message.round_id || message.round_id !== roundId.current) return;
-          setTrace((current) => {
-            if (current.some((frame) => frame.ts === message.ts)) return current;
-            return [...current, { ts: message.ts, object: "pending", nsfw: "pending" }];
-          });
-        },
-        onScan: (message) => {
-          if (!message.round_id || message.round_id !== roundId.current) return;
-          if (message.channel !== "object" && message.channel !== "nsfw") return;
-          const mark: ScanMark = message.hit ? "hit" : "miss";
-          const channel = message.channel;
-          setTrace((current) => {
-            const found = current.some((frame) => frame.ts === message.ts);
-            if (!found) {
-              return [...current, {
-                ts: message.ts,
-                object: channel === "object" ? mark : "pending",
-                nsfw: channel === "nsfw" ? mark : "pending",
-              }];
-            }
-            return current.map((frame) => (frame.ts === message.ts ? { ...frame, [channel]: mark } : frame));
-          });
-        },
         onClosed: () => {
           setWarming(false);
           closeLobby();
@@ -256,14 +232,22 @@ export default function App() {
             setSocketEpoch((current) => current + 1);
           });
         },
+      }, async () => {
+        try {
+          return (await api.credentials(lobbyId)).gateway_url || "";
+        } catch (err) {
+          if (err instanceof Error && err.message === "Lobby not found.") return null;
+          throw err;
+        }
       });
     }
 
     connectRef.current = async (lobbyId, solo) => {
       // Asking for credentials is also what adds you to an open lobby, and the lobby socket
-      // refuses non-members, so this has to finish before the socket opens.
+      // refuses non-members, so this has to finish before the socket opens. It also names the lobby's cell.
+      let gatewayUrl = "";
       try {
-        await api.credentials(lobbyId);
+        gatewayUrl = (await api.credentials(lobbyId)).gateway_url || "";
       } catch (err) {
         setNotice(err instanceof Error ? err.message : "Could not open that lobby.");
         setSharedLobby(null);
@@ -281,7 +265,7 @@ export default function App() {
       setGame({ game_id: lobbyId, target: "", solo, live: false });
       setStatus("Connecting");
       setScreen("play");
-      openLobby(lobbyId);
+      openLobby(lobbyId, gatewayUrl);
       void startCallRef.current?.({ game_id: lobbyId, target: "", solo });
     };
 
@@ -310,7 +294,7 @@ export default function App() {
         setGame({ game_id: message.game_id, target: "", solo: message.solo, live: false });
         setStatus("Connecting");
         setScreen("play");
-        openLobby(message.game_id);
+        openLobby(message.game_id, message.gateway_url || "");
         void startCallRef.current?.({ game_id: message.game_id, target: "", solo: message.solo });
       },
       onError: (detail) => setNotice(detail),
@@ -392,6 +376,31 @@ export default function App() {
     }
   }
 
+  function noteTrace(message: TraceMessage) {
+    if (!message.round_id || message.round_id !== roundId.current) return;
+    if (message.type === "frame") {
+      setTrace((current) => {
+        if (current.some((frame) => frame.ts === message.ts)) return current;
+        return [...current, { ts: message.ts, object: "pending", nsfw: "pending" }];
+      });
+      return;
+    }
+    if (message.channel !== "object" && message.channel !== "nsfw") return;
+    const mark: ScanMark = message.hit ? "hit" : "miss";
+    const channel = message.channel;
+    setTrace((current) => {
+      const found = current.some((frame) => frame.ts === message.ts);
+      if (!found) {
+        return [...current, {
+          ts: message.ts,
+          object: channel === "object" ? mark : "pending",
+          nsfw: channel === "nsfw" ? mark : "pending",
+        }];
+      }
+      return current.map((frame) => (frame.ts === message.ts ? { ...frame, [channel]: mark } : frame));
+    });
+  }
+
   async function startCall(message: Game) {
     joiningId.current = message.game_id;
     sessionRef.current?.stop();
@@ -409,6 +418,7 @@ export default function App() {
       gameId: message.game_id,
       onError: (err) => setNotice(err.message || "The connection failed."),
       onAudioBlocked: setAudioBlocked,
+      onTrace: noteTrace,
       credentials: (gameId) => credentials.mutateAsync(gameId),
     });
     sessionRef.current = call;

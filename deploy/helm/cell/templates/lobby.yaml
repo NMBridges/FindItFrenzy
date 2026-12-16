@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cell.name" . }}-lobby
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+    app.kubernetes.io/name: lobby
+spec:
+  replicas: {{ .Values.lobby.replicas }}
+  selector:
+    matchLabels:
+      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      app.kubernetes.io/name: lobby
+  template:
+    metadata:
+      labels:
+        {{- include "cell.labels" . | nindent 8 }}
+        app.kubernetes.io/name: lobby
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: lobby
+          image: {{ include "cell.image" (dict "root" . "name" "lobby") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            {{- include "cell.envFrom" . | nindent 12 }}
+          ports:
+            - {name: grpc, containerPort: 50054}
+            - {name: webhook, containerPort: 8092}
+          readinessProbe:
+            exec:
+              command: ["python", "-m", "common.health", "lobby"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "common.health", "lobby"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.lobby.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cell.name" . }}-lobby
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-port: "8092"
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+spec:
+  selector:
+    finditfrenzy/cell: {{ .Values.cell.id | quote }}
+    app.kubernetes.io/name: lobby
+  ports:
+    - {name: grpc, port: 50054, targetPort: grpc}
+    - {name: webhook, port: 8092, targetPort: webhook}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "cell.name" . }}-lobby
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      app.kubernetes.io/name: lobby

@@ -163,9 +163,7 @@ function summary(round: RoundSummary) {
 }
 
 function RoundThumb({ round }: { round: RoundSummary }) {
-  const frame = useFrame(
-    round.user_won ? `/api/lobbies/${round.lobby_id}/rounds/${round.round_id}/frame` : null,
-  );
+  const frame = useFrame(round.user_won && round.has_frame ? `/api/rounds/${round.round_id}/frame` : null);
   const [url, setUrl] = useState("");
   useEffect(() => {
     if (!frame.data) return undefined;
@@ -187,8 +185,9 @@ function when(value: string) {
 }
 
 function RoundView({ round, onClose }: { round: RoundSummary; onClose: () => void }) {
-  const frame = useFrame(round.user_won ? `/api/lobbies/${round.lobby_id}/rounds/${round.round_id}/frame` : null);
-  const outline = useOutline(round.user_won ? `/api/lobbies/${round.lobby_id}/rounds/${round.round_id}/outline` : null);
+  const framed = round.user_won && round.has_frame;
+  const frame = useFrame(framed ? `/api/rounds/${round.round_id}/frame` : null);
+  const outline = useOutline(framed ? `/api/rounds/${round.round_id}/outline` : null);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();

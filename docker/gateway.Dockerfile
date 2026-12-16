@@ -1,19 +1,16 @@
-# Public HTTP and WebSocket gateway. Auth, rate limits, and LiveKit join tokens.
-# The browser never talks to the gRPC services directly.
+# Global HTTP gateway. Auth, matchmaking, ratings, round history, victory frame links, and the
+# /internal routes cells call with service tokens. Lobby sockets go to the cell gateways.
 FROM python:3.11-slim
 WORKDIR /app
 COPY docker/requirements-gateway.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY proto/account.proto proto/matchmaking.proto proto/lobby.proto proto/leaderboard.proto proto/
-COPY common/__init__.py common/tokens.py common/bus.py common/broker.py common/store.py common/
-COPY services/__init__.py services/gateway.py services/
+COPY proto/account.proto proto/matchmaking.proto proto/leaderboard.proto proto/
+COPY common/cell.py common/edge.py common/tokens.py common/store.py common/observe.py common/redis.py common/
+COPY global/services/gateway.py global/services/
 # protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
-RUN mkdir -p common/gen \
- && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/account.proto \
- && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/matchmaking.proto \
- && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/lobby.proto \
- && python -m grpc_tools.protoc -I proto --python_out=common/gen --grpc_python_out=common/gen proto/leaderboard.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' common/gen/*_pb2_grpc.py \
- && touch common/gen/__init__.py
-ENV PYTHONPATH=/app
+RUN mkdir -p global/common/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=global/common/gen --grpc_python_out=global/common/gen \
+    proto/account.proto proto/matchmaking.proto proto/leaderboard.proto \
+ && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' global/common/gen/*_pb2_grpc.py
+ENV PYTHONPATH=/app/global:/app
 CMD ["python", "-m", "services.gateway"]

@@ -46,8 +46,13 @@ export default defineConfig({
     https,
     proxy: {
       "/api": { target: "http://127.0.0.1:8000", ws: true, configure: quietProxyClose },
+      // The local cell's gateway, which takes lobby sockets. Its CELL_GATEWAY_URL is left empty in dev.
+      "/cell": { target: "http://127.0.0.1:8100", ws: true, configure: quietProxyClose },
       // LiveKit signaling. An https page cannot open a plain ws:// socket.
       "/rtc": { target: "http://127.0.0.1:7880", ws: true, configure: quietProxyClose },
+      // Victory frame links, which dev.sh signs for this server. The Host header passes through
+      // unchanged, since it is part of the signature MinIO checks.
+      [`/${process.env.STORAGE_BUCKET || "finditfrenzy"}/`]: { target: "http://127.0.0.1:9000" },
     },
   },
 });

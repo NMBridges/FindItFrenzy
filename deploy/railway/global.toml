@@ -1,0 +1,12 @@
+# The global project's app service: account, leaderboard, matchmaking, the gateway and the web
+# client in one container. Set the service's config path to deploy/railway/global.toml.
+# The project also has Postgres, Redis and RabbitMQ services.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "docker/global.Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 60
+restartPolicyType = "ALWAYS"
+numReplicas = 1

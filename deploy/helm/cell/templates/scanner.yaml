@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cell.name" . }}-scanner
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+    app.kubernetes.io/name: scanner
+spec:
+  {{- if not .Values.scanner.autoscaling.enabled }}
+  replicas: {{ .Values.scanner.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      app.kubernetes.io/name: scanner
+  template:
+    metadata:
+      labels:
+        {{- include "cell.labels" . | nindent 8 }}
+        app.kubernetes.io/name: scanner
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      # Unacked scans go back to the queue when a worker stops, so scale-in loses nothing.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: scanner
+          image: {{ include "cell.image" (dict "root" . "name" "scanner") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            {{- include "cell.envFrom" . | nindent 12 }}
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "common.health", "scanner"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.scanner.resources | nindent 12 }}
+{{- if .Values.scanner.autoscaling.enabled }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ include "cell.name" . }}-rabbit
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: {{ include "cell.secret" . }}
+      key: RABBIT_URL
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "cell.name" . }}-scanner
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "cell.name" . }}-scanner
+  minReplicaCount: {{ .Values.scanner.autoscaling.minReplicas }}
+  maxReplicaCount: {{ .Values.scanner.autoscaling.maxReplicas }}
+  pollingInterval: {{ .Values.scanner.autoscaling.pollingInterval }}
+  cooldownPeriod: {{ .Values.scanner.autoscaling.cooldownPeriod }}
+  triggers:
+    - type: rabbitmq
+      authenticationRef:
+        name: {{ include "cell.name" . }}-rabbit
+      metadata:
+        protocol: amqp
+        queueName: scan.jobs
+        mode: QueueLength
+        value: {{ .Values.scanner.autoscaling.messagesPerWorker | quote }}
+{{- end }}

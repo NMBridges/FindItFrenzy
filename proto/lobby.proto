@@ -5,10 +5,9 @@ package househunt.lobby;
 service Lobby {
   rpc Create(CreateRequest) returns (LobbyInfo);
   rpc GetCredentials(LobbyRequest) returns (JoinCredentials);
-  rpc Watch(WatchRequest) returns (stream GameEvent);
+  // Logged events after a point. Live events reach gateways over RabbitMQ.
+  rpc Replay(ReplayRequest) returns (EventList);
   rpc ListForUser(UserLobbiesRequest) returns (LobbyList);
-  rpc CanViewVictoryImage(CanViewVictoryImageRequest) returns (CanViewVictoryImageResponse);
-  rpc ListRounds(ListRoundsRequest) returns (RoundList);
 }
 
 message UserLobbiesRequest {
@@ -39,16 +38,31 @@ message CreateRequest {
   string pool = 2;
   repeated string user_ids = 3;
   string difficulty = 4;
+  // A retried create with the same key returns the lobby the first one made.
+  string idempotency_key = 5;
+  // One per user_ids entry. The lobby keeps its own copy of each name.
+  repeated string display_names = 6;
 }
 
 message LobbyRequest {
   string lobby_id = 1;
   string user_id = 2;
+  string display_name = 3;
 }
 
-message WatchRequest {
+message ReplayRequest {
   string lobby_id = 1;
+  // Only this member's events, and NOT_FOUND if they are not a member.
+  // Empty returns every event, including those sent to one player.
   string user_id = 2;
+  // The last event sequence number the client saw. 0 starts from the current round.
+  int64 after_seq = 3;
+}
+
+message EventList {
+  repeated GameEvent events = 1;
+  // The lobby's latest sequence number when the events were read.
+  int64 last_seq = 2;
 }
 
 message LobbyInfo {
@@ -67,38 +81,8 @@ message JoinCredentials {
 message GameEvent {
   string type = 1;
   string payload_json = 2;
-}
-
-message CanViewVictoryImageRequest {
-  string round_id = 1;
-  string user_id = 2;
-}
-
-message CanViewVictoryImageResponse {
-  bool allowed = 1;
-}
-
-message ListRoundsRequest {
-  string user_id = 1;
-  // Last round_id from the previous page. Empty reads the newest page.
-  string before_id = 2;
-  int32 limit = 3;
-  // Empty includes every mode. Otherwise "solo" or "duel".
-  string mode = 4;
-}
-
-message RoundInfo {
-  string round_id = 1;
-  string lobby_id = 2;
-  string status = 3;
-  string target = 4;
-  string kind = 5;
-  string mode = 6;
-  string created_at = 7;
-  repeated string members = 8;
-  bool user_won = 9;
-}
-
-message RoundList {
-  repeated RoundInfo rounds = 1;
+  // Position in the lobby's event log. 0 for events that are not logged.
+  int64 seq = 3;
+  // The one player the event is for. Empty when it is for everyone in the lobby.
+  string user_id = 4;
 }

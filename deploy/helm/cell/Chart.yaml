@@ -1,0 +1,6 @@
+apiVersion: v2
+name: finditfrenzy-cell
+description: One FindItFrenzy cell (lobby, cell gateway, scanners). Install once per cell; every cell uses the same chart.
+type: application
+version: 0.1.0
+appVersion: "1"

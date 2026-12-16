@@ -44,6 +44,7 @@ export type RoundSummary = {
   kind: string;
   created_at: string;
   user_won: boolean;
+  has_frame?: boolean;
 };
 
 export type RoundPage = {
@@ -174,16 +175,17 @@ export type LobbyMessage =
   | { type: "participants"; game_id: string; participants: Participant[] }
   | { type: "closed"; game_id?: string }
   | { type: "error"; detail: string }
-  | ({ type: "rematch" } & Rematch)
-  | FrameEvent
-  | ScanEvent;
+  | ({ type: "rematch" } & Rematch);
+
+// What the scanner sends a player over the call's data channel.
+export type TraceMessage = FrameEvent | ScanEvent;
 
 export type ClientMessage = { type: "rematch"; game_id: string; difficulty?: string };
 
 export type MatchmakingHandlers = {
   onIdle: () => void;
   onQueued: () => void;
-  onReady: (message: { game_id: string; solo: boolean }) => void;
+  onReady: (message: { game_id: string; solo: boolean; gateway_url?: string }) => void;
   onError: (detail: string) => void;
   onUnauthorized: () => void;
 };
@@ -199,8 +201,6 @@ export type LobbyHandlers = {
   onParticipants: (gameId: string, participants: Participant[]) => void;
   onClosed: () => void;
   onRematch: (message: Rematch) => void;
-  onFrame: (message: FrameEvent) => void;
-  onScan: (message: ScanEvent) => void;
   onError: (detail: string) => void;
   onUnauthorized: () => void;
 };

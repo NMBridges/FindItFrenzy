@@ -2,8 +2,15 @@ syntax = "proto3";
 
 package househunt.leaderboard;
 
+// Ratings and the history of every finished round, fed by the cells.
 service Leaderboard {
   rpc Top(TopRequest) returns (TopResponse);
+  // Records a finished round from a cell and applies its rating change once.
+  // Sending the same round again returns the same ratings.
+  rpc Ingest(IngestRequest) returns (IngestResponse);
+  rpc ListRounds(ListRoundsRequest) returns (RoundList);
+  // Whether a player may see a round's victory frame, and where it is stored.
+  rpc GetVictory(VictoryRequest) returns (VictoryResponse);
 }
 
 message TopRequest {
@@ -24,4 +31,52 @@ message Rating {
 
 message TopResponse {
   repeated Rating ratings = 1;
+}
+
+message IngestRequest {
+  string cell_id = 1;
+  // The round as cell/services/lobby/round.py report() writes it.
+  string result_json = 2;
+}
+
+message IngestResponse {
+  // Rated players' ratings before and after, keyed by user id. "{}" when nothing changed.
+  string ratings_json = 1;
+}
+
+message ListRoundsRequest {
+  string user_id = 1;
+  // Last round_id from the previous page. Empty reads the newest page.
+  string before_id = 2;
+  int32 limit = 3;
+  // Empty includes every kind. Otherwise "solo", "duel" or "open".
+  string mode = 4;
+}
+
+message RoundInfo {
+  string round_id = 1;
+  string lobby_id = 2;
+  string status = 3;
+  string target = 4;
+  string kind = 5;
+  string mode = 6;
+  string created_at = 7;
+  repeated string members = 8;
+  bool user_won = 9;
+  bool has_frame = 10;
+}
+
+message RoundList {
+  repeated RoundInfo rounds = 1;
+}
+
+message VictoryRequest {
+  string round_id = 1;
+  string user_id = 2;
+}
+
+message VictoryResponse {
+  bool allowed = 1;
+  string frame_key = 2;
+  string outline_key = 3;
 }

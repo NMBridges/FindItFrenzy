@@ -3,4 +3,5 @@
 web/node_modules
 web/dist
 web/certs
-common/gen
+global/common/gen
+cell/common/gen

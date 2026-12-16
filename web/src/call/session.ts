@@ -1,5 +1,11 @@
 import { DisconnectReason, LocalVideoTrack, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
+import type { TraceMessage } from "../types";
 import { currentFacing, enqueueCamera, noteDevices, openVideo, otherDeviceId, rememberFacing, type Facing } from "./camera";
+
+// The data channel topic the scanner sends frame and scan traces on.
+const TRACE_TOPIC = "scan";
+const SCANNER_PREFIX = "scanner-";
+const decoder = new TextDecoder();
 
 export type CallSession = {
   media: MediaStream;
@@ -95,12 +101,14 @@ export function createSession({
   gameId,
   onError,
   onAudioBlocked,
+  onTrace,
   credentials,
 }: {
   media: MediaStream;
   gameId: string;
   onError: (err: Error) => void;
   onAudioBlocked: (blocked: boolean) => void;
+  onTrace: (message: TraceMessage) => void;
   credentials: (gameId: string) => Promise<{ url: string; token: string }>;
 }): CallSession {
   const frameMetadataWorker = new Worker(
@@ -188,6 +196,16 @@ export function createSession({
       room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
         if (session.stopping || sessionHolder.current !== session) return;
         onAudioBlocked(!room.canPlaybackAudio);
+      });
+      // Players cannot publish data, so only the hidden scanner sends on this topic.
+      room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+        if (session.stopping || topic !== TRACE_TOPIC) return;
+        if (participant && !participant.identity.startsWith(SCANNER_PREFIX)) return;
+        try {
+          onTrace(JSON.parse(decoder.decode(payload)) as TraceMessage);
+        } catch {
+          // A malformed trace only costs one mark on the scan strip.
+        }
       });
       room.on(RoomEvent.Disconnected, (reason) => {
         if (session.stopping || (reason && QUIET.has(reason))) return;

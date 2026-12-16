@@ -1,0 +1,16 @@
+# A cell project's app service: the cell gateway, one lobby worker and one scanner worker in one
+# container. Set the service's config path to deploy/railway/cell.toml. The project also has
+# Postgres and RabbitMQ services, and LiveKit runs in the same region.
+# Railway passes service variables to the build as arguments, so INFERENCE_MODE=local on the
+# service builds the models into the image. The default is modal.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "docker/cell.Dockerfile"
+
+[deploy]
+healthcheckPath = "/cell/health"
+healthcheckTimeout = 60
+restartPolicyType = "ALWAYS"
+# Each replica adds one gateway, one lobby worker and one scanner worker. They share the cell's
+# Postgres and RabbitMQ, so replicas can be added while games run.
+numReplicas = 1

@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: house
       POSTGRES_PASSWORD: house
@@ -9,7 +10,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U house -d househunt"]
       interval: 2s
@@ -18,8 +18,12 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -28,9 +32,14 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
+    restart: unless-stopped
+    # RabbitMQ keeps its data under the node name, so the name must survive a new container.
+    hostname: rabbitmq
     ports:
       - "5673:5672"
       - "15673:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -39,6 +48,7 @@ services:
 
   minio:
     image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: house
@@ -55,6 +65,7 @@ services:
 
   coturn:
     image: coturn/coturn:4.6.2
+    restart: unless-stopped
     ports:
       - "3478:3478/udp"
       - "3478:3478/tcp"
@@ -80,6 +91,7 @@ services:
 
   livekit:
     image: livekit/livekit-server:latest
+    restart: unless-stopped
     command: ["--config", "/etc/livekit.yaml", "--node-ip", "${LIVEKIT_NODE_IP:-127.0.0.1}"]
     ports:
       - "7880:7880"
@@ -94,14 +106,19 @@ services:
     build:
       context: .
       dockerfile: docker/account.Dockerfile
+    restart: unless-stopped
     environment: &backend
       DATABASE_URL: postgresql://house:house@postgres:5432/househunt
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
+      # Set both to use ES256: the private key on account only, the public key everywhere else.
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      SERVICE_SECRET: ${SERVICE_SECRET:-dev-service-secret-must-be-32-bytes}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50051),2)"]
+      test: ["CMD", "python", "-m", "common.health", "account"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -110,16 +127,18 @@ services:
     build:
       context: .
       dockerfile: docker/leaderboard.Dockerfile
+    restart: unless-stopped
     environment:
       <<: *backend
-      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: house
+      STORAGE_SECRET_KEY: househunt-secret
+      STORAGE_BUCKET: finditfrenzy
     depends_on:
       postgres:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50053),2)"]
+      test: ["CMD", "python", "-m", "common.health", "leaderboard"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -128,19 +147,18 @@ services:
     build:
       context: .
       dockerfile: docker/matchmaking.Dockerfile
+    restart: unless-stopped
     environment:
       <<: *backend
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      LOBBY_GRPC: lobby:50054
+      CROSS_REGION_SECONDS: ${CROSS_REGION_SECONDS:-20}
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      lobby:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50052),2)"]
+      test: ["CMD", "python", "-m", "common.health", "matchmaking"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -149,11 +167,18 @@ services:
     build:
       context: .
       dockerfile: docker/lobby.Dockerfile
+    restart: unless-stopped
     environment:
       <<: *backend
-      ACCOUNT_GRPC: account:50051
+      # This compose file runs one cell, with its tables in the cell schema of the shared database.
+      CELL_ID: local
+      CELL_REGION: local
+      CELL_GATEWAY_URL: ""
+      CELL_INTERNAL_URL: http://cell-gateway:8100
+      GLOBAL_INTERNAL_URL: http://gateway:8000
+      CELL_LOBBY_CAP: ${CELL_LOBBY_CAP:-500}
+      CELL_DRAINING: ${CELL_DRAINING:-0}
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      REDIS_URL: redis://redis:6379/0
       LIVEKIT_URL: ws://livekit:7880
       LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:8080}
       LIVEKIT_API_KEY: devkey
@@ -165,18 +190,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      account:
-        condition: service_healthy
       rabbitmq:
-        condition: service_healthy
-      redis:
         condition: service_healthy
       livekit:
         condition: service_started
     ports:
       - "8092:8092"
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50054),2)"]
+      test: ["CMD", "python", "-m", "common.health", "lobby"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -204,6 +225,9 @@ services:
       HF_TOKEN: ${HF_TOKEN:-}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
       SCAN_HZ: ${SCAN_HZ:-4}
+      SCAN_IDLE_HZ: ${SCAN_IDLE_HZ:-2}
+      # Rounds one worker reads at once. Measure with scripts/profile_scanner.py on the target machine.
+      SCAN_PREFETCH: ${SCAN_PREFETCH:-4}
       OBJECT_WINDOW: ${OBJECT_WINDOW:-3}
       OBJECT_HITS: ${OBJECT_HITS:-3}
       NSFW_WINDOW: ${NSFW_WINDOW:-2}
@@ -215,6 +239,7 @@ services:
       MODAL_ENVIRONMENT: ${MODAL_ENVIRONMENT:-}
       MODAL_TOKEN_ID: ${MODAL_TOKEN_ID:-}
       MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
+    restart: unless-stopped
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -224,11 +249,17 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-m", "common.health", "scanner"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   dashboard:
     build:
       context: .
       dockerfile: docker/dashboard.Dockerfile
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://house:house@postgres:5432/househunt
       REDIS_URL: redis://redis:6379/0
@@ -253,28 +284,61 @@ services:
     build:
       context: .
       dockerfile: docker/gateway.Dockerfile
+    restart: unless-stopped
     environment:
       ACCOUNT_GRPC: account:50051
       MATCHMAKING_GRPC: matchmaking:50052
-      LOBBY_GRPC: lobby:50054
       LEADERBOARD_GRPC: leaderboard:50053
-      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      SERVICE_SECRET: ${SERVICE_SECRET:-dev-service-secret-must-be-32-bytes}
       STORAGE_ENDPOINT: minio:9000
+      # Victory frame links point browsers here, since they cannot resolve minio.
+      STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-localhost:9000}
       STORAGE_ACCESS_KEY: house
       STORAGE_SECRET_KEY: househunt-secret
       STORAGE_BUCKET: finditfrenzy
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     depends_on:
       account:
         condition: service_healthy
       matchmaking:
         condition: service_healthy
-      lobby:
-        condition: service_healthy
       leaderboard:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  cell-gateway:
+    build:
+      context: .
+      dockerfile: docker/cell-gateway.Dockerfile
+    restart: unless-stopped
+    environment:
+      CELL_ID: local
+      LOBBY_GRPC: lobby:50054
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      SERVICE_SECRET: ${SERVICE_SECRET:-dev-service-secret-must-be-32-bytes}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
+    ports:
+      - "8100:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/cell/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      lobby:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -283,12 +347,16 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
+    restart: unless-stopped
     ports:
       - "8080:80"
     depends_on:
       - gateway
+      - cell-gateway
       - livekit
 
 volumes:
   postgres-data:
   minio-data:
+  redis-data:
+  rabbitmq-data:

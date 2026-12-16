@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cell.name" . }}-config
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+data:
+  CELL_ID: {{ .Values.cell.id | quote }}
+  CELL_REGION: {{ .Values.cell.region | quote }}
+  CELL_GATEWAY_URL: {{ .Values.cell.gatewayUrl | quote }}
+  CELL_INTERNAL_URL: {{ .Values.cell.internalUrl | quote }}
+  GLOBAL_INTERNAL_URL: {{ .Values.cell.globalInternalUrl | quote }}
+  CELL_LOBBY_CAP: {{ .Values.cell.lobbyCap | quote }}
+  CELL_DRAINING: {{ ternary "1" "0" .Values.cell.draining | quote }}
+  WEB_ORIGIN: {{ .Values.webOrigin | quote }}
+  LOBBY_GRPC: {{ include "cell.name" . }}-lobby:50054
+  LIVEKIT_WEBHOOK_PORT: "8092"
+  SCAN_PREFETCH: {{ .Values.scanner.prefetch | quote }}
+  {{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- if not .Values.existingSecret }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "cell.name" . }}-secrets
+  labels:
+    {{- include "cell.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  {{- range $key, $value := .Values.secrets }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- end }}

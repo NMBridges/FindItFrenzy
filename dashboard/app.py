@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from common import db
 from common.broker import RABBIT_URL, SCAN_QUEUE
-from common.observe import WINDOW, in_room_user_ids, online_user_ids, scan_latencies
+from common.observe import WINDOW, online_user_ids, scan_latencies
 from dashboard import auth
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -193,25 +193,30 @@ async def metrics(tz: str = Query(default="UTC")):
         ZoneInfo(tz)
     except ZoneInfoNotFoundError:
         raise HTTPException(status_code=400, detail="Unknown timezone.")
+    # Lobbies and rounds live in the cells. The global database has the directory, the history,
+    # and what each cell said in its last heartbeat.
     async with db.pool().acquire() as conn:
         row = await conn.fetchrow(
             """
             SELECT
-                (SELECT count(*) FROM lobbies
+                (SELECT count(*) FROM lobby_directory
                  WHERE created_at >= (date_trunc('day', now() AT TIME ZONE $1) AT TIME ZONE $1)
                 ) AS lobbies_created_today,
-                (SELECT count(*) FROM rounds
-                 WHERE warming_at >= (date_trunc('day', now() AT TIME ZONE $1) AT TIME ZONE $1)
+                (SELECT count(*) FROM round_history
+                 WHERE started_at >= (date_trunc('day', now() AT TIME ZONE $1) AT TIME ZONE $1)
                 ) AS rounds_played_today,
-                (SELECT count(*) FROM lobbies WHERE status = 'open') AS lobbies_now,
-                (SELECT count(*) FROM rounds WHERE status <> 'resolved') AS rounds_now
+                (SELECT count(*) FROM lobby_directory WHERE status = 'open') AS lobbies_now,
+                (SELECT COALESCE(sum(live_rounds), 0) FROM cells
+                 WHERE heartbeat_at > now() - interval '1 minute') AS rounds_now,
+                (SELECT COALESCE(sum(participants), 0) FROM cells
+                 WHERE heartbeat_at > now() - interval '1 minute') AS in_room
             """,
             tz,
         )
-        queued = await conn.fetch("SELECT user_id FROM queue_entries")
+        queued = await conn.fetch("SELECT user_id FROM queue_entries WHERE match_id IS NULL")
     online = await online_user_ids()
-    in_room = await in_room_user_ids()
     queued_ids = {str(entry["user_id"]) for entry in queued}
+    in_room_count = int(row["in_room"])
     points = await scan_latencies()
     samples = [milliseconds for _, milliseconds in points]
     return {
@@ -223,8 +228,8 @@ async def metrics(tz: str = Query(default="UTC")):
         "rounds_now": row["rounds_now"],
         "scanner_workers": await _scanner_workers(),
         "active_users": len(online),
-        "idle_users": len(online - in_room - queued_ids),
-        "in_room_users": len(in_room),
+        "idle_users": max(0, len(online - queued_ids) - in_room_count),
+        "in_room_users": in_room_count,
         "latency": {
             "window_seconds": WINDOW,
             "now": time.time(),

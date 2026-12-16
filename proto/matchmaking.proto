@@ -2,25 +2,93 @@ syntax = "proto3";
 
 package househunt.matchmaking;
 
+// Pairs players, places every lobby in a cell, and keeps the directory of which cell runs it.
 service Matchmaking {
   rpc JoinQueue(UserRequest) returns (GameEvent);
   rpc LeaveQueue(UserRequest) returns (GameEvent);
   rpc StartSolo(StartSoloRequest) returns (Empty);
   rpc Watch(UserRequest) returns (stream GameEvent);
+  // Makes an open lobby in a cell right away and returns where it lives.
+  rpc CreateOpen(CreateOpenRequest) returns (PlacedLobby);
+  // The cell running an open lobby. NOT_FOUND once it has closed.
+  rpc Locate(LocateRequest) returns (CellInfo);
+  rpc ListCells(Empty) returns (CellList);
+  rpc Heartbeat(HeartbeatRequest) returns (Empty);
+  rpc LobbyClosed(LobbyClosedRequest) returns (Empty);
 }
 
 message Empty {}
 
 message UserRequest {
   string user_id = 1;
+  // Where the player is, from their lowest-latency cell. Empty matches any region.
+  string region = 2;
 }
 
 message StartSoloRequest {
   string user_id = 1;
   string difficulty = 2;
+  string region = 3;
 }
 
 message GameEvent {
   string type = 1;
   string payload_json = 2;
+}
+
+message CreateOpenRequest {
+  string user_id = 1;
+  string display_name = 2;
+  string difficulty = 3;
+  string region = 4;
+}
+
+message PlacedLobby {
+  string lobby_id = 1;
+  string cell_id = 2;
+  // Where browsers open the lobby socket. Empty means the same origin as the API.
+  string gateway_url = 3;
+}
+
+message LocateRequest {
+  string lobby_id = 1;
+}
+
+message CellInfo {
+  string cell_id = 1;
+  string region = 2;
+  string gateway_url = 3;
+  string internal_url = 4;
+  // "active" or "draining".
+  string status = 5;
+  // Heard from within the last few heartbeats.
+  bool healthy = 6;
+  int32 open_lobbies = 7;
+  int32 lobby_cap = 8;
+  int32 participants = 9;
+  int32 scan_backlog = 10;
+  int32 live_rounds = 11;
+}
+
+message CellList {
+  repeated CellInfo cells = 1;
+}
+
+message HeartbeatRequest {
+  string cell_id = 1;
+  string region = 2;
+  string gateway_url = 3;
+  string internal_url = 4;
+  int32 lobby_cap = 5;
+  bool draining = 6;
+  int32 open_lobbies = 7;
+  int32 participants = 8;
+  int32 scan_backlog = 9;
+  // Rounds not yet resolved.
+  int32 live_rounds = 10;
+}
+
+message LobbyClosedRequest {
+  string lobby_id = 1;
+  string cell_id = 2;
 }

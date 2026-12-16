@@ -42,8 +42,22 @@ export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"
 export LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:-dev-livekit-secret-dev-livekit-secret}"
 export MATCHMAKING_GRPC="${MATCHMAKING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
-export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
+# Phones on the LAN open the page by IP, and the cell gateway checks the socket's origin.
+export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173,https://${lan_ip}:5173}"
+export SERVICE_SECRET="${SERVICE_SECRET:-dev-service-secret-must-be-32-bytes}"
+# One local cell. Vite proxies /cell to its gateway, so CELL_GATEWAY_URL stays empty.
+export CELL_ID="${CELL_ID:-local}"
+export CELL_REGION="${CELL_REGION:-local}"
+export CELL_GATEWAY_URL="${CELL_GATEWAY_URL:-}"
+export CELL_INTERNAL_URL="${CELL_INTERNAL_URL:-http://127.0.0.1:8100}"
+export GLOBAL_INTERNAL_URL="${GLOBAL_INTERNAL_URL:-http://127.0.0.1:8000}"
+# Victory frame links go through Vite to MinIO, since an https page cannot load plain http.
+export STORAGE_PUBLIC_ENDPOINT="${STORAGE_PUBLIC_ENDPOINT:-${lan_ip}:5173}"
+export STORAGE_PUBLIC_SECURE="${STORAGE_PUBLIC_SECURE:-1}"
+# Each process sees its own layer's code, then the shared code.
 export PYTHONPATH="$root"
+global_path="$root/global:$root"
+cell_path="$root/cell:$root"
 python=.venv/bin/python
 if ! "$python" -c "import livekit.rtc" >/dev/null 2>&1; then
   echo "installing the call client into .venv"
@@ -56,11 +70,14 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$python" -m services.account &
-"$python" -m services.leaderboard &
-"$python" -m services.matchmaking &
-"$python" -m services.lobby &
-"$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
+PYTHONPATH="$global_path" "$python" -m services.account &
+PYTHONPATH="$global_path" "$python" -m services.leaderboard &
+PYTHONPATH="$global_path" "$python" -m services.matchmaking &
+PYTHONPATH="$cell_path" "$python" -m services.lobby &
+PYTHONPATH="$global_path" "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 \
+  --reload --reload-dir global --reload-dir common &
+PYTHONPATH="$cell_path" "$python" -m uvicorn services.cell_gateway:app --host 127.0.0.1 --port 8100 \
+  --reload --reload-dir cell --reload-dir common &
 "$python" -m dashboard &
 
 if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
@@ -109,7 +126,7 @@ else
   exit 1
 fi
 echo "scanner inference: $inference_mode ($SEGMENTER)"
-"$python" -m services.scanner.worker &
+PYTHONPATH="$cell_path" "$python" -m services.scanner.worker &
 
 npm run dev --prefix web -- --host 0.0.0.0 &
 # npm run dev --prefix web &

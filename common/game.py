@@ -59,10 +59,11 @@ def deadline(rnd):
 
 
 def ended_payload(lobby, rnd, open_until, kicked_id=None) -> dict:
-    # The scanner stores a victory frame and outline at a fixed path when the target is found.
-    found = rnd["end_reason"] == "found"
-    frame = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/frame" if found else None
-    outline = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/outline" if found else None
+    # The scanner stores a victory frame and outline when the target is found, unless storage was down.
+    found = rnd["end_reason"] == "found" and bool(rnd.get("has_frame"))
+    # Served by the global API once the round's result reaches it, usually well under a second later.
+    frame = f"/api/rounds/{rnd['id']}/frame" if found else None
+    outline = f"/api/rounds/{rnd['id']}/outline" if found else None
     winner = str(rnd["winner_id"]) if rnd["winner_id"] else None
     return {
         "game_id": str(lobby["id"]),

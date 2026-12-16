@@ -30,9 +30,9 @@ RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
       exit 1; \
     fi
 COPY common common
-COPY proto proto
-COPY services services
-ENV PYTHONPATH=/app
+COPY cell/common/picture.py cell/common/
+COPY cell/services/scanner cell/services/scanner
+ENV PYTHONPATH=/app/cell:/app
 ENV INFERENCE_MODE=$INFERENCE_MODE
 ENV SEGMENTER=$SEGMENTER
 CMD ["python", "-m", "services.scanner.worker"]

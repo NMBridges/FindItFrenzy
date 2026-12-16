@@ -56,14 +56,6 @@ async def online_user_ids() -> set[str]:
     return {str(row).split(":", 1)[0] for row in rows}
 
 
-async def in_room_user_ids() -> set[str]:
-    redis = client()
-    users: set[str] = set()
-    async for key in redis.scan_iter(match="lobby:*:call", count=100):
-        users.update(await redis.smembers(key))
-    return users
-
-
 async def scan_latencies() -> list[tuple[float, float]]:
     now = time.time()
     redis = client()

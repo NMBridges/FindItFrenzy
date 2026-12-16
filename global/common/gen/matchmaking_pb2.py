@@ -1,0 +1,71 @@
+# Mirrors proto/matchmaking.proto. The Docker images regenerate this file with protoc.
+from common.gen._build import build, field
+
+build(
+    globals(),
+    "matchmaking_pb2",
+    "matchmaking.proto",
+    "househunt.matchmaking",
+    {
+        "Empty": [],
+        "UserRequest": [field("user_id", 1, "string"), field("region", 2, "string")],
+        "StartSoloRequest": [
+            field("user_id", 1, "string"),
+            field("difficulty", 2, "string"),
+            field("region", 3, "string"),
+        ],
+        "GameEvent": [field("type", 1, "string"), field("payload_json", 2, "string")],
+        "CreateOpenRequest": [
+            field("user_id", 1, "string"),
+            field("display_name", 2, "string"),
+            field("difficulty", 3, "string"),
+            field("region", 4, "string"),
+        ],
+        "PlacedLobby": [
+            field("lobby_id", 1, "string"),
+            field("cell_id", 2, "string"),
+            field("gateway_url", 3, "string"),
+        ],
+        "LocateRequest": [field("lobby_id", 1, "string")],
+        "CellInfo": [
+            field("cell_id", 1, "string"),
+            field("region", 2, "string"),
+            field("gateway_url", 3, "string"),
+            field("internal_url", 4, "string"),
+            field("status", 5, "string"),
+            field("healthy", 6, "bool"),
+            field("open_lobbies", 7, "int32"),
+            field("lobby_cap", 8, "int32"),
+            field("participants", 9, "int32"),
+            field("scan_backlog", 10, "int32"),
+            field("live_rounds", 11, "int32"),
+        ],
+        "CellList": [field("cells", 1, "CellInfo", repeated=True)],
+        "HeartbeatRequest": [
+            field("cell_id", 1, "string"),
+            field("region", 2, "string"),
+            field("gateway_url", 3, "string"),
+            field("internal_url", 4, "string"),
+            field("lobby_cap", 5, "int32"),
+            field("draining", 6, "bool"),
+            field("open_lobbies", 7, "int32"),
+            field("participants", 8, "int32"),
+            field("scan_backlog", 9, "int32"),
+            field("live_rounds", 10, "int32"),
+        ],
+        "LobbyClosedRequest": [field("lobby_id", 1, "string"), field("cell_id", 2, "string")],
+    },
+    {
+        "Matchmaking": [
+            ("JoinQueue", "UserRequest", "GameEvent", False),
+            ("LeaveQueue", "UserRequest", "GameEvent", False),
+            ("StartSolo", "StartSoloRequest", "Empty", False),
+            ("Watch", "UserRequest", "GameEvent", True),
+            ("CreateOpen", "CreateOpenRequest", "PlacedLobby", False),
+            ("Locate", "LocateRequest", "CellInfo", False),
+            ("ListCells", "Empty", "CellList", False),
+            ("Heartbeat", "HeartbeatRequest", "Empty", False),
+            ("LobbyClosed", "LobbyClosedRequest", "Empty", False),
+        ],
+    },
+)
