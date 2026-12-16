@@ -1,9 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1165 220" width="1165" height="220">
-  <g transform="translate(20 30) scale(2.5)">
-    <rect width="64" height="64" rx="14" fill="#1e1e1e"/>
-    <line x1="39" y1="39" x2="53" y2="53" stroke="#a8a8a8" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="27" cy="27" r="17" fill="none" stroke="#f0f0f0" stroke-width="6"/>
-    <path d="M20 16 H35 V21.5 H26 V25 H33 V30.5 H26 V38 H20 Z" fill="#a8a8a8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1025 165" width="1025" height="165">
+  <defs>
+    <filter id="drop" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="0" flood-color="#1a0838" flood-opacity="1"/>
+    </filter>
+  </defs>
+  <g transform="translate(14 20)" filter="url(#drop)" fill-rule="evenodd">
+    <g fill="#ffffff">
+      <!-- F -->
+      <path transform="translate(0 2) rotate(-4 33 50)" d="M2 4 L66 -2 L64 22 L30 24 L30 40 L56 39 L55 61 L30 62 L31 100 L4 98 Z"/>
+      <!-- I -->
+      <path transform="translate(74 -2) rotate(3 15 50)" d="M3 2 L31 0 L29 100 L0 98 Z"/>
+      <!-- N -->
+      <path transform="translate(113 3) rotate(-2 41 50)" d="M0 2 L27 0 L58 52 L57 1 L82 3 L80 100 L56 98 L26 46 L27 99 L2 100 Z"/>
+      <!-- D -->
+      <path transform="translate(203 -1) rotate(4 46 50)" d="M2 2 L40 0 C80 0 92 30 92 50 C92 80 72 100 38 100 L0 98 Z M28 24 L38 24 C58 24 64 38 64 50 C64 66 56 76 38 76 L28 76 Z"/>
+      <!-- I -->
+      <path transform="translate(325 2) rotate(-3 15 50)" d="M3 2 L31 0 L29 100 L0 98 Z"/>
+      <!-- T -->
+      <path transform="translate(364 -2) rotate(3 36 50)" d="M-2 4 L70 0 L72 26 L48 26 L46 100 L20 98 L22 27 L0 28 Z"/>
+    </g>
+    <g fill="#ffcc1f">
+      <!-- F -->
+      <path transform="translate(474 1) rotate(3 33 50)" d="M2 4 L66 -2 L64 22 L30 24 L30 40 L56 39 L55 61 L30 62 L31 100 L4 98 Z"/>
+      <!-- R -->
+      <path transform="translate(548 -2) rotate(-3 43 50)" d="M0 2 L42 0 C70 0 82 14 82 32 C82 48 72 58 60 61 L86 99 L56 100 L36 64 L28 64 L28 99 L2 100 Z M28 22 L40 22 C50 22 55 26 55 33 C55 40 50 44 40 44 L28 44 Z"/>
+      <!-- E -->
+      <path transform="translate(642 3) rotate(2 34 50)" d="M2 2 L66 0 L64 24 L30 24 L30 39 L58 38 L58 60 L30 61 L30 76 L68 75 L66 100 L0 99 Z"/>
+      <!-- N -->
+      <path transform="translate(718 -1) rotate(-4 41 50)" d="M0 2 L27 0 L58 52 L57 1 L82 3 L80 100 L56 98 L26 46 L27 99 L2 100 Z"/>
+      <!-- Z -->
+      <path transform="translate(808 2) rotate(3 38 50)" d="M2 2 L74 0 L74 22 L34 76 L76 75 L74 100 L0 99 L0 78 L40 24 L4 25 Z"/>
+      <!-- Y -->
+      <path transform="translate(892 -2) rotate(-2 44 50)" d="M-2 0 L28 2 L42 36 L58 0 L88 2 L56 58 L56 100 L28 99 L29 58 Z"/>
+      <!-- Underline -->
+      <path d="M476 124 C540 117 610 118 680 122 C750 126 820 125 880 119 C930 115 965 113 990 111 C996 110 998 116 993 118 C966 121 934 123 884 130 C822 136 750 137 678 133 C608 129 542 128 480 134 C471 135 469 126 476 124 Z"/>
+    </g>
   </g>
-  <text x="215" y="148" font-family="'Arial Black', 'Helvetica Neue', Impact, sans-serif" font-weight="900" font-size="100" letter-spacing="3" fill="#f4f0e8">FIND IT<tspan fill="#8a8a8a" dx="28">FRENZY</tspan></text>
 </svg>

@@ -9,10 +9,10 @@ import { TimePicker } from "./TimePicker";
 import { VictoryFrame } from "./VictoryFrame";
 
 const DISPLAY: "border" | "dots" | "none" = "dots";
-const PENDING = "#5c564f";
-const MISS = "#c8bfb2";
-const OBJECT_HIT = "#3cba6a";
-const NSFW_HIT = "#e85d4c";
+const PENDING = "#5b3f8f";
+const MISS = "#d6c4f5";
+const OBJECT_HIT = "#66d13c";
+const NSFW_HIT = "#ff4d6a";
 const WINDOW_US = 4_000_000;
 const RESPONSE_US = 500_000;
 

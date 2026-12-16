@@ -1,6 +1,6 @@
 const SCRIPT = '"Pacifico", "Snell Roundhand", "Brush Script MT", cursive';
 const HAND = '"Gochi Hand", "Chalkboard SE", "Comic Sans MS", cursive';
-const INK = "rgba(28, 25, 22, 0.9)";
+const INK = "rgba(35, 11, 74, 0.9)";
 
 export function maskVertices(mask: number[][]) {
   return mask.filter((point) => point.length >= 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
@@ -105,11 +105,11 @@ export async function renderShare(
       else ctx.lineTo(point[0] * width, point[1] * height);
     });
     ctx.closePath();
-    ctx.fillStyle = "rgba(244, 240, 232, 0.45)";
+    ctx.fillStyle = "rgba(255, 204, 31, 0.45)";
     ctx.fill();
     ctx.lineWidth = Math.max(2, width / 240);
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgb(244, 240, 232)";
+    ctx.strokeStyle = "rgb(255, 204, 31)";
     ctx.stroke();
   }
 

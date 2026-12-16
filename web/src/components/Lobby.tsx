@@ -69,7 +69,7 @@ function Start({ joining, starting, onQueue, onSolo }: StartProps) {
         </motion.button>
         <motion.p className="divider" variants={rise}>or play solo against the clock</motion.p>
         <motion.div className="solo-row" variants={rise}>
-          <button type="button" className="secondary" disabled={starting} onClick={() => onSolo(difficulty)}>
+          <button type="button" className="yellow" disabled={starting} onClick={() => onSolo(difficulty)}>
             Start solo
           </button>
           <TimePicker value={difficulty} onChange={setDifficulty} />

@@ -99,8 +99,8 @@ export function VictoryFrame({ frame, outline, found, article = null, grayscale 
         <svg className="victory-mask" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
           <motion.polygon
             points={polygon}
-            fill="rgb(244, 240, 232)"
-            stroke="rgb(244, 240, 232)"
+            fill="rgb(255, 204, 31)"
+            stroke="rgb(255, 204, 31)"
             strokeWidth={3}
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
