@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -34,7 +35,13 @@ function quietProxyClose(proxy: { on: (event: string, handler: (...args: never[]
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react({ jsxImportSource: "haptics-jsx" })],
+  resolve: {
+    alias: {
+      "haptics-jsx/jsx-runtime": fileURLToPath(new URL("./src/haptics-jsx/jsx-runtime.ts", import.meta.url)),
+      "haptics-jsx/jsx-dev-runtime": fileURLToPath(new URL("./src/haptics-jsx/jsx-dev-runtime.ts", import.meta.url)),
+    },
+  },
   server: {
     https,
     proxy: {

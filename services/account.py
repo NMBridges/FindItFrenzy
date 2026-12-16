@@ -16,6 +16,7 @@ log = logging.getLogger("find_it_frenzy.account")
 hasher = PasswordHasher()
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SOLO_DIFFICULTIES = ("easy", "medium", "hard", "impossible")
+MAX_DISPLAY_NAME = 16
 
 
 def _user_id_from_access(raw: str):
@@ -100,8 +101,11 @@ class AccountService(account_pb2_grpc.AccountServicer):
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Enter a valid email.")
         if len(request.password) < 8:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Password must be at least 8 characters.")
-        if not name or len(name) > 32:
-            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Display name must be 1 to 32 characters.")
+        if not name or len(name) > MAX_DISPLAY_NAME:
+            await context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                f"Display name must be 1 to {MAX_DISPLAY_NAME} characters.",
+            )
         password_hash = hasher.hash(request.password)
         pool = db.pool()
         async with pool.acquire() as conn:

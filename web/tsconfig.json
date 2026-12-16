@@ -10,6 +10,11 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    "jsxImportSource": "haptics-jsx",
+    "paths": {
+      "haptics-jsx/jsx-runtime": ["./src/haptics-jsx/jsx-runtime.ts"],
+      "haptics-jsx/jsx-dev-runtime": ["./src/haptics-jsx/jsx-dev-runtime.ts"]
+    },
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

@@ -109,6 +109,7 @@ export function Auth({ login, register, onReset, onClose }: AuthProps) {
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       autoComplete="nickname"
+                      maxLength={16}
                       required
                     />
                   </label>

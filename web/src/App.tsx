@@ -12,6 +12,7 @@ import { Lobby } from "./components/Lobby";
 import { Play } from "./components/Play";
 import { Profile } from "./components/Profile";
 import { api } from "./api";
+import { haptic } from "./haptics";
 import {
   meKey,
   sessionKey,
@@ -152,6 +153,7 @@ export default function App() {
         onEnded: (message) => {
           void queryClient.invalidateQueries({ queryKey: meKey });
           const result = resultFor(message);
+          haptic(result.you_kicked ? "error" : result.you_won ? "success" : "warning");
           if (result.you_kicked) {
             setWarming(false);
             sessionRef.current?.stop();

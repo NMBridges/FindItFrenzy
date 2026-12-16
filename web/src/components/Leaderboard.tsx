@@ -39,31 +39,31 @@ export function Leaderboard({ guest, onAccount }: LeaderboardProps) {
       </div>
       {board.isPending ? <p>Loading…</p> : null}
       {board.isError ? <p className="error">{board.error instanceof Error ? board.error.message : "Could not load the leaderboard."}</p> : null}
-      <table>
-        <Columns />
-        <thead>
-          <tr><th>Player</th><th>Rating</th><th>Wins</th><th>Losses</th></tr>
-        </thead>
-        <Rows rows={shown} />
-      </table>
+      <div className={guest ? "board-rows fade" : "board-rows"}>
+        <table>
+          <Columns />
+          <thead>
+            <tr><th>Player</th><th>Rating</th><th>Wins</th><th>Losses</th></tr>
+          </thead>
+          <Rows rows={shown} />
+        </table>
+        {faded.length ? (
+          <table aria-hidden="true">
+            <Columns />
+            <Rows rows={faded} />
+          </table>
+        ) : null}
+      </div>
       {guest && !board.isPending ? (
-        <div className="board-gate">
-          {faded.length ? (
-            <table aria-hidden="true">
-              <Columns />
-              <Rows rows={faded} />
-            </table>
-          ) : null}
-          <motion.div
-            className="board-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <p>Create an account to keep track of your stats</p>
-            <button type="button" onClick={onAccount}>Create account</button>
-          </motion.div>
-        </div>
+        <motion.div
+          className="board-cta"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+        >
+          <p>Create an account to keep track of your stats</p>
+          <button type="button" onClick={onAccount}>Create account</button>
+        </motion.div>
       ) : null}
     </section>
   );
