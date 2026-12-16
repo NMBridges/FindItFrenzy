@@ -1,1 +1,0 @@
-ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS difficulty TEXT;

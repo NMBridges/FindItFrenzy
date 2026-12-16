@@ -5,10 +5,10 @@ package househunt.lobby;
 service Lobby {
   rpc Create(CreateRequest) returns (LobbyInfo);
   rpc GetCredentials(LobbyRequest) returns (JoinCredentials);
-  rpc GetLobby(LobbyId) returns (LobbyInfo);
-  rpc ClearActiveRound(ClearActiveRoundRequest) returns (LobbyInfo);
   rpc Watch(WatchRequest) returns (stream GameEvent);
   rpc ListForUser(UserLobbiesRequest) returns (LobbyList);
+  rpc CanViewVictoryImage(CanViewVictoryImageRequest) returns (CanViewVictoryImageResponse);
+  rpc ListRounds(ListRoundsRequest) returns (RoundList);
 }
 
 message UserLobbiesRequest {
@@ -18,7 +18,9 @@ message UserLobbiesRequest {
 message LobbySummary {
   string lobby_id = 1;
   string kind = 2;
+  // "playing" while a round is unresolved, otherwise "waiting".
   string status = 3;
+  // Difficulty of the latest round.
   string difficulty = 4;
   string created_at = 5;
   // Display names of the other members.
@@ -44,15 +46,6 @@ message LobbyRequest {
   string user_id = 2;
 }
 
-message LobbyId {
-  string lobby_id = 1;
-}
-
-message ClearActiveRoundRequest {
-  string lobby_id = 1;
-  string round_id = 2;
-}
-
 message WatchRequest {
   string lobby_id = 1;
   string user_id = 2;
@@ -62,9 +55,7 @@ message LobbyInfo {
   string lobby_id = 1;
   string kind = 2;
   string status = 3;
-  string active_round = 4;
   repeated string participants = 5;
-  string difficulty = 6;
   string pool = 7;
 }
 
@@ -76,4 +67,38 @@ message JoinCredentials {
 message GameEvent {
   string type = 1;
   string payload_json = 2;
+}
+
+message CanViewVictoryImageRequest {
+  string round_id = 1;
+  string user_id = 2;
+}
+
+message CanViewVictoryImageResponse {
+  bool allowed = 1;
+}
+
+message ListRoundsRequest {
+  string user_id = 1;
+  // Last round_id from the previous page. Empty reads the newest page.
+  string before_id = 2;
+  int32 limit = 3;
+  // Empty includes every mode. Otherwise "solo" or "duel".
+  string mode = 4;
+}
+
+message RoundInfo {
+  string round_id = 1;
+  string lobby_id = 2;
+  string status = 3;
+  string target = 4;
+  string kind = 5;
+  string mode = 6;
+  string created_at = 7;
+  repeated string members = 8;
+  bool user_won = 9;
+}
+
+message RoundList {
+  repeated RoundInfo rounds = 1;
 }

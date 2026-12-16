@@ -44,16 +44,6 @@ class LobbyStub:
                 request_serializer=lobby__pb2.LobbyRequest.SerializeToString,
                 response_deserializer=lobby__pb2.JoinCredentials.FromString,
                 _registered_method=True)
-        self.GetLobby = channel.unary_unary(
-                '/househunt.lobby.Lobby/GetLobby',
-                request_serializer=lobby__pb2.LobbyId.SerializeToString,
-                response_deserializer=lobby__pb2.LobbyInfo.FromString,
-                _registered_method=True)
-        self.ClearActiveRound = channel.unary_unary(
-                '/househunt.lobby.Lobby/ClearActiveRound',
-                request_serializer=lobby__pb2.ClearActiveRoundRequest.SerializeToString,
-                response_deserializer=lobby__pb2.LobbyInfo.FromString,
-                _registered_method=True)
         self.Watch = channel.unary_stream(
                 '/househunt.lobby.Lobby/Watch',
                 request_serializer=lobby__pb2.WatchRequest.SerializeToString,
@@ -63,6 +53,16 @@ class LobbyStub:
                 '/househunt.lobby.Lobby/ListForUser',
                 request_serializer=lobby__pb2.UserLobbiesRequest.SerializeToString,
                 response_deserializer=lobby__pb2.LobbyList.FromString,
+                _registered_method=True)
+        self.CanViewVictoryImage = channel.unary_unary(
+                '/househunt.lobby.Lobby/CanViewVictoryImage',
+                request_serializer=lobby__pb2.CanViewVictoryImageRequest.SerializeToString,
+                response_deserializer=lobby__pb2.CanViewVictoryImageResponse.FromString,
+                _registered_method=True)
+        self.ListRounds = channel.unary_unary(
+                '/househunt.lobby.Lobby/ListRounds',
+                request_serializer=lobby__pb2.ListRoundsRequest.SerializeToString,
+                response_deserializer=lobby__pb2.RoundList.FromString,
                 _registered_method=True)
 
 
@@ -81,18 +81,6 @@ class LobbyServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetLobby(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def ClearActiveRound(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
     def Watch(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -100,6 +88,18 @@ class LobbyServicer:
         raise NotImplementedError('Method not implemented!')
 
     def ListForUser(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CanViewVictoryImage(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListRounds(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -118,16 +118,6 @@ def add_LobbyServicer_to_server(servicer, server):
                     request_deserializer=lobby__pb2.LobbyRequest.FromString,
                     response_serializer=lobby__pb2.JoinCredentials.SerializeToString,
             ),
-            'GetLobby': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetLobby,
-                    request_deserializer=lobby__pb2.LobbyId.FromString,
-                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
-            ),
-            'ClearActiveRound': grpc.unary_unary_rpc_method_handler(
-                    servicer.ClearActiveRound,
-                    request_deserializer=lobby__pb2.ClearActiveRoundRequest.FromString,
-                    response_serializer=lobby__pb2.LobbyInfo.SerializeToString,
-            ),
             'Watch': grpc.unary_stream_rpc_method_handler(
                     servicer.Watch,
                     request_deserializer=lobby__pb2.WatchRequest.FromString,
@@ -137,6 +127,16 @@ def add_LobbyServicer_to_server(servicer, server):
                     servicer.ListForUser,
                     request_deserializer=lobby__pb2.UserLobbiesRequest.FromString,
                     response_serializer=lobby__pb2.LobbyList.SerializeToString,
+            ),
+            'CanViewVictoryImage': grpc.unary_unary_rpc_method_handler(
+                    servicer.CanViewVictoryImage,
+                    request_deserializer=lobby__pb2.CanViewVictoryImageRequest.FromString,
+                    response_serializer=lobby__pb2.CanViewVictoryImageResponse.SerializeToString,
+            ),
+            'ListRounds': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListRounds,
+                    request_deserializer=lobby__pb2.ListRoundsRequest.FromString,
+                    response_serializer=lobby__pb2.RoundList.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -204,60 +204,6 @@ class Lobby:
             _registered_method=True)
 
     @staticmethod
-    def GetLobby(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.lobby.Lobby/GetLobby',
-            lobby__pb2.LobbyId.SerializeToString,
-            lobby__pb2.LobbyInfo.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def ClearActiveRound(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.lobby.Lobby/ClearActiveRound',
-            lobby__pb2.ClearActiveRoundRequest.SerializeToString,
-            lobby__pb2.LobbyInfo.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
     def Watch(request,
             target,
             options=(),
@@ -301,6 +247,60 @@ class Lobby:
             '/househunt.lobby.Lobby/ListForUser',
             lobby__pb2.UserLobbiesRequest.SerializeToString,
             lobby__pb2.LobbyList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CanViewVictoryImage(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/househunt.lobby.Lobby/CanViewVictoryImage',
+            lobby__pb2.CanViewVictoryImageRequest.SerializeToString,
+            lobby__pb2.CanViewVictoryImageResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListRounds(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/househunt.lobby.Lobby/ListRounds',
+            lobby__pb2.ListRoundsRequest.SerializeToString,
+            lobby__pb2.RoundList.FromString,
             options,
             channel_credentials,
             insecure,

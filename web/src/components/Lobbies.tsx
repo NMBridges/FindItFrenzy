@@ -20,7 +20,7 @@ function title(lobby: LobbySummary) {
 }
 
 function detail(lobby: LobbySummary) {
-  const parts = [lobby.status === "live" ? "Round in progress" : "Between rounds"];
+  const parts = [lobby.status === "playing" ? "Round in progress" : "Between rounds"];
   if (lobby.kind === "solo" && lobby.difficulty) {
     parts.push(lobby.difficulty.charAt(0).toUpperCase() + lobby.difficulty.slice(1));
   }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# One container: the five gRPC services, the public gateway, and nginx on $PORT.
+# One container: the gRPC services, the public gateway, and nginx on $PORT.
 set -eu
 
 if [ -n "${DATABASE_URL:-}" ]; then
@@ -32,7 +32,6 @@ start() {
 
 start account python -m services.account
 start leaderboard python -m services.leaderboard
-start round python -m services.round
 start lobby python -m services.lobby
 start matchmaking python -m services.matchmaking
 start gateway python -m uvicorn services.gateway:app --host 127.0.0.1 --port "$GATEWAY_PORT"

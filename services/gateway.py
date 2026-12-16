@@ -24,8 +24,6 @@ from common.gen import (
     lobby_pb2_grpc,
     matchmaking_pb2,
     matchmaking_pb2_grpc,
-    round_pb2,
-    round_pb2_grpc,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -35,7 +33,6 @@ ACCOUNT = os.environ.get("ACCOUNT_GRPC", "127.0.0.1:50051")
 MATCHMAKING = os.environ.get("MATCHMAKING_GRPC", "127.0.0.1:50052")
 LEADERBOARD = os.environ.get("LEADERBOARD_GRPC", "127.0.0.1:50053")
 LOBBY = os.environ.get("LOBBY_GRPC", "127.0.0.1:50054")
-ROUND = os.environ.get("ROUND_GRPC", "127.0.0.1:50055")
 
 HITS: dict[str, deque] = defaultdict(deque)
 GRPC_STATUS = {
@@ -160,7 +157,6 @@ async def startup() -> None:
     app.state.matchmaking = matchmaking_pb2_grpc.MatchmakingStub(grpc.aio.insecure_channel(MATCHMAKING))
     app.state.board = leaderboard_pb2_grpc.LeaderboardStub(grpc.aio.insecure_channel(LEADERBOARD))
     app.state.lobby = lobby_pb2_grpc.LobbyStub(grpc.aio.insecure_channel(LOBBY))
-    app.state.rounds = round_pb2_grpc.RoundStub(grpc.aio.insecure_channel(ROUND))
 
 
 @api.get("/health")
@@ -256,8 +252,8 @@ async def start_solo(body: SoloBody, request: Request):
 async def list_rounds(request: Request, before_id: str = "", limit: int = 20, mode: str = ""):
     claims = bearer(request)
     result = await rpc(
-        app.state.rounds.ListRounds(
-            round_pb2.ListRoundsRequest(user_id=claims["sub"], before_id=before_id, limit=limit, mode=mode)
+        app.state.lobby.ListRounds(
+            lobby_pb2.ListRoundsRequest(user_id=claims["sub"], before_id=before_id, limit=limit, mode=mode)
         )
     )
     return {
@@ -339,8 +335,8 @@ async def lobby_credentials(lobby_id: str, request: Request):
 async def frame(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
     view = await rpc(
-        app.state.rounds.CanViewVictoryImage(
-            round_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
+        app.state.lobby.CanViewVictoryImage(
+            lobby_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
         )
     )
     if not view.allowed:
@@ -368,8 +364,8 @@ async def frame(lobby_id: str, round_id: str, request: Request):
 async def outline(lobby_id: str, round_id: str, request: Request):
     claims = bearer(request)
     view = await rpc(
-        app.state.rounds.CanViewVictoryImage(
-            round_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
+        app.state.lobby.CanViewVictoryImage(
+            lobby_pb2.CanViewVictoryImageRequest(round_id=round_id, user_id=claims["sub"])
         )
     )
     if not view.allowed:

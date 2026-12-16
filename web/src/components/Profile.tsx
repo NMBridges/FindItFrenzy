@@ -155,7 +155,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 function summary(round: RoundSummary) {
   const kind = KINDS[round.kind] || round.kind;
-  if (round.status && round.status !== "ended") return [kind, round.status].filter(Boolean).join(" · ");
+  if (round.status && round.status !== "resolved") return [kind, round.status].filter(Boolean).join(" · ");
   return [kind, round.user_won ? "Win" : "Loss"].filter(Boolean).join(" · ");
 }
 
@@ -171,7 +171,7 @@ function RoundThumb({ round }: { round: RoundSummary }) {
     return () => URL.revokeObjectURL(next);
   }, [frame.data]);
   if (!url) {
-    if (round.status === "ended" && !round.user_won) return <span className="round-thumb loss">Loss</span>;
+    if (round.status === "resolved" && !round.user_won) return <span className="round-thumb loss">Loss</span>;
     return <span className="round-thumb" aria-hidden="true" />;
   }
   return <img className="round-thumb" src={url} alt="" />;

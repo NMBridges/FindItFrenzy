@@ -35,13 +35,21 @@ def play_payload(lobby, rnd, members) -> dict:
     if rnd["difficulty"]:
         payload["difficulty"] = rnd["difficulty"]
         payload["limit_seconds"] = rnd["limit_seconds"]
-        payload["deadline_at"] = iso(rnd["deadline_at"])
+        payload["deadline_at"] = iso(deadline(rnd))
     return payload
 
 
+def deadline(rnd):
+    if rnd["live_at"] is None or rnd["limit_seconds"] is None:
+        return None
+    return rnd["live_at"] + timedelta(seconds=rnd["limit_seconds"])
+
+
 def ended_payload(lobby, rnd, open_until, ratings: dict, kicked_id=None) -> dict:
-    frame = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/frame" if rnd["victory_frame_key"] else None
-    outline = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/outline" if rnd["victory_outline_key"] else None
+    # The scanner stores a victory frame and outline at a fixed path when the target is found.
+    found = rnd["end_reason"] == "found"
+    frame = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/frame" if found else None
+    outline = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/outline" if found else None
     winner = str(rnd["winner_id"]) if rnd["winner_id"] else None
     return {
         "game_id": str(lobby["id"]),

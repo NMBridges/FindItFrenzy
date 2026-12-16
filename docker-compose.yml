@@ -147,9 +147,10 @@ services:
       dockerfile: docker/lobby.Dockerfile
     environment:
       <<: *backend
+      ACCOUNT_GRPC: account:50051
+      LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       REDIS_URL: redis://redis:6379/0
-      ROUND_GRPC: round:50055
       LIVEKIT_URL: ws://livekit:7880
       LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:8080}
       LIVEKIT_API_KEY: devkey
@@ -158,40 +159,6 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      round:
-        condition: service_healthy
-      livekit:
-        condition: service_started
-    ports:
-      - "8092:8092"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50054),2)"]
-      interval: 3s
-      timeout: 5s
-      retries: 20
-
-  round:
-    build:
-      context: .
-      dockerfile: docker/round.Dockerfile
-    environment:
-      <<: *backend
-      ACCOUNT_GRPC: account:50051
-      LEADERBOARD_GRPC: leaderboard:50053
-      LOBBY_GRPC: lobby:50054
-      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
-      REDIS_URL: redis://redis:6379/0
-      LIVEKIT_URL: ws://livekit:7880
-      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:8080}
-      LIVEKIT_API_KEY: devkey
-      LIVEKIT_API_SECRET: dev-livekit-secret-dev-livekit-secret
     depends_on:
       postgres:
         condition: service_healthy
@@ -205,8 +172,10 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
+    ports:
+      - "8092:8092"
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50055),2)"]
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50054),2)"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -279,7 +248,6 @@ services:
       ACCOUNT_GRPC: account:50051
       MATCHMAKING_GRPC: matchmaking:50052
       LOBBY_GRPC: lobby:50054
-      ROUND_GRPC: round:50055
       LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}
@@ -296,8 +264,6 @@ services:
       matchmaking:
         condition: service_healthy
       lobby:
-        condition: service_healthy
-      round:
         condition: service_healthy
       leaderboard:
         condition: service_healthy

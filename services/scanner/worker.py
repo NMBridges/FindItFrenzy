@@ -214,7 +214,7 @@ class Scanner:
                 session.lobby_id,
                 round_id=session.round_id,
                 user_id=session.user_id,
-                payload={"frame_key": frame_key, "outline_key": outline_key, "secret": secret},
+                payload={"secret": secret},
             )
             log.info("win %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
             return True

@@ -30,24 +30,26 @@ class Lobby:
             row = await conn.fetchrow(
                 """
                 WITH created AS (
-                    INSERT INTO lobbies (kind, pool, status, difficulty)
-                    VALUES ($1, $2, 'live', $3)
+                    INSERT INTO lobbies (kind, pool, status)
+                    VALUES ($1, $2, 'open')
                     RETURNING *
                 ),
                 added AS (
                     INSERT INTO lobby_members (lobby_id, user_id)
                     SELECT created.id, member_id
                     FROM created
-                    CROSS JOIN unnest($4::uuid[]) AS member_id
+                    CROSS JOIN unnest($3::uuid[]) AS member_id
                     ON CONFLICT (lobby_id, user_id) DO NOTHING
                 )
                 SELECT * FROM created
                 """,
                 kind,
                 pool,
-                difficulty,
                 list(user_ids),
             )
+        if difficulty:
+            # Difficulty belongs to a round. Hold the requested one until the first round is created.
+            await client().set(_difficulty_key(row["id"]), difficulty)
         return cls(row)
 
     @classmethod
@@ -153,7 +155,7 @@ class Lobby:
         if self.row["kind"] in ("duel", "open"):
             enough = enough and len(active) >= 2
         if enough:
-            chosen = difficulty or await self.voted_difficulty() or self.row["difficulty"]
+            chosen = difficulty or await self.voted_difficulty()
             await self.clear_rematch_votes()
             await bus.publish_game(
                 "round_create",

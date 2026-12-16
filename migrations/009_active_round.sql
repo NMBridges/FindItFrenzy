@@ -1,1 +1,0 @@
-ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS active_round UUID REFERENCES rounds (id);

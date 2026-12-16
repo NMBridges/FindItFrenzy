@@ -42,7 +42,6 @@ export LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-devkey}"
 export LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:-dev-livekit-secret-dev-livekit-secret}"
 export MATCHMAKING_GRPC="${MATCHMAKING_GRPC:-127.0.0.1:50052}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
-export ROUND_GRPC="${ROUND_GRPC:-127.0.0.1:50055}"
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173}"
 export PYTHONPATH="$root"
 python=.venv/bin/python
@@ -61,7 +60,6 @@ trap cleanup EXIT INT TERM
 "$python" -m services.leaderboard &
 "$python" -m services.matchmaking &
 "$python" -m services.lobby &
-"$python" -m services.round &
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
 "$python" -m dashboard &
 
