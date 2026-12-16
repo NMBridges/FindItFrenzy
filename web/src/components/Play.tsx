@@ -1,6 +1,8 @@
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCameras } from "../call/camera";
 import { attachLocal, attachRemote } from "../call/session";
+import { FlipCamera } from "./FlipCamera";
 import { useFrame, useOutline } from "../queries";
 import type { Game, RoundResult, ScanFrame, ScanMark } from "../types";
 import { TimePicker } from "./TimePicker";
@@ -26,6 +28,7 @@ type PlayProps = {
   warming: boolean;
   audioBlocked: boolean;
   onEnableAudio: () => void;
+  onFlipCamera: () => Promise<void>;
   trace: ScanFrame[];
   onPruneTrace: (cutoff: number) => void;
   onRematch: () => void;
@@ -34,7 +37,7 @@ type PlayProps = {
   onMenu: () => void;
 };
 
-export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, audioBlocked, onEnableAudio, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
+export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, audioBlocked, onEnableAudio, onFlipCamera, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
   const frame = useFrame(result?.frame_url);
@@ -73,6 +76,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
   const showClock = Boolean(game.live && deadline != null && !result);
   const showTrace = Boolean(game.live || result);
   const border = useBorderColor(trace, DISPLAY === "border" && showTrace, Boolean(result), onPruneTrace);
+  const { mirror } = useCameras();
   const present = useIsPresent();
   const settle = {
     initial: false,
@@ -122,7 +126,8 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             className={DISPLAY === "border" && showTrace ? "video-card scan-border" : "video-card"}
             style={DISPLAY === "border" && showTrace ? { "--scan-border": border } as CSSProperties : undefined}
           >
-            <video ref={attachLocal} className="mirror" autoPlay playsInline muted />
+            <video ref={attachLocal} className={mirror ? "mirror" : undefined} autoPlay playsInline muted />
+            <FlipCamera onFlip={onFlipCamera} />
             <span>You</span>
           </div>
           {solo ? null : tiles.length ? (

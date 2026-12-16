@@ -1,10 +1,13 @@
-import { DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
+import { DisconnectReason, LocalVideoTrack, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
+import { currentFacing, enqueueCamera, noteDevices, openVideo, otherDeviceId, rememberFacing, type Facing } from "./camera";
 
 export type CallSession = {
   media: MediaStream;
   stopping: boolean;
   start: () => Promise<void>;
   stop: () => void;
+  // Switches the published camera between the front and back lenses. The microphone stays up.
+  flipCamera: () => Promise<void>;
   // Starts remote audio the browser refused to play. Only works when called from a click or tap.
   enableAudio: () => void;
 };
@@ -21,6 +24,23 @@ const view: { local: HTMLVideoElement | null; remote: Map<string, HTMLVideoEleme
 // Remote camera tracks and their video elements, both keyed by participant identity (the user id).
 const remoteVideos = new Map<string, RemoteTrack>();
 const remoteRefs = new Map<string, (node: HTMLVideoElement | null) => void>();
+
+function showLocal(media: MediaStream) {
+  const node = view.local;
+  if (!node) return;
+  // Reassigning picks up a track added to a stream the element is already playing.
+  node.srcObject = null;
+  node.srcObject = media;
+  void node.play().catch(() => undefined);
+}
+
+function mountVideo(media: MediaStream, track: MediaStreamTrack) {
+  for (const existing of media.getVideoTracks()) {
+    if (existing !== track) media.removeTrack(existing);
+  }
+  if (!media.getVideoTracks().includes(track)) media.addTrack(track);
+  showLocal(media);
+}
 
 export function attachLocal(node: HTMLVideoElement | null) {
   view.local = node;
@@ -93,6 +113,56 @@ export function createSession({
     frameMetadata: { worker: frameMetadataWorker },
   });
   const audio: HTMLMediaElement[] = [];
+  async function retarget(track: LocalVideoTrack, target: Facing, previous: MediaTrackSettings) {
+    const avoid = previous.deviceId;
+    let switched = false;
+    try {
+      await track.restartTrack({ facingMode: target });
+      switched = true;
+    } catch {
+      switched = false;
+    }
+    const same = Boolean(avoid && track.mediaStreamTrack.getSettings().deviceId === avoid);
+    if (switched && !same) return;
+    const other = await otherDeviceId(avoid);
+    if (!other) {
+      if (switched) return;
+      await restoreTrack(track, previous);
+      throw new Error("Could not switch cameras.");
+    }
+    try {
+      await track.restartTrack({ deviceId: other });
+    } catch {
+      await restoreTrack(track, previous);
+      throw new Error("Could not switch cameras.");
+    }
+  }
+
+  async function restoreTrack(track: LocalVideoTrack, previous: MediaTrackSettings) {
+    if (previous.deviceId) {
+      try {
+        await track.restartTrack({ deviceId: previous.deviceId });
+        return;
+      } catch {
+        // The exact device is gone. Try the lens it reported.
+      }
+    }
+    const mode: Facing = previous.facingMode === "environment" ? "environment" : "user";
+    await track.restartTrack({ facingMode: mode }).catch(() => undefined);
+  }
+
+  async function reopen(previous: MediaTrackSettings): Promise<MediaStreamTrack | undefined> {
+    try {
+      const mode: Facing = previous.facingMode === "environment" ? "environment" : "user";
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: previous.deviceId ? { deviceId: { exact: previous.deviceId } } : { facingMode: { ideal: mode } },
+      });
+      return stream.getVideoTracks()[0];
+    } catch {
+      return undefined;
+    }
+  }
+
   const session: CallSession = {
     media,
     stopping: false,
@@ -130,19 +200,57 @@ export function createSession({
         await room.disconnect();
         return;
       }
-      const video = media.getVideoTracks()[0];
-      const mic = media.getAudioTracks()[0];
-      if (video) {
-        await room.localParticipant.publishTrack(video, {
-          source: Track.Source.Camera,
-          simulcast: true,
-          frameMetadata: { timestamp: true },
-        });
-      }
-      if (mic) {
-        await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone });
-      }
+      await enqueueCamera(async () => {
+        if (session.stopping) return;
+        const video = media.getVideoTracks()[0];
+        const mic = media.getAudioTracks()[0];
+        if (video) {
+          await room.localParticipant.publishTrack(video, {
+            source: Track.Source.Camera,
+            simulcast: true,
+            frameMetadata: { timestamp: true },
+          });
+        }
+        if (mic) {
+          await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone });
+        }
+      });
     },
+    flipCamera: () => enqueueCamera(async () => {
+      if (session.stopping) return;
+      const current = media.getVideoTracks()[0];
+      if (!current) return;
+      const previous = current.getSettings();
+      const reported = previous.facingMode === "user" || previous.facingMode === "environment" ? previous.facingMode : currentFacing();
+      const target: Facing = reported === "environment" ? "user" : "environment";
+      const published = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+      if (published instanceof LocalVideoTrack) {
+        try {
+          await retarget(published, target, previous);
+        } catch (error) {
+          if (session.stopping) return;
+          throw error;
+        }
+        if (session.stopping) return;
+        const track = published.mediaStreamTrack;
+        mountVideo(media, track);
+        rememberFacing(track, target);
+        noteDevices();
+        return;
+      }
+      // The room is still connecting. Stop the open lens before asking for the other one.
+      current.stop();
+      try {
+        const track = await openVideo(target, previous.deviceId);
+        mountVideo(media, track);
+        rememberFacing(track, target);
+        noteDevices();
+      } catch (error) {
+        const restored = await reopen(previous);
+        if (restored) mountVideo(media, restored);
+        throw error instanceof Error ? error : new Error("Could not switch cameras.");
+      }
+    }),
     stop: () => {
       if (session.stopping) return;
       session.stopping = true;

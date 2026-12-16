@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { enqueueCamera, noteDevices, openCall, videoConstraints } from "./call/camera";
 import { connectLobbySocket, connectSocket } from "./call/socket";
 import { createSession, type CallSession } from "./call/session";
 import { Auth } from "./components/Auth";
@@ -376,7 +377,7 @@ export default function App() {
     resetErrors();
     let media: MediaStream;
     try {
-      media = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      media = await enqueueCamera(openCall);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not start the camera.");
       setStatus("Camera unavailable");
@@ -405,8 +406,11 @@ export default function App() {
     // Pairing can answer on the matchmaking socket before this request returns, and that new game wins.
     const unmatched = () => joiningId.current === before;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      stream.getTracks().forEach((track) => track.stop());
+      await enqueueCamera(async () => {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints() });
+        stream.getTracks().forEach((track) => track.stop());
+        noteDevices();
+      });
     } catch {
       setNotice("Allow the camera before joining the queue.");
       done?.();
@@ -605,6 +609,15 @@ export default function App() {
                     warming={warming}
                     audioBlocked={audioBlocked}
                     onEnableAudio={() => sessionRef.current?.enableAudio()}
+                    onFlipCamera={async () => {
+                      const call = sessionRef.current;
+                      if (!call || call.stopping) return;
+                      try {
+                        await call.flipCamera();
+                      } catch (err) {
+                        setNotice(err instanceof Error ? err.message : "Could not switch cameras.");
+                      }
+                    }}
                     trace={trace}
                     onPruneTrace={pruneTrace}
                     onRematch={voteRematch}

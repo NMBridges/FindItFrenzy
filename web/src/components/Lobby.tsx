@@ -1,5 +1,7 @@
 import { AnimatePresence, MotionConfig, PresenceContext, motion, type Variants } from "framer-motion";
 import { useContext, useEffect, useRef, useState } from "react";
+import { claimPreview, currentFacing, enqueueCamera, noteDevices, previewTicket, releasePreview, rememberFacing, toggleFacing, useCameras, videoConstraints } from "../call/camera";
+import { FlipCamera } from "./FlipCamera";
 import { TimePicker } from "./TimePicker";
 
 type LobbyProps = {
@@ -104,6 +106,7 @@ function Queue({ leaving, onLeave }: QueueProps) {
         <div className="videos">
           <div className="video-card">
             <CameraPreview />
+            <FlipCamera onFlip={toggleFacing} />
             <span>You</span>
           </div>
           <div className="video-card">
@@ -123,34 +126,45 @@ function Queue({ leaving, onLeave }: QueueProps) {
 
 function CameraPreview() {
   const video = useRef<HTMLVideoElement>(null);
+  const { mirror, request } = useCameras();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!navigator.mediaDevices) {
       setFailed(true);
       return undefined;
     }
-    let stream: MediaStream | null = null;
+    const ticket = previewTicket();
     let cancelled = false;
-    navigator.mediaDevices.getUserMedia({ video: true }).then(
-      (media) => {
-        if (cancelled) {
-          media.getTracks().forEach((track) => track.stop());
+    setFailed(false);
+    void enqueueCamera(async () => {
+      if (cancelled || ticket !== previewTicket()) return;
+      const requested = currentFacing();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(requested) });
+        if (cancelled || ticket !== previewTicket()) {
+          stream.getTracks().forEach((track) => track.stop());
           return;
         }
-        stream = media;
-        if (video.current) video.current.srcObject = media;
-      },
-      () => {
-        if (!cancelled) setFailed(true);
-      },
-    );
+        if (!claimPreview(stream, ticket)) return;
+        const track = stream.getVideoTracks()[0];
+        if (track) rememberFacing(track, requested);
+        if (video.current) video.current.srcObject = stream;
+        noteDevices();
+      } catch {
+        if (!cancelled && ticket === previewTicket()) setFailed(true);
+      }
+    });
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
+      releasePreview();
     };
-  }, []);
-  if (failed) return <p className="card-note muted">Camera preview unavailable</p>;
-  return <video ref={video} className="mirror" autoPlay playsInline muted />;
+  }, [request]);
+  return (
+    <>
+      <video ref={video} className={mirror ? "mirror" : undefined} autoPlay playsInline muted />
+      {failed ? <p className="card-note muted">Camera preview unavailable</p> : null}
+    </>
+  );
 }
 
 function Dots() {
