@@ -152,7 +152,6 @@ class Sam3Segmenter:
         )[0]
         scores = _score_list(results.get("scores"))
         masks = results.get("masks")
-        print(scores)
         if not scores or masks is None or len(masks) == 0:
             return None
         index = max(range(len(scores)), key=scores.__getitem__)
