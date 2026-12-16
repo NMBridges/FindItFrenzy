@@ -13,12 +13,12 @@
   <rect width="1200" height="630" fill="url(#glow)"/>
 
   <g transform="translate(93 240) scale(0.29297)" filter="url(#drop)">
-    <rect width="512" height="512" rx="96" fill="#46178f"/>
+    <rect width="512" height="512" rx="96" fill="#46178f" stroke="#7a45cc" stroke-width="22"/>
     <path fill="#ffcc1f" d="M174 92 L370 80 L366 146 L240 150 L240 196 L342 192 L340 256 L240 258 L242 362 L176 360 Z"/>
     <path fill="#ffffff" d="M140 402 C190 386 240 390 280 396 C320 402 350 396 382 380 C392 376 398 392 389 399 C352 420 322 428 278 424 C238 420 192 418 148 434 C132 440 126 408 140 402 Z"/>
   </g>
 
-  <g transform="translate(275.5 242) scale(0.82)">
+  <g transform="translate(275.5 252) scale(0.82)">
     <g transform="translate(14 20)" filter="url(#drop)" fill-rule="evenodd">
       <g fill="#ffffff">
         <path transform="translate(0 2) rotate(-4 33 50)" d="M2 4 L66 -2 L64 22 L30 24 L30 40 L56 39 L55 61 L30 62 L31 100 L4 98 Z"/>
