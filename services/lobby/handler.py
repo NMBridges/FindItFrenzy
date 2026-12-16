@@ -231,21 +231,8 @@ async def _user_left(lobby, rnd, body: dict) -> None:
     if lobby.row["kind"] == "open":
         # Nobody holds a seat in an open lobby once they leave. The link lets them back in.
         await lobby.remove_member(user_id)
-    present = await lobby.participants()
-    if not present:
-        async with db.pool().acquire() as conn:
-            await conn.execute(
-                """
-                UPDATE lobbies
-                SET status = 'closed', closed_at = now(), open_until = NULL
-                WHERE id = $1 AND status <> 'closed'
-                """,
-                lobby.id,
-            )
-        await lobby.clear_participants()
-        await lobby.clear_rematch_votes()
-        await rooms.delete(lobby.id)
-        await bus.publish_lobby(lobby.id, "closed", {"game_id": str(lobby.id)})
+    if not await lobby.participants():
+        await _close_lobby(lobby)
         return
     await bus.publish_lobby(
         lobby.id,
@@ -256,6 +243,33 @@ async def _user_left(lobby, rnd, body: dict) -> None:
         return
     if await lobby.rematch_votes():
         await lobby.check_rematch(None)
+
+
+async def _room_finished(lobby, rnd, body: dict) -> None:
+    # Someone still in the call, or a round still going, is closed by their own leave.
+    if rnd is not None or await lobby.participants():
+        return
+    await _close_lobby(lobby, delete_room=False)
+
+
+async def _close_lobby(lobby, *, delete_room: bool = True) -> None:
+    async with db.pool().acquire() as conn:
+        closed = await conn.fetchrow(
+            """
+            UPDATE lobbies
+            SET status = 'closed', closed_at = now(), open_until = NULL
+            WHERE id = $1 AND status <> 'closed'
+            RETURNING id
+            """,
+            lobby.id,
+        )
+    if closed is None:
+        return
+    await lobby.clear_participants()
+    await lobby.clear_rematch_votes()
+    if delete_room:
+        await rooms.delete(lobby.id)
+    await bus.publish_lobby(lobby.id, "closed", {"game_id": str(lobby.id)})
 
 
 async def _nsfw_found(lobby, rnd, body: dict) -> None:
@@ -399,6 +413,7 @@ _HANDLERS = {
     "rematch_vote": (_rematch_vote, False),
     "user_joined": (_user_joined, False),
     "user_left": (_user_left, False),
+    "room_finished": (_room_finished, False),
     "nsfw_found": (_nsfw_found, False),
     "round_created": (_round_created, True),
     "scanner_joined": (_scanner_joined, True),

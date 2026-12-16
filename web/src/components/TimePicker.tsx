@@ -25,6 +25,7 @@ export function TimePicker({
   active = false,
   onOpen,
   label = "Solo time limit",
+  placement = "up",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -32,6 +33,7 @@ export function TimePicker({
   active?: boolean;
   onOpen?: () => void;
   label?: string;
+  placement?: "up" | "down";
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -100,7 +102,7 @@ export function TimePicker({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              animate={{ rotate: open ? 180 : 0 }}
+              animate={{ rotate: open === (placement === "down") ? 0 : 180 }}
               transition={{ duration: 0.2 }}
             >
               <path d="M6 15l6-6 6 6" />
@@ -111,7 +113,7 @@ export function TimePicker({
       <AnimatePresence>
         {open ? (
           <motion.div
-            className="time-menu"
+            className={placement === "down" ? "time-menu down" : "time-menu"}
             role="menu"
             aria-label={label}
             variants={menuMotion}

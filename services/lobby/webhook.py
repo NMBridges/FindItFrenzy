@@ -59,13 +59,19 @@ async def _request(reader, writer) -> None:
 
 async def _event(body: str, auth: str) -> None:
     event = rooms.webhooks.receive(body, auth)
-    if event.event not in ("participant_joined", "participant_left"):
+    if event.event not in ("participant_joined", "participant_left", "room_finished"):
         return
-    if not event.room.name or not event.participant.identity:
+    if not event.room.name:
         return
     try:
         lobby_id = uuid.UUID(event.room.name)
     except ValueError:
+        return
+    # An empty room closes on its own. Nobody joined, so there is no participant to report.
+    if event.event == "room_finished":
+        await bus.publish_game("room_finished", lobby_id)
+        return
+    if not event.participant.identity:
         return
     identity = event.participant.identity
     scanner = identity == rooms.scanner_name(lobby_id)

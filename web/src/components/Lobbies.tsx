@@ -13,22 +13,45 @@ export function lobbyLink(lobbyId: string) {
   return `${window.location.origin}${window.location.pathname}?lobby_id=${encodeURIComponent(lobbyId)}`;
 }
 
-function title(lobby: LobbySummary) {
-  const others = lobby.members.filter(Boolean);
-  if (lobby.kind === "open") return others.length ? `Open lobby with ${others.join(", ")}` : "Open lobby";
-  if (lobby.kind === "solo") return "Solo";
-  return others.length ? `Duel with ${others.join(", ")}` : "Duel";
+const LIMITS: Record<string, string> = {
+  easy: "120s",
+  medium: "60s",
+  hard: "30s",
+  impossible: "15s",
+};
+
+function kindLabel(kind: string) {
+  if (kind === "open") return "Open lobby";
+  if (kind === "solo") return "Solo";
+  return "Duel";
 }
 
-function detail(lobby: LobbySummary) {
-  const parts = [lobby.status === "playing" ? "Round in progress" : "Between rounds"];
-  if (lobby.kind === "solo" && lobby.difficulty) {
-    parts.push(lobby.difficulty.charAt(0).toUpperCase() + lobby.difficulty.slice(1));
-  }
-  parts.push(`${lobby.rounds} ${lobby.rounds === 1 ? "round" : "rounds"}`);
-  const created = Date.parse(lobby.created_at);
-  if (!Number.isNaN(created)) parts.push(`Started ${new Date(created).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`);
+function who(lobby: LobbySummary) {
+  const others = lobby.members.filter(Boolean);
+  if (others.length) return others.join(", ");
+  if (lobby.kind === "solo") return "";
+  return "Waiting for players";
+}
+
+function meta(lobby: LobbySummary) {
+  const parts: string[] = [];
+  const limit = LIMITS[lobby.difficulty];
+  if (limit) parts.push(limit);
+  if (lobby.rounds > 0) parts.push(`${lobby.rounds} ${lobby.rounds === 1 ? "round" : "rounds"}`);
+  const when = ago(lobby.created_at);
+  if (when) parts.push(when);
   return parts.join(" · ");
+}
+
+function ago(iso: string) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return "";
+  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 36) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
 }
 
 export function Lobbies({ onConnect, onClose }: LobbiesProps) {
@@ -74,12 +97,31 @@ export function Lobbies({ onConnect, onClose }: LobbiesProps) {
           </button>
           <div className="auth-head">
             <h2 id="lobbies-title">Your lobbies</h2>
-            <p className="muted">Lobbies you belong to that are still open.</p>
+            <p className="muted">Rejoin a lobby, or start a new one.</p>
           </div>
-          <div className="solo-row">
+          {lobbies.isPending ? <p className="lobby-empty">Loading…</p> : null}
+          {lobbies.isError ? (
+            <p className="auth-error" role="alert">
+              {lobbies.error instanceof Error ? lobbies.error.message : "Could not load your lobbies."}
+            </p>
+          ) : null}
+          {lobbies.isSuccess && !rows.length ? <p className="lobby-empty">No open lobbies yet.</p> : null}
+          {rows.length ? (
+            <ul className="lobby-list">
+              {rows.map((lobby) => (
+                <LobbyRow key={lobby.lobby_id} lobby={lobby} onConnect={onConnect} />
+              ))}
+            </ul>
+          ) : null}
+          {create.isError ? (
+            <p className="auth-error" role="alert">
+              {create.error instanceof Error ? create.error.message : "Could not create the lobby."}
+            </p>
+          ) : null}
+          <div className="lobby-new">
             <button
               type="button"
-              className="secondary lobby-create"
+              className={lobbies.isSuccess && !rows.length ? "lobby-create" : "secondary lobby-create"}
               disabled={create.isPending}
               onClick={() => {
                 create.reset();
@@ -88,27 +130,8 @@ export function Lobbies({ onConnect, onClose }: LobbiesProps) {
             >
               {create.isPending ? "Creating…" : "Create lobby"}
             </button>
-            <TimePicker value={difficulty} onChange={setDifficulty} label="Round time limit" />
+            <TimePicker value={difficulty} onChange={setDifficulty} label="Round time limit" placement="down" />
           </div>
-          {create.isError ? (
-            <p className="auth-error" role="alert">
-              {create.error instanceof Error ? create.error.message : "Could not create the lobby."}
-            </p>
-          ) : null}
-          {lobbies.isPending ? <p className="muted">Loading…</p> : null}
-          {lobbies.isError ? (
-            <p className="auth-error" role="alert">
-              {lobbies.error instanceof Error ? lobbies.error.message : "Could not load your lobbies."}
-            </p>
-          ) : null}
-          {lobbies.isSuccess && !rows.length ? <p className="muted">You are not in any open lobbies.</p> : null}
-          {rows.length ? (
-            <ul className="lobby-list">
-              {rows.map((lobby) => (
-                <LobbyRow key={lobby.lobby_id} lobby={lobby} onConnect={onConnect} />
-              ))}
-            </ul>
-          ) : null}
         </motion.div>
       </motion.div>
     </MotionConfig>
@@ -128,24 +151,46 @@ function LobbyRow({ lobby, onConnect }: { lobby: LobbySummary; onConnect: (lobby
     }
   }
 
+  const players = who(lobby);
+  const details = meta(lobby);
+  const summary = [players, details].filter(Boolean).join(" · ");
+  const live = lobby.status === "playing";
+
   return (
     <li>
-      <strong>{title(lobby)}</strong>
-      <span className="muted">{detail(lobby)}</span>
-      {lobby.kind === "open" ? (
-        <div className="lobby-link">
-          <input
-            readOnly
-            value={lobbyLink(lobby.lobby_id)}
-            aria-label="Lobby link"
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          <button type="button" className="secondary" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+      <div className="lobby-main">
+        <div className="lobby-heading">
+          <strong>{kindLabel(lobby.kind)}</strong>
+          {live ? <span className="lobby-live">In a round</span> : null}
         </div>
-      ) : null}
+        {summary ? <p className="lobby-meta">{summary}</p> : null}
+      </div>
       <div className="lobby-actions">
+        {lobby.kind === "open" ? (
+          <button type="button" className="secondary lobby-share" onClick={() => void copy()}>
+            {copied ? <CheckIcon /> : <LinkIcon />}
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        ) : null}
         <button type="button" onClick={() => onConnect(lobby)}>Connect</button>
       </div>
     </li>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   );
 }

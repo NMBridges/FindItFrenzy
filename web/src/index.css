@@ -91,6 +91,77 @@ button.back {
   border-radius: 0;
 }
 
+button.nav,
+button.more {
+  --nav-size: calc(1lh + 1.4rem + 2px);
+  display: inline-flex;
+  align-items: center;
+  height: var(--nav-size);
+  padding-block: 0;
+  flex: none;
+}
+
+button.nav {
+  gap: 0.45rem;
+  padding-inline: calc((var(--nav-size) - 1.15rem) / 2 - 1px);
+}
+
+.nav-icon {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.header-bar {
+  display: contents;
+}
+
+.header-more {
+  display: none;
+  position: relative;
+}
+
+button.more {
+  justify-content: center;
+  width: var(--nav-size);
+  padding: 0;
+}
+
+.header-pop {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 6;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 12.5rem;
+  padding: 0.3rem;
+  background: #2a2521;
+  border: 1px solid #3d3833;
+  border-radius: 16px;
+  transform-origin: top right;
+}
+
+.header-pop button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  background: transparent;
+  color: #f4f0e8;
+  border: 0;
+  border-radius: 11px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.header-pop button:hover,
+.header-pop button:focus-visible {
+  background: #3d3833;
+}
+
 .muted { color: #c8bfb2; }
 
 .error { color: #ffb4a8; }
@@ -417,6 +488,12 @@ button.play {
   transform-origin: bottom right;
 }
 
+.time-menu.down {
+  top: calc(100% + 0.4rem);
+  bottom: auto;
+  transform-origin: top right;
+}
+
 .time-menu button {
   display: flex;
   justify-content: space-between;
@@ -675,54 +752,103 @@ button.auth-submit {
   font-weight: 600;
 }
 
+.lobbies {
+  width: min(30rem, 100%);
+}
+
+.lobby-empty {
+  margin: 0;
+  text-align: center;
+  color: #c8bfb2;
+}
+
 .lobby-list {
   display: grid;
   gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: min(50vh, 24rem);
+  max-height: min(46vh, 22rem);
   overflow-y: auto;
 }
 
 .lobby-list li {
   display: grid;
-  gap: 0.2rem;
-  padding: 0.75rem 0.9rem;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
   background: #1c1916;
-  border: 1px solid #4a443d;
-  border-radius: 12px;
+  border: 1px solid #3d3833;
+  border-radius: 16px;
 }
 
-.lobby-list .muted {
-  font-size: 0.9rem;
+.lobby-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
-.lobbies {
-  width: min(34rem, 100%);
+.lobby-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.lobby-link {
+.lobby-heading strong {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.lobby-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  color: #d7f5e3;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lobby-live::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #3cba6a;
+}
+
+.lobby-meta {
+  margin: 0;
+  color: #c8bfb2;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.lobby-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lobby-actions button {
+  padding: 0.48rem 0.95rem;
+}
+
+button.lobby-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+}
+
+.lobby-new {
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
 
-.lobby-link input {
-  min-width: 0;
-  padding: 0.55rem 0.7rem;
-  font-size: 0.9rem;
-  color: #c8bfb2;
-}
-
-.lobby-link button {
-  flex: none;
-  padding: 0.5rem 0.9rem;
-}
-
-.lobby-actions {
-  display: flex;
-  gap: 0.5rem;
+.lobby-new > button.lobby-create {
+  flex: 1;
 }
 
 @media (max-width: 480px) {
@@ -1247,6 +1373,27 @@ th, td {
   font-weight: 600;
 }
 
+@media (max-width: 960px) {
+  .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .header-actions button.nav {
+    justify-content: center;
+    gap: 0;
+    width: var(--nav-size);
+    padding: 0;
+  }
+}
+
 @media (max-width: 700px) {
   .wordmark {
     height: 1.85rem;
@@ -1265,8 +1412,12 @@ th, td {
     border: 0;
   }
 
-  .header-actions button {
-    padding: 0.5rem 0.75rem;
+  .header-bar {
+    display: none;
+  }
+
+  .header-more {
+    display: block;
   }
 }
 
