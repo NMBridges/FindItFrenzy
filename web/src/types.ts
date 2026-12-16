@@ -86,6 +86,8 @@ export type Game = {
   live?: boolean;
 };
 
+export type RatingChange = { before: number | null; after: number | null };
+
 export type RoundResult = {
   game_id: string;
   round_id?: string;
@@ -101,9 +103,15 @@ export type RoundResult = {
   open_until?: string | null;
   rating_before?: number | null;
   rating_after?: number | null;
-  ratings?: Record<string, { before: number | null; after: number | null }>;
   target?: string;
   target_article?: string | null;
+};
+
+// The leaderboard applies a round's result after the round ends. Solo rounds carry no ratings.
+export type RatingsEvent = {
+  game_id: string;
+  round_id: string;
+  ratings: Record<string, RatingChange>;
 };
 
 export type Rematch = {
@@ -161,6 +169,7 @@ export type LobbyMessage =
   | ({ type: "countdown_start" } & Countdown)
   | { type: "warming_engine"; game_id?: string }
   | ({ type: "ended" } & RoundResult)
+  | ({ type: "ratings" } & RatingsEvent)
   | { type: "opponent_left"; game_id?: string; user_id?: string }
   | { type: "participants"; game_id: string; participants: Participant[] }
   | { type: "closed"; game_id?: string }
@@ -185,6 +194,7 @@ export type LobbyHandlers = {
   onWarming: () => void;
   onStarted: (message: Game) => void;
   onEnded: (message: RoundResult) => void;
+  onRatings: (message: RatingsEvent) => void;
   onOpponentLeft: (userId: string) => void;
   onParticipants: (gameId: string, participants: Participant[]) => void;
   onClosed: () => void;

@@ -1,4 +1,4 @@
-# Leaderboard service. Account ratings only. Matchup is the only caller of ApplyResult.
+# Leaderboard service. Account ratings only. Round results arrive on the leaderboard.results queue.
 FROM python:3.11-slim
 WORKDIR /app
 # Compiler and Postgres headers, used when a dependency has no wheel for this platform.
@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev &
 COPY docker/requirements-leaderboard.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY proto/leaderboard.proto proto/leaderboard.proto
-COPY common/__init__.py common/db.py common/elo.py common/
+COPY common/__init__.py common/db.py common/elo.py common/bus.py common/broker.py common/
 COPY services/__init__.py services/leaderboard.py services/
 COPY migrations migrations
 # protoc emits top-level imports. Rewrite them so the stubs live in common.gen.

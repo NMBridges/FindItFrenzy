@@ -39,23 +39,12 @@ class LeaderboardStub:
                 request_serializer=leaderboard__pb2.TopRequest.SerializeToString,
                 response_deserializer=leaderboard__pb2.TopResponse.FromString,
                 _registered_method=True)
-        self.ApplyResult = channel.unary_unary(
-                '/househunt.leaderboard.Leaderboard/ApplyResult',
-                request_serializer=leaderboard__pb2.ApplyResultRequest.SerializeToString,
-                response_deserializer=leaderboard__pb2.ApplyResultResponse.FromString,
-                _registered_method=True)
 
 
 class LeaderboardServicer:
     """Missing associated documentation comment in .proto file."""
 
     def Top(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def ApplyResult(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -68,11 +57,6 @@ def add_LeaderboardServicer_to_server(servicer, server):
                     servicer.Top,
                     request_deserializer=leaderboard__pb2.TopRequest.FromString,
                     response_serializer=leaderboard__pb2.TopResponse.SerializeToString,
-            ),
-            'ApplyResult': grpc.unary_unary_rpc_method_handler(
-                    servicer.ApplyResult,
-                    request_deserializer=leaderboard__pb2.ApplyResultRequest.FromString,
-                    response_serializer=leaderboard__pb2.ApplyResultResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -102,33 +86,6 @@ class Leaderboard:
             '/househunt.leaderboard.Leaderboard/Top',
             leaderboard__pb2.TopRequest.SerializeToString,
             leaderboard__pb2.TopResponse.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def ApplyResult(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/househunt.leaderboard.Leaderboard/ApplyResult',
-            leaderboard__pb2.ApplyResultRequest.SerializeToString,
-            leaderboard__pb2.ApplyResultResponse.FromString,
             options,
             channel_credentials,
             insecure,

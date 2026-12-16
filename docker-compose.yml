@@ -110,9 +110,13 @@ services:
     build:
       context: .
       dockerfile: docker/leaderboard.Dockerfile
-    environment: *backend
+    environment:
+      <<: *backend
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',50053),2)"]
@@ -148,7 +152,6 @@ services:
     environment:
       <<: *backend
       ACCOUNT_GRPC: account:50051
-      LEADERBOARD_GRPC: leaderboard:50053
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       REDIS_URL: redis://redis:6379/0
       LIVEKIT_URL: ws://livekit:7880
@@ -163,8 +166,6 @@ services:
       postgres:
         condition: service_healthy
       account:
-        condition: service_healthy
-      leaderboard:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

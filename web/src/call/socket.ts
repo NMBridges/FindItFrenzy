@@ -92,6 +92,9 @@ export function connectLobbySocket(access: string, lobbyId: string, handlers: Lo
       case "ended":
         handlers.onEnded(message);
         break;
+      case "ratings":
+        handlers.onRatings(message);
+        break;
       case "opponent_left":
         handlers.onOpponentLeft(message.user_id || "");
         break;

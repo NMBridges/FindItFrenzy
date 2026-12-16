@@ -25,7 +25,9 @@ from services.lobby.round import (
     add_starter,
     on_departure,
     publish_scan,
+    record_ratings,
     remember_starters,
+    retry_results,
     schedule_event,
     starters,
 )
@@ -408,6 +410,21 @@ async def _time_ended(lobby, rnd, body: dict) -> None:
     await rnd.resolve(None, "timeout")
 
 
+async def _ratings_applied(lobby, rnd, body: dict) -> None:
+    # The round is resolved by now, so it arrives with no current round.
+    try:
+        round_id = uuid.UUID(str(body.get("round_id")))
+    except ValueError:
+        return
+    ratings = (body.get("payload") or {}).get("ratings") or {}
+    await record_ratings(round_id, ratings)
+    await bus.publish_lobby(
+        lobby.id,
+        "ratings",
+        {"game_id": str(lobby.id), "round_id": str(round_id), "ratings": ratings},
+    )
+
+
 _HANDLERS = {
     "round_create": (_round_create, False),
     "rematch_vote": (_rematch_vote, False),
@@ -422,6 +439,7 @@ _HANDLERS = {
     "round_start": (_round_start, True),
     "object_found": (_object_found, True),
     "time_ended": (_time_ended, True),
+    "ratings_applied": (_ratings_applied, False),
 }
 
 
@@ -453,6 +471,10 @@ async def sweep() -> None:
                 await bus.publish_lobby(row["id"], "closed", {"game_id": str(row["id"])})
         except Exception:
             log.exception("could not close idle lobbies")
+        try:
+            await retry_results()
+        except Exception:
+            log.exception("could not retry round results")
 
 
 async def recover() -> None:

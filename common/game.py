@@ -58,7 +58,7 @@ def deadline(rnd):
     return rnd["live_at"] + timedelta(seconds=rnd["limit_seconds"])
 
 
-def ended_payload(lobby, rnd, open_until, ratings: dict, kicked_id=None) -> dict:
+def ended_payload(lobby, rnd, open_until, kicked_id=None) -> dict:
     # The scanner stores a victory frame and outline at a fixed path when the target is found.
     found = rnd["end_reason"] == "found"
     frame = f"/api/lobbies/{lobby['id']}/rounds/{rnd['id']}/frame" if found else None
@@ -77,8 +77,4 @@ def ended_payload(lobby, rnd, open_until, ratings: dict, kicked_id=None) -> dict
         "open_until": iso(open_until),
         "target": rnd["target_text"],
         "target_article": rnd["target_article"],
-        "ratings": {
-            str(user_id): {"before": before, "after": after}
-            for user_id, (before, after) in ratings.items()
-        },
     }

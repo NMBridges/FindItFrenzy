@@ -99,13 +99,12 @@ export default function App() {
     if (!currentAccess) return undefined;
 
     function resultFor(message: RoundResult): RoundResult {
-      const rating = message.ratings?.[userId];
       return {
         ...message,
         you_won: Boolean(message.you_won || (message.winner_id && message.winner_id === userId)),
         you_kicked: Boolean(message.you_kicked || (message.kicked_user_id && message.kicked_user_id === userId)),
-        rating_before: rating?.before ?? message.rating_before ?? null,
-        rating_after: rating?.after ?? message.rating_after ?? null,
+        rating_before: message.rating_before ?? null,
+        rating_after: message.rating_after ?? null,
       };
     }
 
@@ -180,6 +179,16 @@ export default function App() {
           setRematchWaiting(false);
           setRematchVoters([]);
           setStatus(result.you_won ? "You found it" : "Round over");
+        },
+        onRatings: (message) => {
+          void queryClient.invalidateQueries({ queryKey: meKey });
+          const rating = message.ratings[userId];
+          if (!rating) return;
+          setResult((current) => (
+            current && current.round_id === message.round_id
+              ? { ...current, rating_before: rating.before, rating_after: rating.after }
+              : current
+          ));
         },
         onOpponentLeft: (left) => {
           if (!left || left === userId) return;

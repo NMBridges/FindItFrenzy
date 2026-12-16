@@ -1,3 +1,4 @@
+aio-pika>=9
 grpcio>=1.68
 grpcio-tools>=1.68
 asyncpg>=0.30

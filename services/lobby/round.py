@@ -10,13 +10,14 @@ import aio_pika
 
 from common import broker, bus, db
 from common.game import ended_payload, iso
-from common.gen import leaderboard_pb2, lobby_pb2
+from common.gen import lobby_pb2
 from common.livekit import URL, rooms
 from common.redis import client
-from services.lobby import clients
 from services.lobby.lobby import Lobby
 
 log = logging.getLogger("find_it_frenzy.lobby")
+
+RESULT_RETRY_SECONDS = 10
 
 # The loop keeps only a weak reference to a task. Hold each sleep until it finishes.
 _pending: set[asyncio.Task] = set()
@@ -155,49 +156,15 @@ class Round:
                         part_ids.append(uuid.UUID(user_id))
                     except ValueError:
                         continue
-                ratings = {}
-                if lobby["kind"] == "duel" and len(part_ids) == 2 and winner_id in part_ids:
-                    result = await clients.board.ApplyResult(
-                        leaderboard_pb2.ApplyResultRequest(
-                            round_id=str(self.id),
-                            player_a=str(part_ids[0]),
-                            player_b=str(part_ids[1]),
-                            winner_id=str(winner_id),
-                            mode="duel",
-                        )
-                    )
-                    ratings = {
-                        part_ids[0]: (result.rating_a_before, result.rating_a_after),
-                        part_ids[1]: (result.rating_b_before, result.rating_b_after),
-                    }
-                elif (
-                    lobby["kind"] == "solo"
-                    and len(part_ids) == 1
-                    and reason in ("found", "timeout")
-                    and current["difficulty"]
-                ):
-                    await clients.board.ApplyResult(
-                        leaderboard_pb2.ApplyResultRequest(
-                            round_id=str(self.id),
-                            player_a=str(part_ids[0]),
-                            winner_id=str(winner_id) if reason == "found" and winner_id else "",
-                            mode="solo",
-                            difficulty=current["difficulty"],
-                        )
-                    )
                 for user_id in part_ids:
-                    before, after = ratings.get(user_id, (None, None))
                     await conn.execute(
                         """
-                        INSERT INTO round_participants (round_id, user_id, rating_before, rating_after)
-                        VALUES ($1, $2, $3, $4)
-                        ON CONFLICT (round_id, user_id) DO UPDATE
-                        SET rating_before = EXCLUDED.rating_before, rating_after = EXCLUDED.rating_after
+                        INSERT INTO round_participants (round_id, user_id)
+                        VALUES ($1, $2)
+                        ON CONFLICT (round_id, user_id) DO NOTHING
                         """,
                         self.id,
                         user_id,
-                        before,
-                        after,
                     )
                 updated = await conn.fetchrow(
                     """
@@ -210,6 +177,17 @@ class Round:
                     winner_id,
                     reason,
                 )
+                result = _result(lobby, updated, part_ids, winner_id, reason)
+                if result is not None:
+                    await conn.execute(
+                        """
+                        INSERT INTO result_outbox (round_id, body)
+                        VALUES ($1, $2::jsonb)
+                        ON CONFLICT (round_id) DO NOTHING
+                        """,
+                        self.id,
+                        json.dumps(result),
+                    )
                 # An open lobby with no round closes on its own unless someone asks for another.
                 waiting = await conn.fetchrow(
                     """
@@ -222,16 +200,107 @@ class Round:
                 )
                 lobby = waiting or lobby
         await client().delete(_starters_key(self.id))
+        if result is not None:
+            await _deliver_result(self.id, result)
         await bus.publish_lobby(
             lobby["id"],
             "ended",
-            ended_payload(lobby, updated, lobby["open_until"], ratings, kicked_id),
+            ended_payload(lobby, updated, lobby["open_until"], kicked_id),
         )
         if lobby["status"] == "open":
             await rooms.remove(lobby["id"], rooms.scanner_name(lobby["id"]))
             await rooms.metadata(lobby["id"], "idle")
         log.info("round %s ended (%s)", self.id, reason)
         return True
+
+
+def _result(lobby, rnd, part_ids, winner_id, reason: str) -> dict | None:
+    """The leaderboard's share of a resolved round, or None when it counts for no rating."""
+    if lobby["kind"] == "duel" and len(part_ids) == 2 and winner_id in part_ids:
+        return {
+            "round_id": str(rnd["id"]),
+            "lobby_id": str(lobby["id"]),
+            "mode": "duel",
+            "player_a": str(part_ids[0]),
+            "player_b": str(part_ids[1]),
+            "winner_id": str(winner_id),
+            "difficulty": "",
+        }
+    if lobby["kind"] == "solo" and len(part_ids) == 1 and reason in ("found", "timeout") and rnd["difficulty"]:
+        return {
+            "round_id": str(rnd["id"]),
+            "lobby_id": str(lobby["id"]),
+            "mode": "solo",
+            "player_a": str(part_ids[0]),
+            "player_b": "",
+            "winner_id": str(winner_id) if reason == "found" and winner_id else "",
+            "difficulty": rnd["difficulty"],
+        }
+    return None
+
+
+async def _deliver_result(round_id, result: dict) -> None:
+    """Queues a result from the outbox. A result that fails stays there for retry_results."""
+    try:
+        connection = await bus.connection()
+        channel = await connection.channel()
+        try:
+            await channel.declare_queue(broker.RESULTS_QUEUE, durable=True)
+            await channel.default_exchange.publish(
+                aio_pika.Message(
+                    body=json.dumps(result).encode(),
+                    content_type="application/json",
+                    delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                ),
+                routing_key=broker.RESULTS_QUEUE,
+            )
+        finally:
+            await channel.close()
+    except Exception:
+        log.exception("could not queue the result of round %s", round_id)
+        return
+    # The leaderboard applies a result once, so a result queued twice is harmless.
+    async with db.pool().acquire() as conn:
+        await conn.execute("DELETE FROM result_outbox WHERE round_id = $1", round_id)
+
+
+async def retry_results() -> None:
+    """Queues results that resolve could not, at most once every RESULT_RETRY_SECONDS each."""
+    async with db.pool().acquire() as conn:
+        # Claiming a row moves its attempt forward, so another lobby process skips it.
+        rows = await conn.fetch(
+            """
+            UPDATE result_outbox
+            SET attempted_at = now()
+            WHERE round_id IN (
+                SELECT round_id FROM result_outbox
+                WHERE attempted_at < now() - $1::int * interval '1 second'
+                ORDER BY attempted_at
+                LIMIT 50
+                FOR UPDATE SKIP LOCKED
+            )
+            RETURNING round_id, body
+            """,
+            RESULT_RETRY_SECONDS,
+        )
+    for row in rows:
+        await _deliver_result(row["round_id"], json.loads(row["body"]))
+
+
+async def record_ratings(round_id, ratings: dict) -> None:
+    async with db.pool().acquire() as conn:
+        for user_id, change in ratings.items():
+            await conn.execute(
+                """
+                UPDATE round_participants
+                SET rating_before = $3, rating_after = $4
+                WHERE round_id = $1 AND user_id = $2
+                """,
+                round_id,
+                uuid.UUID(user_id),
+                change["before"],
+                change["after"],
+            )
 
 
 def _info(row, kind: str, members, user_id=None) -> lobby_pb2.RoundInfo:

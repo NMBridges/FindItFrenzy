@@ -4,7 +4,6 @@ package househunt.leaderboard;
 
 service Leaderboard {
   rpc Top(TopRequest) returns (TopResponse);
-  rpc ApplyResult(ApplyResultRequest) returns (ApplyResultResponse);
 }
 
 message TopRequest {
@@ -25,22 +24,4 @@ message Rating {
 
 message TopResponse {
   repeated Rating ratings = 1;
-}
-
-message ApplyResultRequest {
-  string round_id = 1;
-  string player_a = 2;
-  string player_b = 3;
-  string winner_id = 4;
-  // "duel" or "solo". Empty is a duel.
-  string mode = 5;
-  // Solo time limit. Empty for a duel.
-  string difficulty = 6;
-}
-
-message ApplyResultResponse {
-  int32 rating_a_before = 1;
-  int32 rating_a_after = 2;
-  int32 rating_b_before = 3;
-  int32 rating_b_after = 4;
 }
