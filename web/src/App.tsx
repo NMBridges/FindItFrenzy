@@ -7,6 +7,7 @@ import { createSession, type CallSession } from "./call/session";
 import { Auth } from "./components/Auth";
 import { Header } from "./components/Header";
 import { Leaderboard } from "./components/Leaderboard";
+import { Legal, type LegalPage } from "./components/Legal";
 import { Lobbies } from "./components/Lobbies";
 import { Lobby } from "./components/Lobby";
 import { Play } from "./components/Play";
@@ -35,6 +36,8 @@ const pageMotion: Variants = {
   exit: (direction: number) => ({ opacity: 0, x: -20 * direction, transition: { duration: 0.14, ease: "easeIn" } }),
 };
 
+const LEGAL_PATHS: Record<string, Screen> = { "/privacy": "privacy", "/terms": "terms" };
+
 function problem(...sources: Array<{ isError: boolean; error: unknown } | null | undefined>) {
   for (const source of sources) {
     if (source?.isError && source.error instanceof Error) return source.error.message;
@@ -54,7 +57,8 @@ export default function App() {
   const leaveQueue = useLeaveQueue();
   const solo = useSolo();
   const credentials = useCredentials();
-  const [screen, setScreen] = useState<Screen>("lobby");
+  const [screen, setScreen] = useState<Screen>(() => LEGAL_PATHS[window.location.pathname] ?? "lobby");
+  const legalFrom = useRef<Screen>("lobby");
   const [game, setGame] = useState<Game | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [status, setStatus] = useState("Idle");
@@ -325,6 +329,12 @@ export default function App() {
   }, [sharedLobby]);
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    url.pathname = screen === "privacy" || screen === "terms" ? `/${screen}` : "/";
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [screen]);
+
+  useEffect(() => {
     if (!game && !pendingLobby.current) setSharedLobby(null);
   }, [game]);
 
@@ -503,6 +513,12 @@ export default function App() {
     else setScreen("lobby");
   }
 
+  function openLegal(page: LegalPage) {
+    legalFrom.current = screen;
+    setAccountOpen(false);
+    setScreen(page);
+  }
+
   function logout() {
     sessionRef.current?.stop();
     socketRef.current?.close();
@@ -517,8 +533,12 @@ export default function App() {
   const remaining = result?.open_until ? Math.max(0, Math.ceil((Date.parse(result.open_until) - now) / 1000)) : null;
   const error = notice || problem(guest, joinQueue, leaveQueue, solo, credentials);
   const waiting = !user && (session.isPending || guest.isPending);
-  const back = () => setScreen(game ? "play" : "lobby");
-  const page = screen === "board" || screen === "profile" ? screen : "main";
+  const back = () => {
+    const legal = screen === "privacy" || screen === "terms";
+    setScreen(legal && legalFrom.current === "profile" ? "profile" : game ? "play" : "lobby");
+  };
+  const subpage = screen === "board" || screen === "profile" || screen === "privacy" || screen === "terms";
+  const page = subpage ? screen : "main";
   const direction = page === "main" ? -1 : 1;
 
   return (
@@ -526,7 +546,7 @@ export default function App() {
       <Header
         user={user}
         wordmark={page === "main"}
-        onBack={screen === "board" || screen === "profile" ? back : undefined}
+        onBack={subpage ? back : undefined}
         onHome={home}
         onBoard={() => setScreen("board")}
         onProfile={() => setScreen("profile")}
@@ -566,7 +586,14 @@ export default function App() {
       </AnimatePresence>
       <AnimatePresence>
         {accountOpen && user?.kind !== "account" ? (
-          <Auth key="auth" login={login} register={register} onReset={resetErrors} onClose={() => setAccountOpen(false)} />
+          <Auth
+            key="auth"
+            login={login}
+            register={register}
+            onReset={resetErrors}
+            onClose={() => setAccountOpen(false)}
+            onLegal={openLegal}
+          />
         ) : null}
       </AnimatePresence>
       <AnimatePresence>
@@ -635,6 +662,7 @@ export default function App() {
                 user={user}
                 loggingOut={logoutMutation.isPending}
                 onLogout={logout}
+                onLegal={openLegal}
               />
             ) : null}
             {screen === "board" && user ? (
@@ -643,6 +671,7 @@ export default function App() {
                 onAccount={() => setAccountOpen(true)}
               />
             ) : null}
+            {screen === "privacy" || screen === "terms" ? <Legal page={screen} /> : null}
           </motion.div>
         </AnimatePresence>
       </MotionConfig>

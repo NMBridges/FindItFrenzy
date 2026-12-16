@@ -1567,6 +1567,63 @@ td:last-child {
   font-weight: 800;
 }
 
+.legal {
+  max-width: 40rem;
+  margin-inline: auto;
+  line-height: 1.6;
+}
+
+.legal h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 900;
+  text-shadow: 0 3px 0 var(--purple-950);
+}
+
+.legal h3 {
+  margin: 0.6rem 0 0;
+  color: var(--yellow);
+}
+
+.legal p {
+  margin: 0;
+}
+
+.legal-updated {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.legal-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.auth-legal {
+  font-size: 0.78rem;
+}
+
+.auth-legal button {
+  color: var(--ink);
+}
+
+.legal-links button {
+  padding: 0;
+  background: none;
+  color: var(--lavender);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.legal-links button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 @media (max-width: 960px) {
   .nav-label {
     position: absolute;

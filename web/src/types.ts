@@ -195,4 +195,4 @@ export type LobbyHandlers = {
   onUnauthorized: () => void;
 };
 
-export type Screen = "lobby" | "board" | "profile" | "play";
+export type Screen = "lobby" | "board" | "profile" | "play" | "privacy" | "terms";

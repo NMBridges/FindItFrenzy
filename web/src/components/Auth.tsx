@@ -2,12 +2,14 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Session } from "../types";
+import type { LegalPage } from "./Legal";
 
 type AuthProps = {
   login: UseMutationResult<Session, Error, { email: string; password: string }>;
   register: UseMutationResult<Session, Error, { email: string; password: string; name: string }>;
   onReset: () => void;
   onClose: () => void;
+  onLegal: (page: LegalPage) => void;
 };
 
 type Mode = "register" | "login";
@@ -31,7 +33,7 @@ const copy = {
   },
 } as const;
 
-export function Auth({ login, register, onReset, onClose }: AuthProps) {
+export function Auth({ login, register, onReset, onClose, onLegal }: AuthProps) {
   const [mode, setMode] = useState<Mode>("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -142,6 +144,14 @@ export function Auth({ login, register, onReset, onClose }: AuthProps) {
           <button type="submit" className="auth-submit" disabled={pending}>
             {pending ? text.busy : text.submit}
           </button>
+          {mode === "register" ? (
+            <p className="auth-switch auth-legal muted">
+              By signing up you agree to our{" "}
+              <button type="button" onClick={() => onLegal("privacy")}>Privacy Policy</button>
+              {" "}and{" "}
+              <button type="button" onClick={() => onLegal("terms")}>Terms of Service</button>.
+            </p>
+          ) : null}
           <p className="auth-switch muted">
             {text.other}{" "}
             <button type="button" onClick={() => setMode(mode === "login" ? "register" : "login")}>

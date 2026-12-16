@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFrame, useOutline, useRounds } from "../queries";
 import type { Profile as Player, RoundSummary } from "../types";
+import { LegalLinks, type LegalPage } from "./Legal";
 import { VictoryFrame } from "./VictoryFrame";
 
 type ProfileProps = {
   user: Player;
   loggingOut: boolean;
   onLogout: () => void;
+  onLegal: (page: LegalPage) => void;
 };
 
 const KINDS: Record<string, string> = {
@@ -29,7 +31,7 @@ const SOLO_LEVELS = [
   { value: "impossible", label: "Impossible" },
 ] as const;
 
-export function Profile({ user, loggingOut, onLogout }: ProfileProps) {
+export function Profile({ user, loggingOut, onLogout, onLegal }: ProfileProps) {
   const [modeFilter, setModeFilter] = useState<(typeof FILTERS)[number]["value"]>("");
   const [shownMode, setShownMode] = useState(modeFilter);
   const rounds = useRounds(true, modeFilter);
@@ -139,6 +141,7 @@ export function Profile({ user, loggingOut, onLogout }: ProfileProps) {
         <div ref={sentinel} />
       </div>
       <button type="button" className="secondary" onClick={onLogout} disabled={loggingOut}>Log out</button>
+      <LegalLinks onOpen={onLegal} />
       {open ? <RoundView round={open} onClose={() => setOpen(null)} /> : null}
     </section>
   );
