@@ -15,9 +15,9 @@ SCAN_INTERVAL = 1 / SCAN_HZ if SCAN_HZ > 0 else 0
 class ObjectModel(FrameModel):
     def __init__(self, detect=None):
         if detect is None:
-            from services.scanner.engines import ObjectEngine
+            from services.scanner.segmenters import build_segmenter
 
-            detect = ObjectEngine().detect
+            detect = build_segmenter().detect
         self.detect = detect
         self.states: dict[str, ScanState] = {}
         self.next_at: dict[str, float] = {}

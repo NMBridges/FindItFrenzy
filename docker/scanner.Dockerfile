@@ -6,8 +6,9 @@ WORKDIR /app
 # CLIP is a git repository. OpenCV's wheel loads libxcb even in the headless build.
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates libxcb1 libglib2.0-0 libgl1 \
  && rm -rf /var/lib/apt/lists/*
-COPY requirements-worker.txt requirements-nsfw.txt ./
+COPY requirements-worker.txt requirements-nsfw.txt requirements-sam3.txt ./
 ARG INFERENCE_MODE=local
+ARG SEGMENTER=yoloe
 # Frames, the queue, and the Modal client. Local weights are not part of this layer.
 RUN pip install --no-cache-dir \
     "numpy>=2" \
@@ -22,6 +23,7 @@ RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
       pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
       && pip install --no-cache-dir -r requirements-worker.txt -r requirements-nsfw.txt \
       && pip install --no-cache-dir --no-deps "ultralytics>=8.4" \
+      && if [ "$SEGMENTER" = "sam3" ]; then pip install --no-cache-dir -r requirements-sam3.txt; fi \
       && python -c "import cv2, clip; from ultralytics import YOLOE; YOLOE('yoloe-26x-seg.pt')"; \
     else \
       echo "INFERENCE_MODE must be local or modal, got '$INFERENCE_MODE'" >&2; \
@@ -32,4 +34,5 @@ COPY proto proto
 COPY services services
 ENV PYTHONPATH=/app
 ENV INFERENCE_MODE=$INFERENCE_MODE
+ENV SEGMENTER=$SEGMENTER
 CMD ["python", "-m", "services.scanner.worker"]

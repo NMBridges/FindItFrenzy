@@ -63,7 +63,22 @@ trap cleanup EXIT INT TERM
 "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 --reload --reload-dir services --reload-dir common &
 "$python" -m dashboard &
 
+if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
+  token_line=$(grep -E '^[[:space:]]*(export[[:space:]]+)?HF_TOKEN=' .env | tail -n 1 || true)
+  if [[ -n "$token_line" ]]; then
+    token_value=${token_line#*=}
+    token_value=${token_value#"${token_value%%[![:space:]]*}"}
+    token_value=${token_value%"${token_value##*[![:space:]]}"}
+    token_value=${token_value#\"}
+    token_value=${token_value%\"}
+    token_value=${token_value#\'}
+    token_value=${token_value%\'}
+    export HF_TOKEN="$token_value"
+  fi
+fi
+
 export INFERENCE_MODE="${INFERENCE_MODE:-local}"
+export SEGMENTER="${SEGMENTER:-sam3}"
 inference_mode="$INFERENCE_MODE"
 if ! "$python" -c "import modal" >/dev/null 2>&1; then
   echo "installing the modal client into .venv"
@@ -76,6 +91,10 @@ if [[ "$inference_mode" == "local" ]]; then
     "$python" -m pip install -r requirements-worker.txt -r requirements-nsfw.txt
     "$python" -m pip install --no-deps "ultralytics>=8.4"
   fi
+  if [[ "$SEGMENTER" == "sam3" ]] && ! "$python" -c "from transformers import Sam3Model, Sam3Processor" >/dev/null 2>&1; then
+    echo "installing SAM3 support into .venv"
+    "$python" -m pip install -r requirements-sam3.txt
+  fi
 elif [[ "$inference_mode" == "modal" ]]; then
   if [[ -z "${MODAL_TOKEN_ID:-}" || -z "${MODAL_TOKEN_SECRET:-}" ]]; then
     echo "INFERENCE_MODE=modal requires MODAL_TOKEN_ID and MODAL_TOKEN_SECRET" >&2
@@ -85,7 +104,7 @@ else
   echo "INFERENCE_MODE must be local or modal" >&2
   exit 1
 fi
-echo "scanner inference: $inference_mode"
+echo "scanner inference: $inference_mode ($SEGMENTER)"
 "$python" -m services.scanner.worker &
 
 npm run dev --prefix web -- --host 0.0.0.0 &

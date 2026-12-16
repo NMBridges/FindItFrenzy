@@ -302,7 +302,9 @@ async def serve(models: list[FrameModel], store: Minio, prepare=None) -> None:
 def load_models() -> tuple[list[FrameModel], Callable[[], None] | None]:
     mode = os.environ.get("INFERENCE_MODE", "local").strip().lower()
     if mode == "local":
-        log.info("scanner inference local")
+        from services.scanner.segmenters import segmenter_name
+
+        log.info("scanner inference local segmenter %s", segmenter_name())
         return [ObjectModel(), NSFWModel()], None
     if mode == "modal":
         remote = ModalScanner()

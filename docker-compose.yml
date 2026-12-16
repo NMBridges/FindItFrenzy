@@ -186,13 +186,19 @@ services:
       dockerfile: docker/scanner.Dockerfile
       args:
         INFERENCE_MODE: ${INFERENCE_MODE:-local}
+        SEGMENTER: ${SEGMENTER:-yoloe}
     environment:
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       STORAGE_ENDPOINT: minio:9000
       STORAGE_ACCESS_KEY: house
       STORAGE_SECRET_KEY: househunt-secret
       STORAGE_BUCKET: finditfrenzy
-      CONFIDENCE: ${CONFIDENCE:-0.25}
+      SEGMENTER: ${SEGMENTER:-yoloe}
+      YOLOE_MODEL: ${YOLOE_MODEL:-yoloe-26x-seg.pt}
+      YOLOE_CONFIDENCE: ${YOLOE_CONFIDENCE:-0.25}
+      SAM3_MODEL: ${SAM3_MODEL:-facebook/sam3}
+      SAM3_CONFIDENCE: ${SAM3_CONFIDENCE:-0.5}
+      HF_TOKEN: ${HF_TOKEN:-}
       FRAME_DIFF_THRESHOLD: ${FRAME_DIFF_THRESHOLD:-8}
       SCAN_HZ: ${SCAN_HZ:-4}
       OBJECT_WINDOW: ${OBJECT_WINDOW:-3}

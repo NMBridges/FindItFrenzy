@@ -1,0 +1,3 @@
+# Meta SAM 3 (facebook/sam3) is in Transformers 5. Install this when SEGMENTER=sam3.
+# The NSFW classifier can stay on Transformers 4.x until then.
+transformers>=5.0
