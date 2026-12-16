@@ -40,6 +40,11 @@ type PlayProps = {
 export function Play({ game, userId, result, remaining, starting, rematchWaiting, rematchVoters, leftIds, warming, audioBlocked, onEnableAudio, onFlipCamera, trace, onPruneTrace, onRematch, onRequeue, onAgain, onMenu }: PlayProps) {
   const [tick, setTick] = useState(Date.now());
   const [difficulty, setDifficulty] = useState(game.difficulty || "medium");
+  const [syncedDifficulty, setSyncedDifficulty] = useState(game.difficulty);
+  if (game.difficulty && syncedDifficulty !== game.difficulty) {
+    setSyncedDifficulty(game.difficulty);
+    setDifficulty(game.difficulty);
+  }
   const frame = useFrame(result?.frame_url);
   const outline = useOutline(result?.outline_url);
   const solo = Boolean(game.solo);
