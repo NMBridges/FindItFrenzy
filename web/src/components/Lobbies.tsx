@@ -2,6 +2,7 @@ import { MotionConfig, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useCreateLobby, useLobbies } from "../queries";
 import type { LobbySummary } from "../types";
+import { TimePicker } from "./TimePicker";
 
 type LobbiesProps = {
   onConnect: (lobby: LobbySummary) => void;
@@ -33,6 +34,7 @@ function detail(lobby: LobbySummary) {
 export function Lobbies({ onConnect, onClose }: LobbiesProps) {
   const lobbies = useLobbies(true);
   const create = useCreateLobby();
+  const [difficulty, setDifficulty] = useState("easy");
   const rows = lobbies.data?.lobbies || [];
 
   useEffect(() => {
@@ -74,17 +76,20 @@ export function Lobbies({ onConnect, onClose }: LobbiesProps) {
             <h2 id="lobbies-title">Your lobbies</h2>
             <p className="muted">Lobbies you belong to that are still open.</p>
           </div>
-          <button
-            type="button"
-            className="secondary lobby-create"
-            disabled={create.isPending}
-            onClick={() => {
-              create.reset();
-              create.mutate();
-            }}
-          >
-            {create.isPending ? "Creating…" : "Create lobby"}
-          </button>
+          <div className="solo-row">
+            <button
+              type="button"
+              className="secondary lobby-create"
+              disabled={create.isPending}
+              onClick={() => {
+                create.reset();
+                create.mutate(difficulty);
+              }}
+            >
+              {create.isPending ? "Creating…" : "Create lobby"}
+            </button>
+            <TimePicker value={difficulty} onChange={setDifficulty} label="Round time limit" />
+          </div>
           {create.isError ? (
             <p className="auth-error" role="alert">
               {create.error instanceof Error ? create.error.message : "Could not create the lobby."}

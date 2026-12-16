@@ -104,7 +104,8 @@ export const api = {
     return request<Leaderboard>(`/api/leaderboard?${params}`);
   },
   lobbies: () => request<LobbyList>("/api/lobbies"),
-  createLobby: () => request<{ lobby_id: string }>("/api/lobbies", { method: "POST" }),
+  createLobby: (difficulty: string) =>
+    request<{ lobby_id: string }>("/api/lobbies", { method: "POST", body: JSON.stringify({ difficulty }) }),
   credentials: (lobbyId: string) => request<{ url: string; token: string }>(`/api/lobbies/${lobbyId}/credentials`, { method: "POST" }),
   frame: (url: string) => authorizedBlob(url),
   outline: (url: string) => request<Outline>(url),

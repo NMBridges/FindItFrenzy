@@ -114,13 +114,16 @@ async def close_watch(stream, pending) -> None:
     await stream.aclose()
 
 
-async def watch(routing_keys: list[str]):
+async def watch(routing_keys: list[str], bound: asyncio.Event | None = None):
+    """Yields what is published to the keys. `bound` is set once nothing more can be missed."""
     conn = await connection()
     channel = await conn.channel()
     topic = await channel.declare_exchange(EXCHANGE, ExchangeType.TOPIC, durable=True)
     queue = await channel.declare_queue(exclusive=True, auto_delete=True)
     for key in routing_keys:
         await queue.bind(topic, routing_key=key)
+    if bound is not None:
+        bound.set()
     try:
         async with queue.iterator() as messages:
             async for message in messages:

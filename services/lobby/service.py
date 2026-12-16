@@ -2,11 +2,12 @@ import asyncio
 import json
 import logging
 import uuid
+from datetime import timedelta
 
 import grpc
 
 from common import bus, db
-from common.game import iso
+from common.game import COUNTDOWN_SECONDS, SOLO_LIMITS, iso, play_payload
 from common.gen import lobby_pb2, lobby_pb2_grpc
 from common.livekit import PUBLIC_URL, rooms
 from services.lobby.lobby import Lobby
@@ -75,10 +76,42 @@ def _info(lobby: Lobby, participants: set[str]) -> lobby_pb2.LobbyInfo:
     )
 
 
-async def _events(routing_keys: list[str], context):
-    stream = bus.watch(routing_keys)
-    pending = None
+async def _catch_up(lobby_id) -> list[dict]:
+    """The events a watcher would have seen had they been there since the current round began."""
+    lobby = await Lobby.find(lobby_id)
+    rnd = await Round.current(lobby_id)
+    if lobby is None or rnd is None:
+        return []
+    row = rnd.row
+    play = play_payload(lobby.row, row, await lobby.members())
+    events = [{"kind": "round", "payload": play}]
+    if row["status"] == "counting_down":
+        starts_at = row["counting_down_at"] + timedelta(seconds=COUNTDOWN_SECONDS)
+        events.append(
+            {
+                "kind": "countdown_start",
+                "payload": {"game_id": str(lobby_id), "round_id": str(rnd.id), "starts_at": iso(starts_at)},
+            }
+        )
+    elif row["status"] == "live":
+        events.append({"kind": "started", "payload": play})
+    return events
+
+
+async def _events(routing_keys: list[str], context, catch_up=None):
+    bound = asyncio.Event()
+    stream = bus.watch(routing_keys, bound)
+    pending = asyncio.create_task(stream.__anext__())
     try:
+        if catch_up is not None:
+            # Read the state only after the queue is bound, so no event falls between the two.
+            waiter = asyncio.create_task(bound.wait())
+            try:
+                await asyncio.wait({waiter, pending}, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                waiter.cancel()
+            for body in await catch_up():
+                yield body
         while not context.cancelled():
             if pending is None:
                 pending = asyncio.create_task(stream.__anext__())
@@ -106,6 +139,8 @@ class LobbyService(lobby_pb2_grpc.LobbyServicer):
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
         if not user_ids:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "A lobby needs a player.")
+        if request.kind == "open" and request.difficulty and request.difficulty not in SOLO_LIMITS:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Unknown difficulty.")
         lobby = await Lobby.create(request.kind, request.pool or None, user_ids, request.difficulty or None)
         await rooms.create(lobby.id)
         log.info("lobby %s %s", lobby.id, request.kind)
@@ -146,7 +181,7 @@ class LobbyService(lobby_pb2_grpc.LobbyServicer):
         if lobby is None or not await lobby.is_member(user_id):
             await context.abort(grpc.StatusCode.NOT_FOUND, "Lobby not found.")
         keys = [f"lobby.{lobby_id}", f"lobby.{lobby_id}.user.{user_id}"]
-        async for body in _events(keys, context):
+        async for body in _events(keys, context, lambda: _catch_up(lobby_id)):
             yield lobby_pb2.GameEvent(type=body.get("kind") or "", payload_json=json.dumps(body.get("payload") or {}))
 
     async def CanViewVictoryImage(self, request, context):

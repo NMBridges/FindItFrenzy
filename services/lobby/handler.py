@@ -4,7 +4,16 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from common import bus, db
-from common.game import COUNTDOWN_SECONDS, SOLO_LIMITS, deadline, iso, play_payload
+from common.game import (
+    COUNTDOWN_SECONDS,
+    DUEL_LIMIT,
+    OPEN_DIFFICULTY,
+    SOLO_LIMITS,
+    deadline,
+    iso,
+    participants_payload,
+    play_payload,
+)
 from common.gen import account_pb2
 from common.livekit import rooms
 from common.llm import generator
@@ -13,6 +22,7 @@ from services.lobby import clients
 from services.lobby.lobby import Lobby
 from services.lobby.round import (
     Round,
+    add_starter,
     on_departure,
     publish_scan,
     remember_starters,
@@ -95,15 +105,17 @@ async def _create_round(lobby, body: dict) -> None:
             return
     payload = body.get("payload") or {}
     difficulty = payload.get("difficulty") or None
-    limit = None
-    if row["kind"] == "solo":
+    if row["kind"] == "duel":
+        difficulty = None
+        limit = DUEL_LIMIT
+    else:
         difficulty = difficulty or await lobby.voted_difficulty() or await Round.last_difficulty(lobby.id)
+        if row["kind"] == "open":
+            difficulty = difficulty or OPEN_DIFFICULTY
         limit = SOLO_LIMITS.get(difficulty)
         if limit is None:
-            log.warning("solo lobby %s has no difficulty", lobby.id)
+            log.warning("%s lobby %s has no difficulty", row["kind"], lobby.id)
             return
-    else:
-        difficulty = None
     try:
         target = await generator().choose_target()
     except Exception:
@@ -184,6 +196,12 @@ async def _user_joined(lobby, rnd, body: dict) -> None:
     if not await lobby.is_member(user_id):
         return
     await lobby.participant_joined(user_id)
+    if rnd is not None and rnd.row["status"] == "live":
+        # Earlier states take their starters from the call when the round goes live.
+        await add_starter(rnd.id, user_id)
+    # The scanner reads a player only once they are admitted, so a find always has a starter behind it.
+    await rooms.admit(lobby.id, str(user_id))
+    await bus.publish_lobby(lobby.id, "participants", participants_payload(lobby.id, await lobby.members()))
     async with db.pool().acquire() as conn:
         row = await conn.fetchrow("SELECT * FROM lobbies WHERE id = $1", lobby.id)
         played = await conn.fetchval("SELECT 1 FROM rounds WHERE lobby_id = $1 LIMIT 1", lobby.id)

@@ -264,12 +264,10 @@ async def publish_scan(round_id) -> bool:
         )
         if rnd is None:
             return False
-        members = await conn.fetch("SELECT user_id FROM lobby_members WHERE lobby_id = $1", rnd["lobby_id"])
     lobby_id = rnd["lobby_id"]
     job = {
         "lobby_id": str(lobby_id),
         "round_id": str(round_id),
-        "players": [str(row["user_id"]) for row in members],
         "target": rnd["target_text"] or "",
         "url": URL,
         "token": rooms.token(rooms.scanner_name(lobby_id), str(lobby_id), hidden=True, publish=False),
@@ -306,6 +304,10 @@ async def remember_starters(round_id, user_ids) -> None:
     await client().delete(key)
     if user_ids:
         await client().sadd(key, *user_ids)
+
+
+async def add_starter(round_id, user_id) -> None:
+    await client().sadd(_starters_key(round_id), str(user_id))
 
 
 async def starters(round_id) -> set[str]:

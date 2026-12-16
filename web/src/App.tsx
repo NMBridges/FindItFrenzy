@@ -178,6 +178,14 @@ export default function App() {
           setLeftIds((current) => current.includes(left) ? current : [...current, left]);
           setStatus("Your opponent left");
         },
+        onParticipants: (gameId, participants) => {
+          // Someone joined the call, possibly mid-round or after having left.
+          setGame((current) => (current && current.game_id === gameId ? { ...current, participants } : current));
+          setLeftIds((current) => {
+            const next = current.filter((id) => !participants.some((person) => person.user_id === id));
+            return next.length === current.length ? current : next;
+          });
+        },
         onRematch: (message) => {
           setRematchVoters(message.voters);
           setRematchWaiting(message.voters.includes(userId));

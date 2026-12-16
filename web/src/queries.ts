@@ -62,7 +62,7 @@ export function useLobbies(enabled: boolean) {
 export function useCreateLobby() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: api.createLobby,
+    mutationFn: (difficulty: string) => api.createLobby(difficulty),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: lobbiesKey }),
   });
 }

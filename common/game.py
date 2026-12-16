@@ -6,8 +6,13 @@ SOLO_LIMITS = {
     "medium": 60,
     "easy": 120,
 }
+DUEL_LIMIT = 120
+# An open lobby picks one of the solo limits. This is the one it gets when it picks none.
+OPEN_DIFFICULTY = "easy"
 OPEN_ROOM = timedelta(minutes=5)
 COUNTDOWN_SECONDS = 3
+# Call metadata of a participant the lobby has admitted. The scanner reads nobody else.
+PLAYER = "player"
 REMATCH_TTL = 600
 
 
@@ -17,11 +22,18 @@ def iso(value):
     return value.isoformat()
 
 
+def participants_payload(lobby_id, members) -> dict:
+    return {
+        "game_id": str(lobby_id),
+        "participants": [
+            {"user_id": str(row["user_id"]), "display_name": row["display_name"] or "Player"}
+            for row in members
+        ],
+    }
+
+
 def play_payload(lobby, rnd, members) -> dict:
-    participants = [
-        {"user_id": str(row["user_id"]), "display_name": row["display_name"] or "Player"}
-        for row in members
-    ]
+    participants = participants_payload(lobby["id"], members)["participants"]
     payload = {
         "game_id": str(lobby["id"]),
         "round_id": str(rnd["id"]),
@@ -34,6 +46,7 @@ def play_payload(lobby, rnd, members) -> dict:
     }
     if rnd["difficulty"]:
         payload["difficulty"] = rnd["difficulty"]
+    if rnd["limit_seconds"] is not None:
         payload["limit_seconds"] = rnd["limit_seconds"]
         payload["deadline_at"] = iso(deadline(rnd))
     return payload

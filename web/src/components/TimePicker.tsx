@@ -24,12 +24,14 @@ export function TimePicker({
   variant = "clock",
   active = false,
   onOpen,
+  label = "Solo time limit",
 }: {
   value: string;
   onChange: (value: string) => void;
   variant?: "clock" | "filter";
   active?: boolean;
   onOpen?: () => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function TimePicker({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-pressed={variant === "filter" ? active : undefined}
-        aria-label={variant === "filter" ? (active ? `Solo, ${current.label}, ${current.seconds} seconds` : "Solo") : `Solo time limit: ${current.label}, ${current.seconds} seconds`}
+        aria-label={variant === "filter" ? (active ? `Solo, ${current.label}, ${current.seconds} seconds` : "Solo") : `${label}: ${current.label}, ${current.seconds} seconds`}
         onClick={() => {
           onOpen?.();
           setOpen((shown) => (variant === "filter" && !active ? true : !shown));
@@ -111,7 +113,7 @@ export function TimePicker({
           <motion.div
             className="time-menu"
             role="menu"
-            aria-label="Solo time limit"
+            aria-label={label}
             variants={menuMotion}
             initial="closed"
             animate="open"

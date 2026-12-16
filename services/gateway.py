@@ -62,6 +62,11 @@ class SoloBody(BaseModel):
     difficulty: str
 
 
+class LobbyBody(BaseModel):
+    # Names the time limit of an open lobby's rounds. Empty takes the default.
+    difficulty: str = ""
+
+
 def limit(key: str, count: int, window: float = 60) -> None:
     now = time.time()
     bucket = HITS[key]
@@ -312,12 +317,20 @@ async def list_lobbies(request: Request):
 
 
 @api.post("/lobbies")
-async def create_lobby(request: Request):
+async def create_lobby(request: Request, body: LobbyBody | None = None):
     claims = bearer(request)
     if claims.get("kind") != "account":
         raise HTTPException(status_code=403, detail="Create an account to make a lobby.")
     limit(f"lobby:{claims['sub']}", 10)
-    created = await rpc(app.state.lobby.Create(lobby_pb2.CreateRequest(kind="open", user_ids=[claims["sub"]])))
+    created = await rpc(
+        app.state.lobby.Create(
+            lobby_pb2.CreateRequest(
+                kind="open",
+                user_ids=[claims["sub"]],
+                difficulty=body.difficulty if body else "",
+            )
+        )
+    )
     return {"lobby_id": created.lobby_id}
 
 

@@ -162,7 +162,9 @@ export type LobbyMessage =
   | { type: "warming_engine"; game_id?: string }
   | ({ type: "ended" } & RoundResult)
   | { type: "opponent_left"; game_id?: string; user_id?: string }
-  | { type: "closed"; game_id?: string }  | { type: "error"; detail: string }
+  | { type: "participants"; game_id: string; participants: Participant[] }
+  | { type: "closed"; game_id?: string }
+  | { type: "error"; detail: string }
   | ({ type: "rematch" } & Rematch)
   | FrameEvent
   | ScanEvent;
@@ -184,6 +186,7 @@ export type LobbyHandlers = {
   onStarted: (message: Game) => void;
   onEnded: (message: RoundResult) => void;
   onOpponentLeft: (userId: string) => void;
+  onParticipants: (gameId: string, participants: Participant[]) => void;
   onClosed: () => void;
   onRematch: (message: Rematch) => void;
   onFrame: (message: FrameEvent) => void;

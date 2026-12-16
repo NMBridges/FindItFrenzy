@@ -10,8 +10,15 @@ type VictoryFrameProps = {
   found?: string;
   // The article that goes with the found object, if it takes one.
   article?: string | null;
+  // Drains the colour from everything but the outlined object. Set for viewers who did not win.
+  grayscale?: boolean;
 };
 
+const ENTRANCE = {
+  initial: { opacity: 0, scale: 1.08 },
+  animate: { opacity: 1, scale: 1 },
+  transition: { duration: 0.55, ease: "easeOut" },
+} as const;
 const CAPTIONS_KEY = "finditfrenzy.captions";
 const NO_MASK: number[][] = [];
 const COPY_LABELS = {
@@ -21,15 +28,16 @@ const COPY_LABELS = {
   failed: "Couldn’t copy",
 };
 
+// Captions show unless the viewer has switched them off.
 function storedCaptions() {
   try {
-    return window.localStorage.getItem(CAPTIONS_KEY) === "on";
+    return window.localStorage.getItem(CAPTIONS_KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 
-export function VictoryFrame({ frame, outline, found, article = null }: VictoryFrameProps) {
+export function VictoryFrame({ frame, outline, found, article = null, grayscale = false }: VictoryFrameProps) {
   const [url, setUrl] = useState("");
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [captions, setCaptions] = useState(storedCaptions);
@@ -47,6 +55,7 @@ export function VictoryFrame({ frame, outline, found, article = null }: VictoryF
   const mask = outline?.mask ?? NO_MASK;
   const points = maskVertices(mask);
   const polygon = points.length >= 3 ? points.map((point) => `${point[0]},${point[1]}`).join(" ") : "";
+  const clip = points.length >= 3 ? `polygon(${points.map((point) => `${point[0] * 100}% ${point[1] * 100}%`).join(", ")})` : "";
   const caption = found && captions ? found : null;
 
   function toggleCaptions() {
@@ -76,11 +85,16 @@ export function VictoryFrame({ frame, outline, found, article = null }: VictoryF
       <motion.img
         src={url}
         alt="Winning frame"
+        className={grayscale ? "gray" : undefined}
         onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-        initial={{ opacity: 0, scale: 1.08 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.55, ease: "easeOut" }}
+        {...ENTRANCE}
       />
+      {grayscale && clip ? (
+        // A colour copy of the frame, cut to the object. The cut sits on the wrapper so it stays put while the picture scales in.
+        <div className="victory-color" style={{ clipPath: clip }} aria-hidden="true">
+          <motion.img src={url} alt="" {...ENTRANCE} />
+        </div>
+      ) : null}
       {polygon ? (
         <svg className="victory-mask" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
           <motion.polygon

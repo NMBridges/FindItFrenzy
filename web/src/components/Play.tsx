@@ -77,6 +77,17 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
     animate: present ? { y: 0, scale: 1 } : { y: 14, scale: 0.985 },
     transition: { duration: 0.26, ease: "easeIn" },
   } as const;
+  // Only a round that ended with the target found has a victory frame. The rest get a modal without one.
+  const framed = Boolean(result?.frame_url);
+  const verdict = framed
+    ? result?.you_won ? "You found it!" : "They found it!"
+    : result?.end_reason === "timeout" ? "Time’s up!" : result?.you_won ? "You win!" : "Round over";
+  // A win without a frame is a win by default: everyone else left or was removed.
+  const verdictNote = !framed && result?.you_won
+    ? others.length > 1
+      ? "Everyone else left the game."
+      : result.end_reason === "kicked" ? "Your opponent was removed." : "Your opponent left the game."
+    : null;
   const actions = (
     <div className="result-actions">
       <div className="again">
@@ -145,7 +156,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
         </motion.aside>
       ) : null}
       <AnimatePresence>
-        {frame.data && present ? (
+        {result && present && (frame.data || !framed) ? (
           <motion.div
             className="overlay"
             initial={{ opacity: 0 }}
@@ -154,7 +165,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             transition={{ duration: 0.2 }}
           >
             <motion.div
-              className="card result"
+              className={framed ? "card result" : "card result plain"}
               initial={{ opacity: 0, y: 28, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.92, transition: { duration: 0.2, ease: "easeIn" } }}
@@ -166,14 +177,18 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
                 animate={{ opacity: 1, scale: 1, rotate: result?.you_won ? -2 : 0 }}
                 transition={{ type: "spring", stiffness: 320, damping: 15, delay: 0.3 }}
               >
-                {result?.you_won ? "You found it!" : "They found it!"}
+                {verdict}
               </motion.h2>
-              <VictoryFrame
-                frame={frame.data}
-                outline={outline.data ?? null}
-                found={result?.you_won ? result.target || game.target : undefined}
-                article={result?.target ? result.target_article : game.target_article}
-              />
+              {verdictNote ? <p className="verdict-note muted">{verdictNote}</p> : null}
+              {frame.data ? (
+                <VictoryFrame
+                  frame={frame.data}
+                  outline={outline.data ?? null}
+                  found={result.you_won ? result.target || game.target : undefined}
+                  article={result.target ? result.target_article : game.target_article}
+                  grayscale={!result.you_won}
+                />
+              ) : null}
               {actions}
             </motion.div>
           </motion.div>

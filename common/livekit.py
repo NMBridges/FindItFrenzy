@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from livekit import api
 
+from common.game import PLAYER
+
 log = logging.getLogger("find_it_frenzy.livekit")
 
 URL = os.environ.get("LIVEKIT_URL", "ws://127.0.0.1:7880")
@@ -71,6 +73,18 @@ class Rooms:
             )
         except Exception:
             log.exception("could not remove %s from %s", identity, lobby_id)
+        finally:
+            await client.aclose()
+
+    async def admit(self, lobby_id, identity: str) -> None:
+        """Marks a participant as a player. Only the server can set this, so the scanner trusts it."""
+        client = self._client()
+        try:
+            await client.room.update_participant(
+                api.UpdateParticipantRequest(room=str(lobby_id), identity=identity, metadata=PLAYER)
+            )
+        except Exception:
+            log.exception("could not admit %s to %s", identity, lobby_id)
         finally:
             await client.aclose()
 

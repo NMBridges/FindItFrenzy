@@ -95,6 +95,9 @@ export function connectLobbySocket(access: string, lobbyId: string, handlers: Lo
       case "opponent_left":
         handlers.onOpponentLeft(message.user_id || "");
         break;
+      case "participants":
+        handlers.onParticipants(message.game_id, message.participants);
+        break;
       case "closed":
         handlers.onClosed();
         break;

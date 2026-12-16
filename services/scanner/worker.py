@@ -14,6 +14,7 @@ from livekit import rtc
 from minio import Minio
 
 from common import broker, bus, picture
+from common.game import PLAYER
 from common.store import bucket, connect
 from common.observe import note_scan_latency
 from services.scanner.modal_client import ModalScanner
@@ -50,7 +51,6 @@ class Scanner:
             log.info("warming modal for round %s", job.get("round_id"))
             await bus.publish_lobby(lobby_id, "warming_engine", {"game_id": lobby_id})
             await asyncio.to_thread(self.prepare)
-        players = {str(user_id) for user_id in job["players"]}
         round_id = str(job["round_id"])
         target = str(job.get("target") or "")
         secret = str(job["secret"])
@@ -74,12 +74,22 @@ class Scanner:
         @room.on("track_published")
         def on_published(publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant):
             self.watch(
-                room, participant, publication, players, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
+                room, participant, publication, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
             )
+
+        @room.on("participant_metadata_changed")
+        def on_admitted(participant: rtc.Participant, _old, _new):
+            # Someone who joins mid-round publishes before the lobby admits them.
+            if not isinstance(participant, rtc.RemoteParticipant):
+                return
+            for publication in participant.track_publications.values():
+                self.watch(
+                    room, participant, publication, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
+                )
 
         @room.on("track_subscribed")
         def on_subscribed(track: rtc.Track, publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant):
-            if track.kind != rtc.TrackKind.KIND_VIDEO or participant.identity not in players:
+            if track.kind != rtc.TrackKind.KIND_VIDEO or participant.metadata != PLAYER:
                 return
             prefer_medium(publication)
             self.read_track(
@@ -92,7 +102,7 @@ class Scanner:
         for participant in list(room.remote_participants.values()):
             for publication in participant.track_publications.values():
                 self.watch(
-                    room, participant, publication, players, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
+                    room, participant, publication, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
                 )
         log.info("scanner in %s round %s", lobby_id, round_id)
         try:
@@ -107,8 +117,8 @@ class Scanner:
         if errors:
             raise errors[0]
 
-    def watch(self, room, participant, publication, players, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors) -> None:
-        if participant.identity not in players or publication.kind != rtc.TrackKind.KIND_VIDEO:
+    def watch(self, room, participant, publication, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors) -> None:
+        if participant.metadata != PLAYER or publication.kind != rtc.TrackKind.KIND_VIDEO:
             return
         prefer_medium(publication)
         if not publication.subscribed:
@@ -121,11 +131,12 @@ class Scanner:
         if track is None or track.kind != rtc.TrackKind.KIND_VIDEO or user_id in started:
             return
         started.add(user_id)
-        tasks.append(
-            asyncio.create_task(
-                self.recv(user_id, track, lobby_id, round_id, target, secret, live, done, reporting, errors)
-            )
+        task = asyncio.create_task(
+            self.recv(user_id, track, lobby_id, round_id, target, secret, live, done, reporting, errors)
         )
+        # A track ends when its player leaves. Forget them so the track they return with is read.
+        task.add_done_callback(lambda _task: started.discard(user_id))
+        tasks.append(task)
 
     async def recv(self, user_id, track, lobby_id, round_id, target, secret, live, done, reporting, errors) -> None:
         session = ScanSession(lobby_id, round_id, user_id, target)
