@@ -5,8 +5,6 @@ metadata:
   labels:
     {{- include "cell.labels" . | nindent 4 }}
 data:
-  CELL_ID: {{ .Values.cell.id | quote }}
-  CELL_REGION: {{ .Values.cell.region | quote }}
   CELL_GATEWAY_URL: {{ .Values.cell.gatewayUrl | quote }}
   CELL_INTERNAL_URL: {{ .Values.cell.internalUrl | quote }}
   GLOBAL_INTERNAL_URL: {{ .Values.cell.globalInternalUrl | quote }}

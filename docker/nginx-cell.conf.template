@@ -15,7 +15,8 @@ http {
   }
 
   server {
-    listen ${PORT};
+    # IPv4 and IPv6, since Railway's private network may be IPv6 only.
+    listen [::]:${PORT} ipv6only=off;
 
     # Lobby sockets and the region ping.
     location /cell/ {

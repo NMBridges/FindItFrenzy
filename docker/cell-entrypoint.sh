@@ -22,10 +22,13 @@ export CELL_GATEWAY_PORT
 export LIVEKIT_WEBHOOK_PORT="${LIVEKIT_WEBHOOK_PORT:-8092}"
 export LIVEKIT_HTTP_URL="${LIVEKIT_HTTP_URL:-http://127.0.0.1:7880}"
 export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
-# Players and the global layer both reach this cell at its public domain unless told otherwise.
+# Players reach this cell at its public domain. The global layer, in the same Railway project and
+# environment, reaches it over the private network, which is plain HTTP to nginx's port.
 if [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
   export CELL_GATEWAY_URL="${CELL_GATEWAY_URL:-https://$RAILWAY_PUBLIC_DOMAIN}"
-  export CELL_INTERNAL_URL="${CELL_INTERNAL_URL:-https://$RAILWAY_PUBLIC_DOMAIN}"
+fi
+if [ -n "${RAILWAY_PRIVATE_DOMAIN:-}" ]; then
+  export CELL_INTERNAL_URL="${CELL_INTERNAL_URL:-http://$RAILWAY_PRIVATE_DOMAIN:$PORT}"
 fi
 
 envsubst '${PORT} ${CELL_GATEWAY_PORT} ${LIVEKIT_WEBHOOK_PORT} ${LIVEKIT_HTTP_URL}' \

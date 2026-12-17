@@ -1,11 +1,11 @@
-# One release per cell, e.g.
+# One release per cell, each in its own namespace, e.g.
 #   helm install naw-2 deploy/helm/cell -n cell-naw-2 --create-namespace -f naw-2.yaml
+# The cell's id is its AWS region and namespace (us-west-2-cell-naw-2), and its region is the AWS
+# region, so pods need AWS_REGION (IRSA and EKS Pod Identity set it) or instance metadata.
 # Postgres (RDS), RabbitMQ (Amazon MQ or the RabbitMQ operator) and LiveKit run outside the chart,
 # in the same region, and their addresses go in the secret below.
 
 cell:
-  id: naw-2
-  region: us-west
   # Public origin browsers open lobby sockets on. Must match the ingress host.
   gatewayUrl: https://naw-2.finditfrenzy.example.com
   # Where the global layer calls this cell's /internal routes.

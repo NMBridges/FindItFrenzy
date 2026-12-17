@@ -9,7 +9,7 @@ spec:
   replicas: {{ .Values.lobby.replicas }}
   selector:
     matchLabels:
-      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      finditfrenzy/cell: {{ .Release.Name | quote }}
       app.kubernetes.io/name: lobby
   template:
     metadata:
@@ -54,7 +54,7 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /health
 spec:
   selector:
-    finditfrenzy/cell: {{ .Values.cell.id | quote }}
+    finditfrenzy/cell: {{ .Release.Name | quote }}
     app.kubernetes.io/name: lobby
   ports:
     - {name: grpc, port: 50054, targetPort: grpc}
@@ -68,5 +68,5 @@ spec:
   minAvailable: 1
   selector:
     matchLabels:
-      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      finditfrenzy/cell: {{ .Release.Name | quote }}
       app.kubernetes.io/name: lobby

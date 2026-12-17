@@ -9,7 +9,7 @@ spec:
   replicas: {{ .Values.cellGateway.replicas }}
   selector:
     matchLabels:
-      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      finditfrenzy/cell: {{ .Release.Name | quote }}
       app.kubernetes.io/name: cell-gateway
   template:
     metadata:
@@ -49,7 +49,7 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /cell/health
 spec:
   selector:
-    finditfrenzy/cell: {{ .Values.cell.id | quote }}
+    finditfrenzy/cell: {{ .Release.Name | quote }}
     app.kubernetes.io/name: cell-gateway
   ports:
     - {name: http, port: 8100, targetPort: http}
@@ -62,7 +62,7 @@ spec:
   minAvailable: 1
   selector:
     matchLabels:
-      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      finditfrenzy/cell: {{ .Release.Name | quote }}
       app.kubernetes.io/name: cell-gateway
 ---
 apiVersion: networking.k8s.io/v1

@@ -6,18 +6,62 @@ a service token for its audience, and failures are retried by the caller's outbo
 """
 
 import os
+import re
+import urllib.request
+from pathlib import Path
 
 import httpx
 
 from common import tokens
 
-CELL_ID = os.environ.get("CELL_ID", "local").strip() or "local"
-REGION = os.environ.get("CELL_REGION", "local").strip() or "local"
+_IMDS = "http://169.254.169.254/latest"
+_NAMESPACE_FILE = Path("/var/run/secrets/kubernetes.io/serviceaccount/namespace")
+
+
+def _aws_region() -> str:
+    region = os.environ.get("AWS_REGION", "").strip() or os.environ.get("AWS_DEFAULT_REGION", "").strip()
+    if region:
+        return region
+    # Instance metadata answers a pod only when the node's metadata hop limit is at least 2.
+    try:
+        ask_token = urllib.request.Request(
+            f"{_IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"}
+        )
+        with urllib.request.urlopen(ask_token, timeout=1) as response:
+            token = response.read().decode()
+        ask_region = urllib.request.Request(
+            f"{_IMDS}/meta-data/placement/region", headers={"X-aws-ec2-metadata-token": token}
+        )
+        with urllib.request.urlopen(ask_region, timeout=1) as response:
+            return response.read().decode().strip()
+    except OSError:
+        return ""
+
+
+def _identity() -> tuple[str, str]:
+    """This cell's id and region, from the platform it runs on. Every replica of a cell agrees on both."""
+    service_id = os.environ.get("RAILWAY_SERVICE_ID", "").strip()
+    if service_id:
+        # A Railway service keeps its id for life, so its name and id name the cell.
+        name = re.sub(r"[^a-z0-9]+", "-", os.environ.get("RAILWAY_SERVICE_NAME", "").lower()).strip("-")
+        return f"{name or 'cell'}-{service_id[:8]}", os.environ.get("RAILWAY_REPLICA_REGION", "").strip() or "local"
+    if os.environ.get("KUBERNETES_SERVICE_HOST"):
+        # The Helm chart installs one cell per namespace. Clusters in two regions may reuse a namespace.
+        region = _aws_region()
+        if not region:
+            raise RuntimeError("cannot tell this cell's AWS region: set AWS_REGION or allow pods instance metadata")
+        return f"{region}-{_NAMESPACE_FILE.read_text().strip()}", region
+    return "local", "local"
+
+
+CELL_ID, REGION = _identity()
+print(f"CELL_ID: {CELL_ID}, REGION: {REGION}")
 # Where browsers reach this cell's gateway. Empty means the same origin as the global API.
 GATEWAY_URL = os.environ.get("CELL_GATEWAY_URL", "").strip().rstrip("/")
 # Where the global layer reaches this cell's gateway.
 INTERNAL_URL = os.environ.get("CELL_INTERNAL_URL", "http://127.0.0.1:8100").strip().rstrip("/")
 GLOBAL_INTERNAL_URL = os.environ.get("GLOBAL_INTERNAL_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+print(f"GATEWAY_URL: {GATEWAY_URL}, INTERNAL_URL: {INTERNAL_URL}, GLOBAL_INTERNAL_URL: {GLOBAL_INTERNAL_URL}")
 # Most open lobbies placement sends here. Set it from a load test of one cell.
 LOBBY_CAP = int(os.environ.get("CELL_LOBBY_CAP", "500"))
 # A draining cell gets no new lobbies and can be shut down once its last one closes.

@@ -45,9 +45,7 @@ export LOBBY_GRPC="${LOBBY_GRPC:-127.0.0.1:50054}"
 # Phones on the LAN open the page by IP, and the cell gateway checks the socket's origin.
 export WEB_ORIGIN="${WEB_ORIGIN:-https://localhost:5173,https://${lan_ip}:5173}"
 export SERVICE_SECRET="${SERVICE_SECRET:-dev-service-secret-must-be-32-bytes}"
-# One local cell. Vite proxies /cell to its gateway, so CELL_GATEWAY_URL stays empty.
-export CELL_ID="${CELL_ID:-local}"
-export CELL_REGION="${CELL_REGION:-local}"
+# One local cell, "local". Vite proxies /cell to its gateway, so CELL_GATEWAY_URL stays empty.
 export CELL_GATEWAY_URL="${CELL_GATEWAY_URL:-}"
 export CELL_INTERNAL_URL="${CELL_INTERNAL_URL:-http://127.0.0.1:8100}"
 export GLOBAL_INTERNAL_URL="${GLOBAL_INTERNAL_URL:-http://127.0.0.1:8000}"

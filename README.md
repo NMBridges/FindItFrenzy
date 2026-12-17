@@ -29,7 +29,7 @@ Generate keys once with `PYTHONPATH=src python -m common.tokens keygen`, and pic
 - The global project runs `docker/global.Dockerfile`, which holds account, leaderboard, matchmaking, the gateway and the web client. It also has Postgres, Redis and RabbitMQ.
 - Each cell project runs `docker/cell.Dockerfile`, which holds a cell gateway, one lobby worker and one scanner worker. It also has its own Postgres and RabbitMQ, and LiveKit runs in the same region. Adding replicas adds one of each worker.
 
-Set each app service's config-as-code path to `deploy/railway/global.toml` or `deploy/railway/cell.toml`. The variables are in `deploy/railway/global.env.example` and `deploy/railway/cell.env.example`. A new cell is a copy of the cell project with a new `CELL_ID` and `CELL_REGION`. It registers itself with its first heartbeat.
+Set each app service's config-as-code path to `deploy/railway/global.toml` or `deploy/railway/cell.toml`. The variables are in `deploy/railway/global.env.example` and `deploy/railway/cell.env.example`. A new cell is a copy of the cell project. A cell takes its id and region from where it runs: the Railway service and its region, or the namespace and AWS region on EKS. It registers itself with its first heartbeat.
 
 **EKS.** `deploy/helm/cell` installs one cell: lobby, cell gateway, and scanners scaled by KEDA on the `scan.jobs` backlog. Postgres, RabbitMQ and LiveKit run outside the chart, in the same region. Install it once per cell with that cell's values file.
 

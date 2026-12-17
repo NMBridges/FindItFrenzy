@@ -1,11 +1,11 @@
 {{- define "cell.name" -}}
-fif-{{ .Values.cell.id }}
+fif-{{ .Release.Name }}
 {{- end -}}
 
 {{- define "cell.labels" -}}
 app.kubernetes.io/part-of: finditfrenzy
 app.kubernetes.io/instance: {{ .Release.Name }}
-finditfrenzy/cell: {{ .Values.cell.id | quote }}
+finditfrenzy/cell: {{ .Release.Name | quote }}
 {{- end -}}
 
 {{- define "cell.secret" -}}

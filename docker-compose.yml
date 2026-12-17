@@ -170,9 +170,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *backend
-      # This compose file runs one cell, with its tables in the cell schema of the shared database.
-      CELL_ID: local
-      CELL_REGION: local
+      # This compose file runs one cell, "local", with its tables in the cell schema of the shared database.
       CELL_GATEWAY_URL: ""
       CELL_INTERNAL_URL: http://cell-gateway:8100
       GLOBAL_INTERNAL_URL: http://gateway:8000
@@ -323,7 +321,6 @@ services:
       dockerfile: docker/cell-gateway.Dockerfile
     restart: unless-stopped
     environment:
-      CELL_ID: local
       LOBBY_GRPC: lobby:50054
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-must-be-32-bytes!!}

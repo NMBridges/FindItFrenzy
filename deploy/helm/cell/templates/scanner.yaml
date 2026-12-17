@@ -11,7 +11,7 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      finditfrenzy/cell: {{ .Values.cell.id | quote }}
+      finditfrenzy/cell: {{ .Release.Name | quote }}
       app.kubernetes.io/name: scanner
   template:
     metadata:
