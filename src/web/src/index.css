@@ -16,9 +16,6 @@
   --red: #ff6b81;
 
   color: var(--ink);
-  background:
-    radial-gradient(120% 70% at 50% -10%, #5b22b3 0%, rgba(91, 34, 179, 0) 60%) fixed,
-    var(--bg);
   font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   font-weight: 500;
   scrollbar-gutter: stable;
@@ -26,35 +23,26 @@
 
 * { box-sizing: border-box; }
 
+html {
+  background-color: var(--bg);
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Big darker orbs in the corners, with a faint warm and a faint green glow. */
-body::before {
-  background:
+  min-height: 100%;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.6px),
+    radial-gradient(120% 70% at 50% -10%, #5b22b3 0%, rgba(91, 34, 179, 0) 60%),
     radial-gradient(circle at 0% 100%, var(--purple-800) 0 22vmax, rgba(46, 15, 97, 0) 22.2vmax),
     radial-gradient(circle at 105% 38%, var(--purple-800) 0 13vmax, rgba(46, 15, 97, 0) 13.2vmax),
     radial-gradient(60vmax 40vmax at 90% 100%, rgba(102, 209, 60, 0.1), rgba(102, 209, 60, 0) 70%),
     radial-gradient(50vmax 35vmax at 8% 8%, rgba(255, 204, 31, 0.08), rgba(255, 204, 31, 0) 70%);
-}
-
-/* A fine dot grid that fades out toward the bottom. */
-body::after {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.6px);
-  background-size: 26px 26px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 75%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 75%);
+  background-size: 26px 26px, auto, auto, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
 }
 
 h1, h2, h3 {
@@ -121,7 +109,66 @@ input, select {
 .app {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 1.25rem 1.5rem 2rem;
+  padding:
+    max(1.25rem, env(safe-area-inset-top, 0px))
+    max(1.5rem, env(safe-area-inset-right, 0px))
+    max(2rem, env(safe-area-inset-bottom, 0px))
+    max(1.5rem, env(safe-area-inset-left, 0px));
+}
+
+/* Home, the queue, and a match fill the screen. The background stays put. */
+html:has(.lobby, .stage),
+body:has(.lobby, .stage),
+html.edge,
+html.edge body {
+  overscroll-behavior: none;
+}
+
+/* Portrait Safari paints only in-flow artwork behind the status bar and the toolbar.
+   This padding sits outside the visible screen. The page itself does not scroll,
+   so the artwork stays put while the content moves inside .app. */
+@media (max-width: 800px) {
+  html.edge body {
+    padding-top: 8rem;
+    padding-bottom: 10rem;
+    min-height: calc(100dvh + 18rem);
+  }
+}
+
+html.edge .app {
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Bounce inside the content. Do not pass the gesture on to the page. */
+  overscroll-behavior: contain;
+}
+
+html.edge .app-inner {
+  min-height: calc(100% + 1px);
+}
+
+.app:has(.lobby, .stage) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app:has(.lobby, .stage) > .app-inner {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.app:has(.lobby, .stage) > .app-inner > header {
+  flex: none;
+}
+
+.app:has(.lobby, .stage) > .app-inner > div,
+.app:has(.lobby, .stage) > .app-inner > div > div {
+  flex: 1 1 auto;
+  min-height: min-content;
+  display: flex;
+  flex-direction: column;
 }
 
 header {
@@ -484,7 +531,8 @@ button.round:hover {
 }
 
 .lobby {
-  min-height: calc(100vh - 8rem);
+  flex: 1 1 auto;
+  min-height: min-content;
   display: grid;
   place-items: center;
 }
@@ -990,7 +1038,16 @@ button.lobby-share {
 
 .stage {
   display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
   gap: 0.9rem;
+  flex: 1 1 auto;
+  min-height: min-content;
+}
+
+.stage-main {
+  min-height: min-content;
+  display: flex;
+  flex-direction: column;
 }
 
 .stage-bar {
@@ -1094,7 +1151,10 @@ button.action {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.9rem;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .videos.solo {
@@ -1103,15 +1163,15 @@ button.action {
   margin: 0 auto;
 }
 
-/* Three or more players: every camera shares one grid that fills the height of a two-player stage. */
-.videos.many {
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+/* On a wide screen the other players sit in the same grid as you. */
+.peers {
+  display: contents;
 }
 
-.videos.many .video-card,
-.videos.many video {
-  height: calc(min(72vh, 760px) / var(--rows, 2) - 0.35rem);
-  min-height: 150px;
+/* Three or more players: every camera shares one grid that fills the stage. */
+.videos.many {
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr));
 }
 
 .video-card {
@@ -1119,8 +1179,7 @@ button.action {
   background: var(--purple-950);
   border-radius: 22px;
   overflow: hidden;
-  height: min(72vh, 760px);
-  min-height: 420px;
+  min-height: 0;
   box-shadow: 0 6px 0 var(--purple-950), 0 0 0 3px var(--purple-500);
 }
 
@@ -1137,7 +1196,7 @@ button.action {
 video, .shot {
   width: 100%;
   height: 100%;
-  min-height: 420px;
+  min-height: 0;
   object-fit: contain;
   background: var(--purple-950);
   display: block;
@@ -1673,23 +1732,27 @@ td:last-child {
 }
 
 @media (max-width: 800px) {
-  .videos { grid-template-columns: 1fr; }
-  .video-card, video {
-    height: min(46vh, 420px);
-    min-height: 240px;
-  }
-  .videos.solo .video-card,
-  .videos.solo video {
-    height: min(68vh, 640px);
-    min-height: 320px;
-  }
+  .videos:not(.solo),
   .videos.many {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
-  .videos.many .video-card,
-  .videos.many video {
-    height: min(22vh, 200px);
-    min-height: 120px;
+  /* Other players share a short strip above your own camera. */
+  .peers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+    order: -1;
+  }
+  .peers .video-card {
+    height: 6.25rem;
+  }
+  .stage-main > .target {
+    margin-bottom: 0.65rem;
+  }
+  .clock {
+    top: auto;
+    bottom: 4.2rem;
   }
   .stage-bar { align-items: flex-start; flex-direction: column; }
 }

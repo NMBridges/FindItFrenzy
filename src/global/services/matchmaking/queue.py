@@ -205,5 +205,9 @@ async def current(user_id) -> list[dict]:
     if row["match_id"] is None:
         return [{"kind": "queued", "payload": {}}]
     if row["lobby_id"] is not None and row["recent"]:
-        return [{"kind": "ready", "payload": ready_payload(row, row["gateway_url"] or "")}]
+        # A lobby that already closed stays in the match row. Replaying it puts the player
+        # back into a game the cell no longer has, on every refresh.
+        if await cells.locate(conn, row["lobby_id"]) is not None:
+            return [{"kind": "ready", "payload": ready_payload(row, row["gateway_url"] or "")}]
+        await conn.execute("DELETE FROM queue_entries WHERE user_id = $1", user_id)
     return []

@@ -200,6 +200,7 @@ export type LobbyHandlers = {
   onOpponentLeft: (userId: string) => void;
   onParticipants: (gameId: string, participants: Participant[]) => void;
   onClosed: () => void;
+  onMissing?: () => void;
   onRematch: (message: Rematch) => void;
   onError: (detail: string) => void;
   onUnauthorized: () => void;

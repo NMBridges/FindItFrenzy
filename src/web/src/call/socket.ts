@@ -109,17 +109,22 @@ export function connectLobbySocket(
 ) {
   let lastSeq = 0;
   let base = gatewayUrl;
+  let connection: ReturnType<typeof hold> | null = null;
   const url = () =>
     socketUrl(access, `/cell/lobbies/${lobbyId}/ws`, lastSeq ? { after: String(lastSeq) } : {}, base);
+  const missing = () => {
+    connection?.close();
+    (handlers.onMissing ?? handlers.onClosed)();
+  };
   const stuck = () => {
     void locate?.()
       .then((found) => {
-        if (found === null) handlers.onClosed();
-        else base = found;
+        if (found === null) missing();
+        else if (found) base = found;
       })
       .catch(() => undefined);
   };
-  return hold(url, (raw) => {
+  connection = hold(url, (raw) => {
     const message = JSON.parse(raw) as LobbyMessage & { seq?: number };
     if (typeof message.seq === "number") {
       if (message.seq <= lastSeq) return;
@@ -162,5 +167,6 @@ export function connectLobbySocket(
       default:
         break;
     }
-  }, handlers.onUnauthorized, handlers.onClosed, stuck);
+  }, handlers.onUnauthorized, missing, stuck);
+  return connection;
 }

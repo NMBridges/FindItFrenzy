@@ -128,23 +128,25 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
           style={crowded ? { "--cols": columns, "--rows": rows } as CSSProperties : undefined}
         >
           <div
-            className={DISPLAY === "border" && showTrace ? "video-card scan-border" : "video-card"}
+            className={DISPLAY === "border" && showTrace ? "video-card self scan-border" : "video-card self"}
             style={DISPLAY === "border" && showTrace ? { "--scan-border": border } as CSSProperties : undefined}
           >
             <video ref={attachLocal} className={mirror ? "mirror" : undefined} autoPlay playsInline muted />
             <FlipCamera onFlip={onFlipCamera} />
             <span>You</span>
           </div>
-          {solo ? null : tiles.length ? (
-            tiles.map((person) => (
-              <div key={person.user_id} className="video-card">
-                <video ref={attachRemote(person.user_id)} autoPlay playsInline />
-                <span>{person.display_name || "Player"}</span>
-              </div>
-            ))
-          ) : (
-            <div className="video-card">
-              <span>Player</span>
+          {solo ? null : (
+            <div className="peers">
+              {tiles.length ? tiles.map((person) => (
+                <div key={person.user_id} className="video-card">
+                  <video ref={attachRemote(person.user_id)} autoPlay playsInline />
+                  <span>{person.display_name || "Player"}</span>
+                </div>
+              )) : (
+                <div className="video-card">
+                  <span>Player</span>
+                </div>
+              )}
             </div>
           )}
           <AnimatePresence>

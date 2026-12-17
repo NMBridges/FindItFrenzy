@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { enqueueCamera, noteDevices, openCall, videoConstraints } from "./call/camera";
 import { connectLobbySocket, connectSocket } from "./call/socket";
 import { createSession, type CallSession } from "./call/session";
@@ -94,6 +94,51 @@ export default function App() {
   const accessRef = useRef(access);
   accessRef.current = access;
 
+  useLayoutEffect(() => {
+    const edge = screen === "lobby" || screen === "play" || screen === "board" || screen === "profile";
+    document.documentElement.classList.toggle("edge", edge);
+    if (!edge) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    // Park the window on the artwork behind the phone bars. The content scroller
+    // keeps the native snap-back; the window itself must not move.
+    const park = () => {
+      const top = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+      if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+    };
+    const inPage = (target: EventTarget | null) => {
+      let node = target instanceof Element ? target : null;
+      while (node && node !== document.body) {
+        if (node.classList.contains("app") || node.classList.contains("overlay")) return true;
+        node = node.parentElement;
+      }
+      return false;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!inPage(event.target)) event.preventDefault();
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!inPage(event.target)) event.preventDefault();
+    };
+    park();
+    let pad = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+    const onResize = () => {
+      const nextPad = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+      if (nextPad === pad) return;
+      pad = nextPad;
+      park();
+    };
+    window.addEventListener("resize", onResize);
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("wheel", onWheel);
+    };
+  }, [screen]);
+
   useEffect(() => {
     const currentAccess = accessRef.current;
     if (!currentAccess) return undefined;
@@ -111,6 +156,30 @@ export default function App() {
     function closeLobby() {
       lobbySocketRef.current?.close();
       lobbySocketRef.current = null;
+    }
+
+    function forgetLobby() {
+      pendingLobby.current = null;
+      setSharedLobby(null);
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has("lobby_id")) return;
+      url.searchParams.delete("lobby_id");
+      window.history.replaceState(window.history.state, "", url);
+    }
+
+    function leaveLobby() {
+      setWarming(false);
+      closeLobby();
+      sessionRef.current?.stop();
+      setStartingAgain(false);
+      setRematchWaiting(false);
+      setRematchVoters([]);
+      setLeftIds([]);
+      setGame(null);
+      setResult(null);
+      setStatus("Idle");
+      setScreen("lobby");
+      void queryClient.invalidateQueries({ queryKey: meKey });
     }
 
     function openLobby(lobbyId: string, gatewayUrl: string) {
@@ -207,19 +276,14 @@ export default function App() {
           setRematchVoters(message.voters);
           setRematchWaiting(message.voters.includes(userId));
         },
-        onClosed: () => {
-          setWarming(false);
-          closeLobby();
-          sessionRef.current?.stop();
-          setStartingAgain(false);
-          setRematchWaiting(false);
-          setRematchVoters([]);
-          setLeftIds([]);
-          setGame(null);
-          setResult(null);
-          setStatus("Idle");
-          setScreen("lobby");
-          void queryClient.invalidateQueries({ queryKey: meKey });
+        onClosed: () => leaveLobby(),
+        onMissing: () => {
+          // The cell no longer has this lobby. Forget the link and the replayed match,
+          // or the next refresh opens it again.
+          latest.current = { ...latest.current, game: null, status: "Idle" };
+          forgetLobby();
+          leaveLobby();
+          void api.leaveQueue().catch(() => undefined);
         },
         onError: (detail) => {
           setStartingAgain(false);
@@ -250,7 +314,7 @@ export default function App() {
         gatewayUrl = (await api.credentials(lobbyId)).gateway_url || "";
       } catch (err) {
         setNotice(err instanceof Error ? err.message : "Could not open that lobby.");
-        setSharedLobby(null);
+        forgetLobby();
         return;
       }
       roundId.current = "";
@@ -562,6 +626,7 @@ export default function App() {
 
   return (
     <main className="app">
+      <div className="app-inner">
       <Header
         user={user}
         wordmark={page === "main"}
@@ -694,6 +759,7 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </MotionConfig>
+      </div>
     </main>
   );
 }

@@ -104,14 +104,16 @@ function Queue({ leaving, onLeave }: QueueProps) {
           </button>
         </div>
         <div className="videos">
-          <div className="video-card">
+          <div className="video-card self">
             <CameraPreview />
             <FlipCamera onFlip={toggleFacing} />
             <span>You</span>
           </div>
-          <div className="video-card">
-            <Radar />
-            <span>Opponent</span>
+          <div className="peers">
+            <div className="video-card">
+              <Radar />
+              <span>Opponent</span>
+            </div>
           </div>
         </div>
       </div>
