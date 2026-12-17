@@ -8,13 +8,16 @@ import type { Game, RoundResult, ScanFrame, ScanMark } from "../types";
 import { TimePicker } from "./TimePicker";
 import { VictoryFrame } from "./VictoryFrame";
 
-const DISPLAY: "border" | "dots" | "none" = "dots";
+const DISPLAY: "border" | "dots" | "timestamp" | "none" = "timestamp";
 const PENDING = "#5b3f8f";
 const MISS = "#d6c4f5";
 const OBJECT_HIT = "#66d13c";
 const NSFW_HIT = "#ff4d6a";
 const WINDOW_US = 4_000_000;
 const RESPONSE_US = 500_000;
+// Match the scanner: a find is OBJECT_HITS object hits inside the last OBJECT_WINDOW scans.
+const HIT_LEVELS = 3;
+const SCAN_WINDOW = 5;
 
 type PlayProps = {
   game: Game;
@@ -82,6 +85,27 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
   const showTrace = Boolean(game.live || result);
   const border = useBorderColor(trace, DISPLAY === "border" && showTrace, Boolean(result), onPruneTrace);
   const { mirror } = useCameras();
+  const localVideo = useRef<HTMLVideoElement | null>(null);
+  const [feedReady, setFeedReady] = useState(false);
+  const bindLocal = useCallback((node: HTMLVideoElement | null) => {
+    localVideo.current = node;
+    attachLocal(node);
+  }, []);
+  useEffect(() => {
+    const node = localVideo.current;
+    if (!node) return undefined;
+    const mark = () => {
+      if (node.videoWidth > 0 && node.videoHeight > 0) setFeedReady(true);
+    };
+    mark();
+    node.addEventListener("loadedmetadata", mark);
+    node.addEventListener("resize", mark);
+    return () => {
+      node.removeEventListener("loadedmetadata", mark);
+      node.removeEventListener("resize", mark);
+    };
+  }, []);
+  const measuring = solo && !feedReady;
   const present = useIsPresent();
   const settle = {
     initial: false,
@@ -128,11 +152,20 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
           style={crowded ? { "--cols": columns, "--rows": rows } as CSSProperties : undefined}
         >
           <div
-            className={DISPLAY === "border" && showTrace ? "video-card self scan-border" : "video-card self"}
+            className={
+              measuring
+                ? "video-card self measuring"
+                : DISPLAY === "border" && showTrace
+                  ? "video-card self scan-border"
+                  : "video-card self"
+            }
             style={DISPLAY === "border" && showTrace ? { "--scan-border": border } as CSSProperties : undefined}
           >
-            <video ref={attachLocal} className={mirror ? "mirror" : undefined} autoPlay playsInline muted />
+            <video ref={bindLocal} className={mirror ? "mirror" : undefined} autoPlay playsInline muted />
             <FlipCamera onFlip={onFlipCamera} />
+            {DISPLAY === "timestamp" && showTrace ? (
+              <HitPill frames={trace} frozen={Boolean(result)} onPrune={onPruneTrace} />
+            ) : null}
             <span>You</span>
           </div>
           {solo ? null : (
@@ -276,6 +309,48 @@ function placeColumns(track: HTMLDivElement | null, nodes: Map<number, HTMLDivEl
     const x = 1 - (now - ts) / WINDOW_US;
     el.style.transform = `translateX(${x * span}px)`;
   }
+}
+
+function recentObjectHits(frames: ScanFrame[], window: number): number {
+  let hits = 0;
+  let seen = 0;
+  for (let i = frames.length - 1; i >= 0 && seen < window; i -= 1) {
+    const mark = frames[i].object;
+    if (mark !== "hit" && mark !== "miss") continue;
+    seen += 1;
+    if (mark === "hit") hits += 1;
+  }
+  return hits;
+}
+
+function windowCutoff(frames: ScanFrame[], window: number): number | null {
+  let seen = 0;
+  for (let i = frames.length - 1; i >= 0; i -= 1) {
+    const mark = frames[i].object;
+    if (mark !== "hit" && mark !== "miss") continue;
+    seen += 1;
+    if (seen === window) return frames[i].ts;
+  }
+  return null;
+}
+
+function HitPill({ frames, frozen, onPrune }: { frames: ScanFrame[]; frozen: boolean; onPrune: (cutoff: number) => void }) {
+  const prune = useRef(onPrune);
+  prune.current = onPrune;
+  const hits = Math.min(HIT_LEVELS, recentObjectHits(frames, SCAN_WINDOW));
+  useEffect(() => {
+    if (frozen) return;
+    const cutoff = windowCutoff(frames, SCAN_WINDOW);
+    if (cutoff != null) prune.current(cutoff);
+  }, [frames, frozen]);
+  return (
+    <div className="hit-pill" role="img" aria-label={`${hits} of ${HIT_LEVELS} hits in the last ${SCAN_WINDOW} scans`}>
+      {Array.from({ length: HIT_LEVELS }, (_, index) => {
+        const fromBottom = HIT_LEVELS - 1 - index;
+        return <div key={fromBottom} className={fromBottom < hits ? "hit-split on" : "hit-split"} />;
+      })}
+    </div>
+  );
 }
 
 function ScanDots({ frames, frozen, solo, onPrune }: { frames: ScanFrame[]; frozen: boolean; solo: boolean; onPrune: (cutoff: number) => void }) {

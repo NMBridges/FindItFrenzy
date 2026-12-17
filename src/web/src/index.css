@@ -27,6 +27,8 @@ html {
   background-color: var(--bg);
   min-height: 100%;
   min-height: 100dvh;
+  /* Pinch and double-tap zoom slide the parked safe-zone padding into view. */
+  touch-action: pan-x pan-y;
 }
 
 body {
@@ -1159,8 +1161,16 @@ button.action {
 
 .videos.solo {
   grid-template-columns: 1fr;
+  width: 100%;
   max-width: 960px;
   margin: 0 auto;
+}
+
+/* Stay out of the grid until the camera has reported a real frame size. */
+.video-card.self.measuring {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
 }
 
 /* On a wide screen the other players sit in the same grid as you. */
@@ -1334,6 +1344,46 @@ button.flip-camera:hover:not(:disabled) {
   background: #5b3f8f;
 }
 
+.hit-pill {
+  --pill-width: 1.45rem;
+  position: absolute;
+  z-index: 3;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: var(--pill-width);
+  height: 5.6rem;
+  pointer-events: none;
+}
+
+.hit-split {
+  flex: 1 1 0;
+  min-height: 0;
+  background: rgba(214, 196, 245, 0.38);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+  transition: background-color 0.16s ease;
+}
+
+.hit-split:first-child {
+  border-top-left-radius: calc(var(--pill-width) / 2);
+  border-top-right-radius: calc(var(--pill-width) / 2);
+}
+
+.hit-split:last-child {
+  border-bottom-right-radius: calc(var(--pill-width) / 2);
+  border-bottom-left-radius: calc(var(--pill-width) / 2);
+}
+
+.hit-split:only-child {
+  border-radius: 999px;
+}
+
+.hit-split.on {
+  background: var(--green-bright);
+}
+
 /* Sits above the connecting and countdown overlays so it can always be clicked. */
 .enable-audio {
   position: absolute;
@@ -1371,8 +1421,16 @@ button.flip-camera:hover:not(:disabled) {
   background: rgba(20, 5, 42, 0.8);
   display: grid;
   place-items: center;
+  place-items: safe center;
   padding: 1rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The keyboard shrinks the visual viewport. Follow it so the dialog stays above the keys. */
+html.edge .overlay {
+  top: var(--vv-top, 0px);
+  bottom: var(--vv-bottom, 0px);
 }
 
 .card {

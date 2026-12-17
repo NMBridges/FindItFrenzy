@@ -45,7 +45,7 @@ export function Auth({ login, register, onReset, onClose, onLegal }: AuthProps) 
   const text = copy[mode];
 
   useEffect(() => {
-    (mode === "register" ? nameInput : emailInput).current?.focus();
+    (mode === "register" ? nameInput : emailInput).current?.focus({ preventScroll: true });
   }, [mode]);
 
   useEffect(() => {

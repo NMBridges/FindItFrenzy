@@ -94,6 +94,22 @@ export default function App() {
   const accessRef = useRef(access);
   accessRef.current = access;
 
+  useEffect(() => {
+    // iOS still pinches when the viewport meta asks it not to. These events are how Safari zooms.
+    const blockZoom = (event: Event) => event.preventDefault();
+    const blockPinch = (event: TouchEvent) => {
+      if (event.touches.length > 1) event.preventDefault();
+    };
+    document.addEventListener("gesturestart", blockZoom, { passive: false });
+    document.addEventListener("gesturechange", blockZoom, { passive: false });
+    document.addEventListener("touchmove", blockPinch, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", blockZoom);
+      document.removeEventListener("gesturechange", blockZoom);
+      document.removeEventListener("touchmove", blockPinch);
+    };
+  }, []);
+
   useLayoutEffect(() => {
     const edge = screen === "lobby" || screen === "play" || screen === "board" || screen === "profile";
     document.documentElement.classList.toggle("edge", edge);
@@ -106,6 +122,29 @@ export default function App() {
     const park = () => {
       const top = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
       if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+    };
+    // The keyboard pans this window to reveal the focused field, which drags the
+    // parked padding into view. Snap back, and pin dialogs to the visible area.
+    const fitViewport = (reveal: boolean) => {
+      const vv = window.visualViewport;
+      const root = document.documentElement;
+      if (vv) {
+        const covered = window.innerHeight - vv.height - vv.offsetTop;
+        const keyboard = covered > 80;
+        root.style.setProperty("--vv-top", keyboard ? `${Math.max(0, vv.offsetTop)}px` : "0px");
+        root.style.setProperty("--vv-bottom", keyboard ? `${covered}px` : "0px");
+      }
+      park();
+      if (!reveal) return;
+      const field = document.activeElement;
+      if (!(field instanceof HTMLElement)) return;
+      const scroller = field.closest(".overlay");
+      if (!(scroller instanceof HTMLElement)) return;
+      const box = (field.closest(".field") ?? field).getBoundingClientRect();
+      const frame = scroller.getBoundingClientRect();
+      const pad = 16;
+      if (box.bottom > frame.bottom - pad) scroller.scrollTop += box.bottom - (frame.bottom - pad);
+      else if (box.top < frame.top + pad) scroller.scrollTop -= frame.top + pad - box.top;
     };
     const inPage = (target: EventTarget | null) => {
       let node = target instanceof Element ? target : null;
@@ -121,19 +160,23 @@ export default function App() {
     const onWheel = (event: WheelEvent) => {
       if (!inPage(event.target)) event.preventDefault();
     };
-    park();
-    let pad = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-    const onResize = () => {
-      const nextPad = Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-      if (nextPad === pad) return;
-      pad = nextPad;
-      park();
-    };
-    window.addEventListener("resize", onResize);
+    const onScroll = () => park();
+    const onViewportScroll = () => fitViewport(false);
+    const onViewportResize = () => fitViewport(true);
+    fitViewport(false);
+    window.addEventListener("scroll", onScroll);
+    window.addEventListener("resize", onViewportResize);
+    window.visualViewport?.addEventListener("scroll", onViewportScroll);
+    window.visualViewport?.addEventListener("resize", onViewportResize);
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      window.removeEventListener("resize", onResize);
+      document.documentElement.style.removeProperty("--vv-top");
+      document.documentElement.style.removeProperty("--vv-bottom");
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onViewportResize);
+      window.visualViewport?.removeEventListener("scroll", onViewportScroll);
+      window.visualViewport?.removeEventListener("resize", onViewportResize);
       document.removeEventListener("touchmove", onTouchMove);
       document.removeEventListener("wheel", onWheel);
     };
