@@ -7,7 +7,7 @@ import numpy as np
 from services.scanner.utils import FrameModel, ScanHit, ScanNote, ScanSession, ScanState
 from utils import picture
 
-DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "8"))
+DIFF_THRESHOLD = float(os.environ.get("FRAME_DIFF_THRESHOLD", "2"))
 # The rate right after a hit, when a few more hits in a row would win the round.
 SCAN_HZ = float(os.environ.get("SCAN_HZ", "30"))
 # The rate a stream settles to after misses. Most frames show no target, and each scan costs GPU time.
