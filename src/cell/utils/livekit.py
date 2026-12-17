@@ -50,8 +50,18 @@ class Rooms:
     def player_token(self, user_id, lobby_id) -> str:
         return self.token(str(user_id), str(lobby_id), hidden=False, publish=True)
 
-    def scanner_name(self, lobby_id) -> str:
-        return f"scanner-{lobby_id}"
+    def scanner_name(self, lobby_id, round_id) -> str:
+        """One identity per round. Removing the scanner revokes this identity's token on LiveKit Cloud, and the next round must not share it."""
+        return f"scanner-{lobby_id}-{round_id}"
+
+    def is_scanner(self, identity: str) -> bool:
+        return identity.startswith("scanner-")
+
+    def scanner_round(self, identity: str, lobby_id) -> str | None:
+        prefix = f"scanner-{lobby_id}-"
+        if not identity.startswith(prefix):
+            return None
+        return identity[len(prefix):] or None
 
     @asynccontextmanager
     async def _client(self):

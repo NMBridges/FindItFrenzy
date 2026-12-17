@@ -123,7 +123,9 @@ async def resolve(conn, round_id, winner_id, reason: str, kicked_id=None) -> boo
     lobby = waiting or lobby
     await emit(conn, lobby["id"], "ended", ended_payload(lobby, updated, lobby["open_until"], kicked_id))
     if lobby["status"] == "open":
-        await effect(conn, "livekit.remove", {"room": str(lobby["id"]), "identity": rooms.scanner_name(lobby["id"])})
+        await effect(conn, "livekit.remove", {"room": str(lobby["id"]), "identity": rooms.scanner_name(lobby["id"], round_id)})
+        # Scanner identities used to be one per lobby. Kick that one too until those rooms are gone.
+        await effect(conn, "livekit.remove", {"room": str(lobby["id"]), "identity": f"scanner-{lobby['id']}"})
         await effect(conn, "livekit.metadata", {"room": str(lobby["id"]), "metadata": "idle"})
     log.info("round %s ended (%s)", round_id, reason)
     return True
@@ -207,7 +209,7 @@ async def queue_scan(conn, round_id) -> bool:
             "target": rnd["target_text"] or "",
             "url": URL,
             "token": rooms.token(
-                rooms.scanner_name(lobby_id), str(lobby_id), hidden=True, publish=False, publish_data=True
+                rooms.scanner_name(lobby_id, round_id), str(lobby_id), hidden=True, publish=False, publish_data=True
             ),
             "secret": raw,
         },
@@ -256,7 +258,7 @@ async def go_live(conn, round_id) -> bool:
     members = await lobby.members(conn)
     seated = {str(row["user_id"]) for row in members}
     await add_starters(conn, round_id, sorted(await lobby.participants(conn) & seated))
-    await effect(conn, "livekit.metadata", {"room": str(lobby.id), "metadata": "live"})
+    await effect(conn, "livekit.metadata", {"room": str(lobby.id), "metadata": f"live:{round_id}"})
     await emit(conn, lobby.id, "started", play_payload(lobby.row, updated, members))
     log.info("round %s started", round_id)
     return True

@@ -80,8 +80,12 @@ async def _event(body: str, auth: str) -> None:
         return
     identity = event.participant.identity
     joined = event.event == "participant_joined"
-    if identity == rooms.scanner_name(lobby_id):
-        await _record("scanner_joined" if joined else "scanner_left", lobby_id)
+    if rooms.is_scanner(identity):
+        await _record(
+            "scanner_joined" if joined else "scanner_left",
+            lobby_id,
+            round_id=rooms.scanner_round(identity, lobby_id),
+        )
         return
     try:
         user_id = uuid.UUID(identity)
@@ -92,7 +96,7 @@ async def _event(body: str, auth: str) -> None:
     await _record("user_joined" if joined else "user_left", lobby_id, user_id)
 
 
-async def _record(kind: str, lobby_id, user_id=None) -> None:
+async def _record(kind: str, lobby_id, user_id=None, round_id=None) -> None:
     # The outbox holds the event once LiveKit gets its 200, even if RabbitMQ is down.
     async with db.pool().acquire() as conn:
-        await outbox.add(conn, f"game.{kind}", bus.game_body(kind, lobby_id, user_id=user_id))
+        await outbox.add(conn, f"game.{kind}", bus.game_body(kind, lobby_id, round_id=round_id, user_id=user_id))

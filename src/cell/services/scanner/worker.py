@@ -74,8 +74,10 @@ class Scanner:
 
         @room.on("room_metadata_changed")
         def on_metadata(_old, new):
-            if new == "live":
+            if _for_this_round(new, round_id):
                 live.set()
+            elif live.is_set() or _for_another_round(new, round_id):
+                done.set()
 
         @room.on("track_published")
         def on_published(publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant):
@@ -102,9 +104,19 @@ class Scanner:
                 room, participant.identity, track, lobby_id, round_id, target, secret, live, done, reporting, tasks, started, errors
             )
 
-        await room.connect(job["url"], job["token"], options=rtc.RoomOptions(auto_subscribe=False))
-        if room.metadata == "live":
+        try:
+            await room.connect(job["url"], job["token"], options=rtc.RoomOptions(auto_subscribe=False))
+        except Exception as exc:
+            if not _token_rejected(exc):
+                raise
+            # The same token is refused on every try. Drop the job; a round still waiting
+            # gets a new one from the reconciler.
+            log.warning("not joining %s round %s: %s", lobby_id, round_id, exc)
+            return
+        if _for_this_round(room.metadata, round_id):
             live.set()
+        elif live.is_set() or _for_another_round(room.metadata, round_id):
+            done.set()
         for participant in list(room.remote_participants.values()):
             for publication in participant.track_publications.values():
                 self.watch(
@@ -272,6 +284,21 @@ def _finish_trace(task: asyncio.Task) -> None:
     exc = task.exception()
     if exc is not None:
         log.debug("could not send scan trace: %s", exc)
+
+
+def _for_this_round(metadata: str, round_id: str) -> bool:
+    # "live" is the marker from before it named the round.
+    return metadata == f"live:{round_id}" or metadata == "live"
+
+
+def _for_another_round(metadata: str, round_id: str) -> bool:
+    return metadata.startswith("live:") and metadata != f"live:{round_id}"
+
+
+def _token_rejected(exc: BaseException) -> bool:
+    """The join token will never be accepted. Retrying the job only warms the model and fails again."""
+    text = str(exc).lower()
+    return "invalid token" in text or "unauthorized" in text
 
 
 def _recorded_us(event) -> int:

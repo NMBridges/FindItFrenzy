@@ -146,8 +146,7 @@ async def check_lobby(lobby_id) -> None:
     present = await rooms.identities(lobby_id)
     if present is None:
         return
-    scanner = rooms.scanner_name(lobby_id)
-    players = {identity for identity in present if identity != scanner}
+    players = {identity for identity in present if not rooms.is_scanner(identity)}
     async with lobby_tx(lobby_id) as conn:
         lobby = await Lobby.find(lobby_id, conn)
         if lobby is None or not lobby.open:
@@ -175,7 +174,7 @@ async def check_lobby(lobby_id) -> None:
             await join(conn, lobby, user_id)
         rnd = await Round.current(conn, lobby_id)
         if rnd is not None:
-            await _check_scanner(conn, rnd, scanner in present)
+            await _check_scanner(conn, rnd, rooms.scanner_name(lobby_id, rnd.id) in present)
             return
         old = await conn.fetchval(
             "SELECT created_at < now() - $2::int * interval '1 second' FROM lobbies WHERE id = $1",

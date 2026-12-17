@@ -251,7 +251,8 @@ async def _nsfw_found(lobby_id, body: dict) -> None:
 async def _scanner_joined(lobby_id, body: dict) -> None:
     async with lobby_tx(lobby_id) as conn:
         rnd = await Round.current(conn, lobby_id)
-        if rnd is not None:
+        claimed = str(body.get("round_id") or "")
+        if rnd is not None and (not claimed or claimed == str(rnd.id)):
             await start_countdown(conn, rnd.id)
 
 
@@ -259,12 +260,15 @@ async def _scanner_left(lobby_id, body: dict) -> None:
     present = await rooms.identities(lobby_id)
     if present is None:
         raise RuntimeError(f"could not list room {lobby_id}")
-    if rooms.scanner_name(lobby_id) in present:
-        return
+    claimed = str(body.get("round_id") or "")
     async with lobby_tx(lobby_id) as conn:
         rnd = await Round.current(conn, lobby_id)
+        if rnd is None or (claimed and claimed != str(rnd.id)):
+            return
+        if rooms.scanner_name(lobby_id, rnd.id) in present:
+            return
         # A live round's job goes back on the queue by itself when its scanner dies.
-        if rnd is not None and rnd.row["status"] in ("warming", "counting_down"):
+        if rnd.row["status"] in ("warming", "counting_down"):
             await queue_scan(conn, rnd.id)
 
 
