@@ -435,7 +435,7 @@ function ActionButton({ disabled, dot, onClick, children }: ActionButtonProps) {
   );
 }
 
-const WARM_SECONDS = 15;
+const WARM_SECONDS = 22;
 const RING_RADIUS = 28;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
