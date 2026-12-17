@@ -100,14 +100,15 @@ async def deliver_due(pool=None) -> int:
                 row["attempts"],
                 exc_info=True,
             )
-            # Whatever is down is likely down for the rest of the batch too. Hand those back untried.
+            # Whatever is down is likely down for the rest of the batch too. Hand those back untried,
+            # due with the failed one so they are claimed after it again.
             untried = [later["id"] for later in rows[index + 1 :]]
             async with pool.acquire() as conn:
                 if sent:
                     await conn.execute("DELETE FROM outbox WHERE id = ANY($1::bigint[])", sent)
                 if untried:
                     await conn.execute(
-                        "UPDATE outbox SET attempted_at = '-infinity', attempts = attempts - 1 WHERE id = ANY($1::bigint[])",
+                        "UPDATE outbox SET attempts = attempts - 1 WHERE id = ANY($1::bigint[])",
                         untried,
                     )
             return 0
