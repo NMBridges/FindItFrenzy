@@ -129,7 +129,11 @@ def region_of(raw: str) -> str:
 
 
 app = FastAPI()
-api = APIRouter(prefix="/api")
+# FastAPI runs bearer once per request, so a handler that also asks for signed_in gets the same claims.
+signed_in = Depends(bearer)
+api = APIRouter(prefix="/api", dependencies=[signed_in])
+# Routes here skip the access-token check. Sockets check their own token from the query string.
+public = APIRouter(prefix="/api")
 internal = APIRouter(prefix="/internal")
 from_cell = Depends(edge.service(tokens.GLOBAL))
 app.add_middleware(
@@ -148,12 +152,12 @@ async def startup() -> None:
     app.state.board = leaderboard_pb2_grpc.LeaderboardStub(grpc.aio.insecure_channel(LEADERBOARD))
 
 
-@api.get("/health")
+@public.get("/health")
 async def health():
     return {"ok": True}
 
 
-@api.post("/auth/register")
+@public.post("/auth/register")
 async def register(body: Credentials, request: Request, response: Response):
     limit(f"register:{client_ip(request)}", 10)
     pair = await rpc(
@@ -171,7 +175,7 @@ async def register(body: Credentials, request: Request, response: Response):
     return public_user(pair)
 
 
-@api.post("/auth/login")
+@public.post("/auth/login")
 async def login(body: LoginBody, request: Request, response: Response):
     limit(f"login:{client_ip(request)}", 10)
     pair = await rpc(app.state.account.Login(account_pb2.LoginRequest(email=body.email, password=body.password)))
@@ -179,7 +183,7 @@ async def login(body: LoginBody, request: Request, response: Response):
     return public_user(pair)
 
 
-@api.post("/auth/guest")
+@public.post("/auth/guest")
 async def guest(request: Request, response: Response):
     limit(f"guest:{client_ip(request)}", 30)
     pair = await rpc(app.state.account.IssueGuest(account_pb2.Empty()))
@@ -187,7 +191,7 @@ async def guest(request: Request, response: Response):
     return public_user(pair)
 
 
-@api.post("/auth/refresh")
+@public.post("/auth/refresh")
 async def refresh(request: Request, response: Response):
     raw = request.cookies.get("refresh_token", "")
     pair = await rpc(app.state.account.Refresh(account_pb2.RefreshRequest(refresh_token=raw)))
@@ -195,7 +199,7 @@ async def refresh(request: Request, response: Response):
     return public_user(pair)
 
 
-@api.post("/auth/logout")
+@public.post("/auth/logout")
 async def logout(request: Request, response: Response):
     raw = request.cookies.get("refresh_token", "")
     await rpc(app.state.account.Logout(account_pb2.LogoutRequest(refresh_token=raw)))
@@ -204,15 +208,15 @@ async def logout(request: Request, response: Response):
 
 
 @api.get("/me")
-async def me(request: Request):
-    claims = bearer(request)
+async def me(claims: dict = signed_in):
     user = await rpc(app.state.account.GetUser(account_pb2.GetUserRequest(user_id=claims["sub"])))
     return user_from_record(user)
 
 
-@api.get("/cells")
-async def list_cells():
+@public.get("/cells")
+async def list_cells(request: Request):
     """Healthy cells taking lobbies, one per region at most, for the browser to ping."""
+    limit(f"cells:{client_ip(request)}", 30)
     result = await rpc(app.state.matchmaking.ListCells(matchmaking_pb2.Empty()))
     regions: dict[str, dict] = {}
     for row in result.cells:
@@ -222,8 +226,7 @@ async def list_cells():
 
 
 @api.post("/queue")
-async def join_queue(request: Request, body: QueueBody | None = None):
-    claims = bearer(request)
+async def join_queue(body: QueueBody | None = None, claims: dict = signed_in):
     limit(f"queue:{claims['sub']}", 20)
     region = region_of(body.region) if body else ""
     event = await rpc(app.state.matchmaking.JoinQueue(matchmaking_pb2.UserRequest(user_id=claims["sub"], region=region)))
@@ -231,15 +234,13 @@ async def join_queue(request: Request, body: QueueBody | None = None):
 
 
 @api.delete("/queue")
-async def leave_queue(request: Request):
-    claims = bearer(request)
+async def leave_queue(claims: dict = signed_in):
     event = await rpc(app.state.matchmaking.LeaveQueue(matchmaking_pb2.UserRequest(user_id=claims["sub"])))
     return {"type": event.type}
 
 
 @api.post("/solo")
-async def start_solo(body: SoloBody, request: Request):
-    claims = bearer(request)
+async def start_solo(body: SoloBody, claims: dict = signed_in):
     limit(f"solo:{claims['sub']}", 10)
     await rpc(
         app.state.matchmaking.StartSolo(
@@ -252,8 +253,7 @@ async def start_solo(body: SoloBody, request: Request):
 
 
 @api.get("/rounds")
-async def list_rounds(request: Request, before_id: str = "", limit: int = 20, mode: str = ""):
-    claims = bearer(request)
+async def list_rounds(before_id: str = "", limit: int = 20, mode: str = "", claims: dict = signed_in):
     result = await rpc(
         app.state.board.ListRounds(
             leaderboard_pb2.ListRoundsRequest(user_id=claims["sub"], before_id=before_id, limit=limit, mode=mode)
@@ -276,8 +276,7 @@ async def list_rounds(request: Request, before_id: str = "", limit: int = 20, mo
     }
 
 
-async def _victory_link(round_id: str, request: Request, part: str) -> dict:
-    claims = bearer(request)
+async def _victory_link(round_id: str, claims: dict, part: str) -> dict:
     limit(f"victory:{claims['sub']}", 120)
     view = await rpc(
         app.state.board.GetVictory(leaderboard_pb2.VictoryRequest(round_id=round_id, user_id=claims["sub"]))
@@ -290,16 +289,16 @@ async def _victory_link(round_id: str, request: Request, part: str) -> dict:
 
 
 @api.get("/rounds/{round_id}/frame")
-async def frame(round_id: str, request: Request):
-    return await _victory_link(round_id, request, "frame")
+async def frame(round_id: str, claims: dict = signed_in):
+    return await _victory_link(round_id, claims, "frame")
 
 
 @api.get("/rounds/{round_id}/outline")
-async def outline(round_id: str, request: Request):
-    return await _victory_link(round_id, request, "outline")
+async def outline(round_id: str, claims: dict = signed_in):
+    return await _victory_link(round_id, claims, "outline")
 
 
-@api.get("/leaderboard")
+@public.get("/leaderboard")
 async def leaderboard(limit_n: int = 20, mode: str = "duel", difficulty: str = ""):
     result = await rpc(
         app.state.board.Top(leaderboard_pb2.TopRequest(limit=limit_n, mode=mode, difficulty=difficulty))
@@ -331,8 +330,7 @@ async def _cell_lobbies(row, user_id: str) -> list[dict]:
 
 
 @api.get("/lobbies")
-async def list_lobbies(request: Request):
-    claims = bearer(request)
+async def list_lobbies(claims: dict = signed_in):
     limit(f"lobbies:{claims['sub']}", 60)
     result = await rpc(app.state.matchmaking.ListCells(matchmaking_pb2.Empty()))
     found = await asyncio.gather(*(_cell_lobbies(row, claims["sub"]) for row in result.cells))
@@ -342,8 +340,7 @@ async def list_lobbies(request: Request):
 
 
 @api.post("/lobbies")
-async def create_lobby(request: Request, body: LobbyBody | None = None):
-    claims = bearer(request)
+async def create_lobby(body: LobbyBody | None = None, claims: dict = signed_in):
     if claims.get("kind") != "account":
         raise HTTPException(status_code=403, detail="Create an account to make a lobby.")
     limit(f"lobby:{claims['sub']}", 10)
@@ -361,8 +358,7 @@ async def create_lobby(request: Request, body: LobbyBody | None = None):
 
 
 @api.post("/lobbies/{lobby_id}/credentials")
-async def lobby_credentials(lobby_id: str, request: Request):
-    claims = bearer(request)
+async def lobby_credentials(lobby_id: str, claims: dict = signed_in):
     limit(f"join:{claims['sub']}", 10)
     try:
         uuid.UUID(lobby_id)
@@ -412,7 +408,7 @@ async def _presence(user_id: str, connection_id: str) -> None:
         await drop_presence(user_id, connection_id)
 
 
-@api.websocket("/matchmaking/ws")
+@public.websocket("/matchmaking/ws")
 async def matchmaking_ws(websocket: WebSocket):
     claims = await edge.accept(websocket)
     if claims is None:
@@ -473,6 +469,7 @@ async def lobby_closed(lobby_id: str, caller: dict = from_cell):
     return {}
 
 
+app.include_router(public)
 app.include_router(api)
 app.include_router(internal)
 
