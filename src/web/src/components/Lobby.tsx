@@ -34,13 +34,14 @@ const rise: Variants = {
 
 export function Lobby({ status, joining, leaving, starting, onQueue, onLeave, onSolo }: LobbyProps) {
   const queued = status === "Waiting for an opponent";
+  const soloQueued = status === "Queued for a solo game";
   // The parent blocks entrance animations only when the lobby arrives as part of a page slide.
   const intro = useContext(PresenceContext)?.initial !== false;
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence mode="wait" initial={intro}>
-        {queued ? (
-          <Queue key="queue" leaving={leaving} onLeave={onLeave} />
+        {queued || soloQueued ? (
+          <Queue key={soloQueued ? "solo-queue" : "queue"} solo={soloQueued} leaving={leaving} onLeave={onLeave} />
         ) : (
           <Start key="start" joining={joining} starting={starting} onQueue={onQueue} onSolo={onSolo} />
         )}
@@ -70,7 +71,7 @@ function Start({ joining, starting, onQueue, onSolo }: StartProps) {
         <motion.p className="divider" variants={rise}>or play solo against the clock</motion.p>
         <motion.div className="solo-row" variants={rise}>
           <button type="button" className="yellow" disabled={starting} onClick={() => onSolo(difficulty)}>
-            Start solo
+            {starting ? "Queued" : "Start solo"}
           </button>
           <TimePicker value={difficulty} onChange={setDifficulty} />
         </motion.div>
@@ -79,9 +80,9 @@ function Start({ joining, starting, onQueue, onSolo }: StartProps) {
   );
 }
 
-type QueueProps = Pick<LobbyProps, "leaving" | "onLeave">;
+type QueueProps = Pick<LobbyProps, "leaving" | "onLeave"> & { solo?: boolean };
 
-function Queue({ leaving, onLeave }: QueueProps) {
+function Queue({ leaving, onLeave, solo = false }: QueueProps) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const joined = Date.now();
@@ -93,33 +94,39 @@ function Queue({ leaving, onLeave }: QueueProps) {
       <div className="stage-main">
         <div className="queue-head">
           <div className="queue-status">
-            <p className="target" role="status">Finding an opponent<Dots /></p>
+            <p className="target" role="status">{solo ? "You’re queued" : "Finding an opponent"}<Dots /></p>
             <p className="queue-elapsed muted">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
           </div>
-          <button type="button" className="leave-queue" onClick={onLeave} disabled={leaving}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-            Leave queue
-          </button>
+          {solo ? null : (
+            <button type="button" className="leave-queue" onClick={onLeave} disabled={leaving}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+              Leave queue
+            </button>
+          )}
         </div>
-        <div className="videos">
+        <div className={solo ? "videos solo" : "videos"}>
           <div className="video-card self">
             <CameraPreview />
             <FlipCamera onFlip={toggleFacing} />
             <span>You</span>
           </div>
-          <div className="peers">
-            <div className="video-card">
-              <Radar />
-              <span>Opponent</span>
+          {solo ? null : (
+            <div className="peers">
+              <div className="video-card">
+                <Radar />
+                <span>Opponent</span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
       <aside className="stage-bar">
         <p className="muted">
-          You’ll both be asked to find the same object. First to show it to the camera wins.
+          {solo
+            ? "Your game is starting. The clock begins once you’re in."
+            : "You’ll both be asked to find the same object. First to show it to the camera wins."}
         </p>
       </aside>
     </motion.section>

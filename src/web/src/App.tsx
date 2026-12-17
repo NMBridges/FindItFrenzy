@@ -384,7 +384,7 @@ export default function App() {
           sessionRef.current?.stop();
           setNotice("You were disconnected, so the round ended.");
           void queryClient.invalidateQueries({ queryKey: meKey });
-        } else if (seen.status === "Waiting for an opponent") {
+        } else if (seen.status === "Waiting for an opponent" || seen.status === "Queued for a solo game") {
           setNotice("You were disconnected and left the queue.");
         }
         closeLobby();
@@ -571,7 +571,11 @@ export default function App() {
 
   function startSolo(difficulty: string) {
     resetErrors();
-    solo.mutate(difficulty);
+    // The lobby is created after this request returns, so stay on the queue until the game is ready.
+    setStatus("Queued for a solo game");
+    solo.mutate(difficulty, {
+      onError: () => setStatus((current) => (current === "Queued for a solo game" ? "Idle" : current)),
+    });
   }
 
   function playAgain(difficulty: string) {
