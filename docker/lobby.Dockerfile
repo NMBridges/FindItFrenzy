@@ -7,13 +7,13 @@ COPY docker/requirements-lobby.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt \
  && python -c "import grpc"
 COPY proto/lobby.proto proto/
-COPY common/db.py common/bus.py common/broker.py common/cell.py common/game.py common/health.py \
-     common/outbox.py common/tokens.py common/
-COPY cell/common/livekit.py cell/common/llm.py cell/common/
-COPY cell/services/lobby cell/services/lobby
+COPY src/common/db.py src/common/bus.py src/common/broker.py src/common/cell.py src/common/game.py \
+     src/common/health.py src/common/outbox.py src/common/tokens.py src/common/
+COPY src/cell/utils/livekit.py src/cell/utils/llm.py src/cell/utils/
+COPY src/cell/services/lobby src/cell/services/lobby
 COPY migrations migrations
-RUN mkdir -p cell/common/gen \
- && python -m grpc_tools.protoc -I proto --python_out=cell/common/gen --grpc_python_out=cell/common/gen proto/lobby.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' cell/common/gen/*_pb2_grpc.py
-ENV PYTHONPATH=/app/cell:/app
+RUN mkdir -p src/cell/utils/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=src/cell/utils/gen --grpc_python_out=src/cell/utils/gen proto/lobby.proto \
+ && sed -i 's/^import \(.*\)_pb2 as/from utils.gen import \1_pb2 as/' src/cell/utils/gen/*_pb2_grpc.py
+ENV PYTHONPATH=/app/src/cell:/app/src
 CMD ["python", "-m", "services.lobby"]

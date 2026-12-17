@@ -36,17 +36,17 @@ RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
       exit 1; \
     fi
 COPY proto/lobby.proto proto/
-COPY common common
-COPY cell cell
+COPY src/common src/common
+COPY src/cell src/cell
 COPY migrations migrations
 COPY docker/cell-entrypoint.sh docker/nginx-cell.conf.template docker/
-# protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
-RUN mkdir -p cell/common/gen \
- && python -m grpc_tools.protoc -I proto --python_out=cell/common/gen --grpc_python_out=cell/common/gen proto/lobby.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' cell/common/gen/*_pb2_grpc.py \
+# protoc emits top-level imports. Rewrite them so the stubs live in utils.gen.
+RUN mkdir -p src/cell/utils/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=src/cell/utils/gen --grpc_python_out=src/cell/utils/gen proto/lobby.proto \
+ && sed -i 's/^import \(.*\)_pb2 as/from utils.gen import \1_pb2 as/' src/cell/utils/gen/*_pb2_grpc.py \
  && chmod +x docker/cell-entrypoint.sh
 # The cell's code first, then the code shared with the global layer.
-ENV PYTHONPATH=/app/cell:/app PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/src/cell:/app/src PYTHONUNBUFFERED=1
 ENV INFERENCE_MODE=$INFERENCE_MODE
 ENV SEGMENTER=$SEGMENTER
 CMD ["sh", "/app/docker/cell-entrypoint.sh"]

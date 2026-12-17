@@ -346,7 +346,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: web/Dockerfile
+      dockerfile: src/web/Dockerfile
     restart: unless-stopped
     ports:
       - "8080:80"

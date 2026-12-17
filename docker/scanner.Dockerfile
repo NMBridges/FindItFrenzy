@@ -29,10 +29,10 @@ RUN if [ "$INFERENCE_MODE" = "modal" ]; then \
       echo "INFERENCE_MODE must be local or modal, got '$INFERENCE_MODE'" >&2; \
       exit 1; \
     fi
-COPY common common
-COPY cell/common/picture.py cell/common/
-COPY cell/services/scanner cell/services/scanner
-ENV PYTHONPATH=/app/cell:/app
+COPY src/common src/common
+COPY src/cell/utils/picture.py src/cell/utils/
+COPY src/cell/services/scanner src/cell/services/scanner
+ENV PYTHONPATH=/app/src/cell:/app/src
 ENV INFERENCE_MODE=$INFERENCE_MODE
 ENV SEGMENTER=$SEGMENTER
 CMD ["python", "-m", "services.scanner.worker"]

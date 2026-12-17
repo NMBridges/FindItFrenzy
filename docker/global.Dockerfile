@@ -4,9 +4,9 @@
 # for cells, which need service tokens. The gRPC services talk on localhost and are not published.
 FROM node:22-alpine AS web
 WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+COPY src/web/package.json src/web/package-lock.json ./
 RUN npm ci
-COPY web .
+COPY src/web .
 RUN npm run build
 
 FROM python:3.11-slim
@@ -22,17 +22,17 @@ RUN pip install --no-cache-dir \
     -r docker/requirements-matchmaking.txt \
     -r docker/requirements-gateway.txt
 COPY proto/account.proto proto/leaderboard.proto proto/matchmaking.proto proto/
-COPY common common
-COPY global global
+COPY src/common src/common
+COPY src/global src/global
 COPY migrations migrations
 COPY docker/global-entrypoint.sh docker/nginx-global.conf.template docker/
-# protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
-RUN mkdir -p global/common/gen \
- && python -m grpc_tools.protoc -I proto --python_out=global/common/gen --grpc_python_out=global/common/gen \
+# protoc emits top-level imports. Rewrite them so the stubs live in utils.gen.
+RUN mkdir -p src/global/utils/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=src/global/utils/gen --grpc_python_out=src/global/utils/gen \
     proto/account.proto proto/leaderboard.proto proto/matchmaking.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' global/common/gen/*_pb2_grpc.py \
+ && sed -i 's/^import \(.*\)_pb2 as/from utils.gen import \1_pb2 as/' src/global/utils/gen/*_pb2_grpc.py \
  && chmod +x docker/global-entrypoint.sh
 COPY --from=web /web/dist /usr/share/nginx/html
 # The global layer's code first, then the code shared with cells.
-ENV PYTHONPATH=/app/global:/app PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/src/global:/app/src PYTHONUNBUFFERED=1
 CMD ["sh", "/app/docker/global-entrypoint.sh"]

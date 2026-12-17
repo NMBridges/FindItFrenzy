@@ -7,9 +7,9 @@ __pycache__/
 *.pyc
 
 # Web
-web/node_modules/
-web/dist/
-web/certs/
+src/web/node_modules/
+src/web/dist/
+src/web/certs/
 
 # Dev logs
 .logs/

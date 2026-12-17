@@ -7,13 +7,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev &
 COPY docker/requirements-leaderboard.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY proto/leaderboard.proto proto/leaderboard.proto
-COPY common/db.py common/game.py common/health.py common/store.py common/
-COPY global/common/elo.py global/common/
-COPY global/services/leaderboard.py global/services/
+COPY src/common/db.py src/common/game.py src/common/health.py src/common/store.py src/common/
+COPY src/global/utils/elo.py src/global/utils/
+COPY src/global/services/leaderboard.py src/global/services/
 COPY migrations migrations
-# protoc emits top-level imports. Rewrite them so the stubs live in common.gen.
-RUN mkdir -p global/common/gen \
- && python -m grpc_tools.protoc -I proto --python_out=global/common/gen --grpc_python_out=global/common/gen proto/leaderboard.proto \
- && sed -i 's/^import \(.*\)_pb2 as/from common.gen import \1_pb2 as/' global/common/gen/*_pb2_grpc.py
-ENV PYTHONPATH=/app/global:/app
+# protoc emits top-level imports. Rewrite them so the stubs live in utils.gen.
+RUN mkdir -p src/global/utils/gen \
+ && python -m grpc_tools.protoc -I proto --python_out=src/global/utils/gen --grpc_python_out=src/global/utils/gen proto/leaderboard.proto \
+ && sed -i 's/^import \(.*\)_pb2 as/from utils.gen import \1_pb2 as/' src/global/utils/gen/*_pb2_grpc.py
+ENV PYTHONPATH=/app/src/global:/app/src
 CMD ["python", "-m", "services.leaderboard"]

@@ -15,10 +15,10 @@ if ! command -v mkcert >/dev/null; then
   echo "mkcert is missing: brew install mkcert && mkcert -install" >&2
   exit 1
 fi
-if [[ "$(cat web/certs/hosts 2>/dev/null)" != "$lan_ip" ]]; then
-  mkdir -p web/certs
-  mkcert -cert-file web/certs/dev.pem -key-file web/certs/dev-key.pem localhost 127.0.0.1 ::1 "$lan_ip"
-  echo "$lan_ip" > web/certs/hosts
+if [[ "$(cat src/web/certs/hosts 2>/dev/null)" != "$lan_ip" ]]; then
+  mkdir -p src/web/certs
+  mkcert -cert-file src/web/certs/dev.pem -key-file src/web/certs/dev-key.pem localhost 127.0.0.1 ::1 "$lan_ip"
+  echo "$lan_ip" > src/web/certs/hosts
 fi
 
 docker compose up -d --wait postgres rabbitmq redis minio coturn livekit
@@ -27,8 +27,8 @@ if [[ ! -x .venv/bin/python ]]; then
   python3 -m venv .venv
   .venv/bin/pip install -r requirements-core.txt -r requirements-media.txt
 fi
-if [[ ! -d web/node_modules ]]; then
-  npm install --prefix web
+if [[ ! -d src/web/node_modules ]]; then
+  npm install --prefix src/web
 fi
 
 export DATABASE_URL="${DATABASE_URL:-postgresql://house:house@127.0.0.1:5432/househunt}"
@@ -55,9 +55,9 @@ export GLOBAL_INTERNAL_URL="${GLOBAL_INTERNAL_URL:-http://127.0.0.1:8000}"
 export STORAGE_PUBLIC_ENDPOINT="${STORAGE_PUBLIC_ENDPOINT:-${lan_ip}:5173}"
 export STORAGE_PUBLIC_SECURE="${STORAGE_PUBLIC_SECURE:-1}"
 # Each process sees its own layer's code, then the shared code.
-export PYTHONPATH="$root"
-global_path="$root/global:$root"
-cell_path="$root/cell:$root"
+export PYTHONPATH="$root/src:$root"
+global_path="$root/src/global:$root/src"
+cell_path="$root/src/cell:$root/src"
 python=.venv/bin/python
 if ! "$python" -c "import livekit.rtc" >/dev/null 2>&1; then
   echo "installing the call client into .venv"
@@ -75,9 +75,9 @@ PYTHONPATH="$global_path" "$python" -m services.leaderboard &
 PYTHONPATH="$global_path" "$python" -m services.matchmaking &
 PYTHONPATH="$cell_path" "$python" -m services.lobby &
 PYTHONPATH="$global_path" "$python" -m uvicorn services.gateway:app --host 127.0.0.1 --port 8000 \
-  --reload --reload-dir global --reload-dir common &
+  --reload --reload-dir src/global --reload-dir src/common &
 PYTHONPATH="$cell_path" "$python" -m uvicorn services.cell_gateway:app --host 127.0.0.1 --port 8100 \
-  --reload --reload-dir cell --reload-dir common &
+  --reload --reload-dir src/cell --reload-dir src/common &
 "$python" -m dashboard &
 
 if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
@@ -128,8 +128,8 @@ fi
 echo "scanner inference: $inference_mode ($SEGMENTER)"
 PYTHONPATH="$cell_path" "$python" -m services.scanner.worker &
 
-npm run dev --prefix web -- --host 0.0.0.0 &
-# npm run dev --prefix web &
+npm run dev --prefix src/web -- --host 0.0.0.0 &
+# npm run dev --prefix src/web &
 
 echo "find it frenzy dev: https://localhost:5173 (LAN: https://${lan_ip}:5173)"
 echo "dashboard: http://127.0.0.1:8090"

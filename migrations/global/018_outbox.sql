@@ -1,4 +1,4 @@
--- Messages written in the same transaction as the change they announce. common/outbox.py sends them.
+-- Messages written in the same transaction as the change they announce. src/common/outbox.py sends them.
 CREATE TABLE IF NOT EXISTS outbox (
     id BIGSERIAL PRIMARY KEY,
     -- The service whose relay sends the message, when several share a database.

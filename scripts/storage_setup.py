@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from minio.commonconfig import ENABLED, Filter, Tag  # noqa: E402
 from minio.lifecycleconfig import Expiration, LifecycleConfig, Rule  # noqa: E402

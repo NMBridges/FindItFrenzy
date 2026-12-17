@@ -35,7 +35,7 @@ message TopResponse {
 
 message IngestRequest {
   string cell_id = 1;
-  // The round as cell/services/lobby/round.py report() writes it.
+  // The round as src/cell/services/lobby/round.py report() writes it.
   string result_json = 2;
 }
 

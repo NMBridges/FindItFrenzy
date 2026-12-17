@@ -1,7 +1,7 @@
 **/__pycache__
 **/.venv
-web/node_modules
-web/dist
-web/certs
-global/common/gen
-cell/common/gen
+src/web/node_modules
+src/web/dist
+src/web/certs
+src/global/utils/gen
+src/cell/utils/gen

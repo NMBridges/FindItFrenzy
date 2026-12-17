@@ -5,7 +5,7 @@ or modal) at increasing numbers of rounds, and prints the scan rate and latency 
 Pick the largest round count whose p95 latency stays under the budget and whose streams
 still reach SCAN_IDLE_HZ, then set SCAN_PREFETCH to it on that machine size.
 
-    PYTHONPATH=cell:. python scripts/profile_scanner.py --rounds 1,2,4,8,12,16 --players 3
+    PYTHONPATH=src/cell:src python scripts/profile_scanner.py --rounds 1,2,4,8,12,16 --players 3
 """
 
 import argparse

@@ -1,7 +1,7 @@
 {
   "executionEnvironments": [
-    { "root": "global", "extraPaths": ["."] },
-    { "root": "cell", "extraPaths": ["."] },
-    { "root": "." }
+    { "root": "src/global", "extraPaths": ["src"] },
+    { "root": "src/cell", "extraPaths": ["src"] },
+    { "root": ".", "extraPaths": ["src"] }
   ]
 }
