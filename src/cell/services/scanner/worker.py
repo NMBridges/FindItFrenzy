@@ -235,12 +235,35 @@ class Scanner:
                 await asyncio.sleep(0.5 * (attempt + 1))
         return False
 
+    async def finish_victory(self, jpeg: bytes, outline: bytes, session: ScanSession, secret: str) -> None:
+        """Stores the winning picture and tells the lobby, after the round has already ended.
+
+        Ending the round removes this scanner from the call, which cancels the track read.
+        The upload has to run on its own task or that cancellation drops the picture.
+        """
+        try:
+            if not await self.store_victory(jpeg, outline, session):
+                return
+            await bus.publish_game(
+                "victory_stored",
+                session.lobby_id,
+                round_id=session.round_id,
+                user_id=session.user_id,
+                payload={"secret": secret},
+            )
+            log.info("victory frame stored for %s/%s", session.lobby_id, session.round_id)
+        except Exception:
+            log.exception("victory frame for %s was not reported", session.key)
+
     async def report(self, hit: ScanHit, image, session: ScanSession, secret: str) -> bool:
         if hit.kind == "win":
             jpeg = await asyncio.to_thread(picture.encode_jpeg, image)
             outline = picture.outline_document(hit.cls or session.target, hit.conf, hit.mask)
             # The round ends before the upload. The picture follows in its own event, or not at all
             # when storage stays down. The win counts either way.
+            task = asyncio.create_task(self.finish_victory(jpeg, outline, session, secret))
+            _pending.add(task)
+            task.add_done_callback(_finish_victory)
             await bus.publish_game(
                 "object_found",
                 session.lobby_id,
@@ -249,15 +272,6 @@ class Scanner:
                 payload={"secret": secret},
             )
             log.info("win %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
-            if await self.store_victory(jpeg, outline, session):
-                await bus.publish_game(
-                    "victory_stored",
-                    session.lobby_id,
-                    round_id=session.round_id,
-                    user_id=session.user_id,
-                    payload={"secret": secret},
-                )
-                log.info("victory frame stored for %s/%s", session.lobby_id, session.round_id)
             return True
         if hit.kind == "kick":
             await bus.publish_game(
@@ -293,6 +307,16 @@ def _finish_trace(task: asyncio.Task) -> None:
     exc = task.exception()
     if exc is not None:
         log.debug("could not send scan trace: %s", exc)
+
+
+def _finish_victory(task: asyncio.Task) -> None:
+    _pending.discard(task)
+    if task.cancelled():
+        log.error("victory upload was cancelled")
+        return
+    exc = task.exception()
+    if exc is not None:
+        log.error("victory upload failed: %s", exc)
 
 
 def _for_this_round(metadata: str, round_id: str) -> bool:
