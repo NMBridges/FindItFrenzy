@@ -4,7 +4,7 @@ One container loads the NSFW classifier and the segmenter selected by SEGMENTER
 (`yoloe`, `sam3`, or `florence2`) from the finditfrenzy-models Volume. `infer` is the only
 method. Modal batches calls to it from every scanner stream in the region, up to
 MODAL_MAX_BATCH frames or MODAL_BATCH_WAIT_MS, and each item asks for "detect", "nsfw" or
-"ready".
+"ready". Local inference (INFERENCE_MODE=local) coalesces calls with those same two knobs.
 
 Deploy one app per region, next to the cells that call it, and point each cell's scanners at
 its own app with MODAL_APP_NAME:
@@ -43,9 +43,6 @@ APP_NAME = os.environ.get("MODAL_APP_NAME", "").strip() or "finditfrenzy-scanner
 # Empty lets Modal place containers anywhere. A cell's region keeps frames off long links.
 REGION = os.environ.get("MODAL_REGION", "").strip() or None
 MAX_CONTAINERS = int(os.environ.get("MODAL_MAX_CONTAINERS", "2"))
-MAX_BATCH = int(os.environ.get("MODAL_MAX_BATCH", "16"))
-# How long a frame waits for others to share its batch. Part of every scan's latency.
-BATCH_WAIT_MS = int(os.environ.get("MODAL_BATCH_WAIT_MS", "15"))
 VOLUME_NAME = "finditfrenzy-models"
 REMOTE_ROOT = Path("/root/finditfrenzy")
 MODEL_MOUNT = "/models"
@@ -61,6 +58,8 @@ else:
 SCANNER_DIR = ROOT / "services" / "scanner"
 if SCANNER_DIR.is_dir() and str(SCANNER_DIR) not in sys.path:
     sys.path.insert(0, str(SCANNER_DIR))
+
+from batch import BATCH_WAIT_MS, MAX_BATCH
 
 image = (
     modal.Image.debian_slim(python_version="3.11")

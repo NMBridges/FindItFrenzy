@@ -345,10 +345,13 @@ async def serve(models: list[FrameModel], store: Minio, prepare=None) -> None:
 def load_models() -> tuple[list[FrameModel], Callable[[], None] | None]:
     mode = os.environ.get("INFERENCE_MODE", "local").strip().lower()
     if mode == "local":
-        from services.scanner.segmenters import segmenter_name
+        from services.scanner.batch import BATCH_WAIT_MS, MAX_BATCH, batch_classify, batch_detect
+        from services.scanner.engines import NSFWEngine
+        from services.scanner.segmenters import build_segmenter, segmenter_name
 
-        log.info("scanner inference local segmenter %s", segmenter_name())
-        return [ObjectModel(), NSFWModel()], None
+        # Same window Modal uses, so concurrent tracks share one forward pass per model.
+        log.info("scanner inference local segmenter %s, batch %s / %sms", segmenter_name(), MAX_BATCH, BATCH_WAIT_MS)
+        return [ObjectModel(batch_detect(build_segmenter())), NSFWModel(batch_classify(NSFWEngine()))], None
     if mode == "modal":
         remote = ModalScanner()
         log.info("scanner inference modal %s.%s", remote.app_name, remote.class_name)

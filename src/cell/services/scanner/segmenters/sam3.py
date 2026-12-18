@@ -71,7 +71,8 @@ class Sam3Segmenter:
 
     `model_id` is a Hugging Face repo id or a local snapshot directory
     (config.json plus model.safetensors). facebook/sam3 is gated: set HF_TOKEN
-    after accepting the license, or pass a snapshot path.
+    after accepting the license, or pass a snapshot path. `detect_many` runs
+    every frame and prompt in one forward pass.
     """
 
     def __init__(self, model_id: str | None = None):
@@ -114,26 +115,38 @@ class Sam3Segmenter:
             log.info("sam3 ready on cpu (%s)", self.source)
 
     def detect(self, image: np.ndarray, classes: list[str]) -> dict:
-        names = classes or ["object"]
+        return self.detect_many([image], [classes])[0]
+
+    def detect_many(self, images: list[np.ndarray], classes: list[list[str]]) -> list[dict]:
+        """One forward pass for every frame and prompt, so concurrent scans share the GPU."""
         with self.lock:
-            return self._detect(image, names)
+            return self._detect_many(images, classes)
 
     def _detect(self, image: np.ndarray, classes: list[str]) -> dict:
-        best = None
-        for name in classes:
-            found = self._prompt(image, name)
-            if found is None:
-                continue
-            if best is None or found["conf"] > best["conf"]:
-                best = found
-        return best or empty_detection(classes)
+        return self._detect_many([image], [classes])[0]
 
-    def _prompt(self, image: np.ndarray, prompt: str) -> dict | None:
+    def _detect_many(self, images: list[np.ndarray], classes: list[list[str]]) -> list[dict]:
+        pairs: list[tuple[int, str]] = []
+        for index, wanted in enumerate(classes):
+            for name in wanted or ["object"]:
+                pairs.append((index, name))
+        found: list[dict | None] = [None] * len(images)
+        if pairs:
+            prompted = self._prompt_many([images[index] for index, _name in pairs], [name for _index, name in pairs])
+            for (index, _name), detection in zip(pairs, prompted):
+                current = found[index]
+                if detection is not None and (current is None or detection["conf"] > current["conf"]):
+                    found[index] = detection
+        return [hit or empty_detection(wanted or ["object"]) for hit, wanted in zip(found, classes)]
+
+    def _prompt_many(self, images: list[np.ndarray], prompts: list[str]) -> list[dict | None]:
         import torch
         from PIL import Image
 
-        rgb = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
-        inputs = self.processor(images=rgb, text=prompt, return_tensors="pt").to(self.device)
+        if not images:
+            return []
+        rgbs = [Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)) for image in images]
+        inputs = self.processor(images=rgbs, text=prompts, return_tensors="pt").to(self.device)
         sizes = inputs.pop("original_sizes", None)
         model_inputs = {
             key: value
@@ -149,9 +162,12 @@ class Sam3Segmenter:
             threshold=CONFIDENCE,
             mask_threshold=0.5,
             target_sizes=sizes,
-        )[0]
-        scores = _score_list(results.get("scores"))
-        masks = results.get("masks")
+        )
+        return [self._best(result, prompt) for result, prompt in zip(results, prompts)]
+
+    def _best(self, result: dict, prompt: str) -> dict | None:
+        scores = _score_list(result.get("scores"))
+        masks = result.get("masks")
         if not scores or masks is None or len(masks) == 0:
             return None
         index = max(range(len(scores)), key=scores.__getitem__)
