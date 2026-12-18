@@ -59,11 +59,14 @@ class Round:
             lobby_id,
         )
 
-    def report_ok(self, user_id, secret: str, starter_ids: set[str]) -> bool:
-        if user_id is None or self.row["status"] != "live" or not self.row["report_secret_hash"] or not secret:
+    def secret_ok(self, secret: str) -> bool:
+        if not self.row["report_secret_hash"] or not secret:
             return False
         digest = hashlib.sha256(secret.encode()).hexdigest()
-        if not hmac.compare_digest(self.row["report_secret_hash"], digest):
+        return hmac.compare_digest(self.row["report_secret_hash"], digest)
+
+    def report_ok(self, user_id, secret: str, starter_ids: set[str]) -> bool:
+        if user_id is None or self.row["status"] != "live" or not self.secret_ok(secret):
             return False
         return str(user_id) in starter_ids
 

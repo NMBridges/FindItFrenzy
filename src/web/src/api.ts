@@ -75,8 +75,8 @@ async function request<T>(path: string, options: RequestInit = {}, allowRefresh 
 const LINK_ATTEMPTS = 4;
 const LINK_RETRY_MS = 750;
 
-// Victory frames are served from storage through short links. A frame from a round that just
-// ended can be a moment from having one, while the round's result reaches the global API.
+// Victory frames are served from storage through short links. The picture is recorded on the
+// round a moment after the upload, so the first read can be early.
 async function stored(path: string): Promise<Response> {
   for (let attempt = 1; ; attempt += 1) {
     try {

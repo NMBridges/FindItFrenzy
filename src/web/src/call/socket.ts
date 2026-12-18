@@ -146,6 +146,9 @@ export function connectLobbySocket(
       case "ended":
         handlers.onEnded(message);
         break;
+      case "victory":
+        handlers.onVictory(message);
+        break;
       case "ratings":
         handlers.onRatings(message);
         break;

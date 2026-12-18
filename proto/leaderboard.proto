@@ -11,6 +11,9 @@ service Leaderboard {
   rpc ListRounds(ListRoundsRequest) returns (RoundList);
   // Whether a player may see a round's victory frame, and where it is stored.
   rpc GetVictory(VictoryRequest) returns (VictoryResponse);
+  // Records that a found round's victory picture is now stored. The round's result has to be
+  // in the history already; until then the call is unavailable and the cell tries again.
+  rpc AttachFrame(AttachFrameRequest) returns (AttachFrameResponse);
 }
 
 message TopRequest {
@@ -80,3 +83,10 @@ message VictoryResponse {
   string frame_key = 2;
   string outline_key = 3;
 }
+
+message AttachFrameRequest {
+  string cell_id = 1;
+  string round_id = 2;
+}
+
+message AttachFrameResponse {}

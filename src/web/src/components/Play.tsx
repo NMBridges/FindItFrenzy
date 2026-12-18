@@ -112,13 +112,15 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
     animate: present ? { y: 0, scale: 1 } : { y: 14, scale: 0.985 },
     transition: { duration: 0.26, ease: "easeIn" },
   } as const;
-  // Only a round that ended with the target found has a victory frame. The rest get a modal without one.
-  const framed = Boolean(result?.frame_url);
-  const verdict = framed
+  // A find ends before its picture is uploaded. The modal is up immediately, and the picture fills in
+  // when the victory event arrives. Any other win is someone else leaving or being removed.
+  const found = result?.end_reason === "found";
+  // The picture is uploaded after the round ends, then fetched. Keep its place until it arrives.
+  const awaitingPicture = Boolean(found && !frame.data && !frame.isError);
+  const verdict = found
     ? result?.you_won ? "You found it!" : "They found it!"
     : result?.end_reason === "timeout" ? "Time’s up!" : result?.you_won ? "You win!" : "Round over";
-  // A win without a frame is a win by default: everyone else left or was removed.
-  const verdictNote = !framed && result?.you_won
+  const verdictNote = !found && result?.you_won
     ? others.length > 1
       ? "Everyone else left the game."
       : result.end_reason === "kicked" ? "Your opponent was removed." : "Your opponent left the game."
@@ -206,7 +208,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
         </motion.aside>
       ) : null}
       <AnimatePresence>
-        {result && present && (frame.data || !framed) ? (
+        {result && present ? (
           <motion.div
             className="overlay"
             initial={{ opacity: 0 }}
@@ -215,7 +217,7 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
             transition={{ duration: 0.2 }}
           >
             <motion.div
-              className={framed ? "card result" : "card result plain"}
+              className={frame.data || awaitingPicture ? "card result" : "card result plain"}
               initial={{ opacity: 0, y: 28, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.92, transition: { duration: 0.2, ease: "easeIn" } }}
@@ -238,6 +240,15 @@ export function Play({ game, userId, result, remaining, starting, rematchWaiting
                   article={result.target ? result.target_article : game.target_article}
                   grayscale={!result.you_won}
                 />
+              ) : awaitingPicture ? (
+                <div className="victory loading" role="status">
+                  <motion.p
+                    animate={{ opacity: [0.45, 1, 0.45] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    Loading image…
+                  </motion.p>
+                </div>
               ) : null}
               {actions}
             </motion.div>

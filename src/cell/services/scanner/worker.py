@@ -239,16 +239,25 @@ class Scanner:
         if hit.kind == "win":
             jpeg = await asyncio.to_thread(picture.encode_jpeg, image)
             outline = picture.outline_document(hit.cls or session.target, hit.conf, hit.mask)
-            # The win counts whether or not the frame could be stored. The round shows no picture without one.
-            stored = await self.store_victory(jpeg, outline, session)
+            # The round ends before the upload. The picture follows in its own event, or not at all
+            # when storage stays down. The win counts either way.
             await bus.publish_game(
                 "object_found",
                 session.lobby_id,
                 round_id=session.round_id,
                 user_id=session.user_id,
-                payload={"secret": secret, "frame_stored": stored},
+                payload={"secret": secret},
             )
             log.info("win %s/%s by %s", session.lobby_id, session.round_id, session.user_id)
+            if await self.store_victory(jpeg, outline, session):
+                await bus.publish_game(
+                    "victory_stored",
+                    session.lobby_id,
+                    round_id=session.round_id,
+                    user_id=session.user_id,
+                    payload={"secret": secret},
+                )
+                log.info("victory frame stored for %s/%s", session.lobby_id, session.round_id)
             return True
         if hit.kind == "kick":
             await bus.publish_game(

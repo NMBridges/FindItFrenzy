@@ -13,6 +13,7 @@ from utils.livekit import rooms
 log = logging.getLogger("find_it_frenzy.lobby")
 
 RESULTS = "results"
+FRAME_STORED = "frame_stored"
 VIOLATION = "violation"
 LOBBY_CLOSED = "lobby_closed"
 
@@ -63,6 +64,10 @@ async def _results(body: dict) -> None:
         )
 
 
+async def _frame_stored(body: dict) -> None:
+    await cell.to_global("POST", f"/internal/rounds/{body['round_id']}/frame", {})
+
+
 async def _lobby_closed(body: dict) -> None:
     await cell.to_global("POST", f"/internal/lobbies/{body['lobby_id']}/closed", {"cell_id": cell.CELL_ID})
 
@@ -74,4 +79,5 @@ def register() -> None:
     outbox.register("livekit.metadata", _metadata)
     outbox.register(VIOLATION, _unless_refused(_violation))
     outbox.register(RESULTS, _unless_refused(_results))
+    outbox.register(FRAME_STORED, _unless_refused(_frame_stored))
     outbox.register(LOBBY_CLOSED, _unless_refused(_lobby_closed))

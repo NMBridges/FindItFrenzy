@@ -58,12 +58,28 @@ def deadline(rnd):
     return rnd["live_at"] + timedelta(seconds=rnd["limit_seconds"])
 
 
+def frame_url(round_id) -> str:
+    return f"/api/rounds/{round_id}/frame"
+
+
+def outline_url(round_id) -> str:
+    return f"/api/rounds/{round_id}/outline"
+
+
+def victory_payload(rnd) -> dict:
+    """The picture for a round whose winning frame is now stored."""
+    return {
+        "game_id": str(rnd["lobby_id"]),
+        "round_id": str(rnd["id"]),
+        "frame_url": frame_url(rnd["id"]),
+        "outline_url": outline_url(rnd["id"]),
+    }
+
+
 def ended_payload(lobby, rnd, open_until, kicked_id=None) -> dict:
-    # The scanner stores a victory frame and outline when the target is found, unless storage was down.
+    # The find ends the round before the upload. The picture is added by a victory event
+    # once it is stored, which is when has_frame becomes true.
     found = rnd["end_reason"] == "found" and bool(rnd.get("has_frame"))
-    # Served by the global API once the round's result reaches it, usually well under a second later.
-    frame = f"/api/rounds/{rnd['id']}/frame" if found else None
-    outline = f"/api/rounds/{rnd['id']}/outline" if found else None
     winner = str(rnd["winner_id"]) if rnd["winner_id"] else None
     return {
         "game_id": str(lobby["id"]),
@@ -73,8 +89,8 @@ def ended_payload(lobby, rnd, open_until, kicked_id=None) -> dict:
         "end_reason": rnd["end_reason"],
         "outcome": rnd["end_reason"],
         "kicked_user_id": str(kicked_id) if kicked_id else None,
-        "frame_url": frame,
-        "outline_url": outline,
+        "frame_url": frame_url(rnd["id"]) if found else None,
+        "outline_url": outline_url(rnd["id"]) if found else None,
         "open_until": iso(open_until),
         "target": rnd["target_text"],
         "target_article": rnd["target_article"],

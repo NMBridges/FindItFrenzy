@@ -292,6 +292,13 @@ export default function App() {
           setRematchVoters([]);
           setStatus(result.you_won ? "You found it" : "Round over");
         },
+        onVictory: (message) => {
+          setResult((current) => (
+            current && current.round_id === message.round_id
+              ? { ...current, frame_url: message.frame_url, outline_url: message.outline_url }
+              : current
+          ));
+        },
         onRatings: (message) => {
           void queryClient.invalidateQueries({ queryKey: meKey });
           const rating = message.ratings[userId];

@@ -1,7 +1,14 @@
 import logging
 import uuid
 
-from common.game import DUEL_LIMIT, OPEN_DIFFICULTY, SOLO_LIMITS, participants_payload, play_payload
+from common.game import (
+    DUEL_LIMIT,
+    OPEN_DIFFICULTY,
+    SOLO_LIMITS,
+    participants_payload,
+    play_payload,
+    victory_payload,
+)
 from services.lobby.events import effect, emit, lobby_tx
 from services.lobby.lobby import Lobby
 from services.lobby.round import (
@@ -282,12 +289,37 @@ async def _object_found(lobby_id, body: dict) -> None:
             return
         if not rnd.report_ok(user_id, secret, await starters(conn, rnd.id)):
             return
-        await conn.execute(
-            "UPDATE rounds SET has_frame = $2 WHERE id = $1",
-            rnd.id,
-            bool(payload.get("frame_stored", True)),
-        )
+        # An older scanner stored the picture before saying the object was found.
+        if payload.get("frame_stored"):
+            await conn.execute("UPDATE rounds SET has_frame = TRUE WHERE id = $1", rnd.id)
         await resolve(conn, rnd.id, user_id, "found")
+
+
+async def _victory_stored(lobby_id, body: dict) -> None:
+    user_id = _uuid(body.get("user_id"))
+    round_id = _uuid(body.get("round_id"))
+    secret = str(_payload(body).get("secret") or "")
+    if user_id is None or round_id is None:
+        return
+    async with lobby_tx(lobby_id) as conn:
+        row = await conn.fetchrow(
+            "SELECT * FROM rounds WHERE id = $1 AND lobby_id = $2 FOR UPDATE",
+            round_id,
+            lobby_id,
+        )
+        if row is None:
+            return
+        rnd = Round(row)
+        # The find is published first and may still be queued. Trying again runs after it.
+        if rnd.row["status"] != "resolved":
+            raise RuntimeError(f"round {round_id} is not over yet")
+        if rnd.row["end_reason"] != "found" or rnd.row["winner_id"] != user_id or not rnd.secret_ok(secret):
+            return
+        if rnd.row["has_frame"]:
+            return
+        updated = await conn.fetchrow("UPDATE rounds SET has_frame = TRUE WHERE id = $1 RETURNING *", round_id)
+        await emit(conn, lobby_id, "victory", victory_payload(updated))
+        await effect(conn, "frame_stored", {"round_id": str(round_id)})
 
 
 async def _ratings_applied(lobby_id, body: dict) -> None:
@@ -315,5 +347,6 @@ _HANDLERS = {
     "scanner_joined": _scanner_joined,
     "scanner_left": _scanner_left,
     "object_found": _object_found,
+    "victory_stored": _victory_stored,
     "ratings_applied": _ratings_applied,
 }

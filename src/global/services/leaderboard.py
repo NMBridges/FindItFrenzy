@@ -154,9 +154,27 @@ class LeaderboardService(leaderboard_pb2_grpc.LeaderboardServicer):
             allowed=True, frame_key=row["frame_key"], outline_key=row["outline_key"] or ""
         )
 
+    async def AttachFrame(self, request, context):
+        try:
+            round_id = uuid.UUID(request.round_id)
+        except ValueError:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid id.")
+        try:
+            await attach_frame(request.cell_id, round_id)
+        except InvalidResult as exc:
+            log.error("rejected frame for %s from %s: %s", request.round_id, request.cell_id, exc)
+            await context.abort(grpc.StatusCode.ALREADY_EXISTS, str(exc))
+        except FrameNotReady:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "Round result is not recorded yet.")
+        return leaderboard_pb2.AttachFrameResponse()
+
 
 class InvalidResult(ValueError):
     """A result that can never be applied. Retrying it would not help."""
+
+
+class FrameNotReady(Exception):
+    """The round's result is not in the history yet. Trying again will find it."""
 
 
 async def apply(result: dict) -> dict:
@@ -336,6 +354,39 @@ async def record(cell_id: str, result: dict) -> bool:
         # Keeps the frame past the lifecycle rule that clears frames of rounds never reported.
         await asyncio.to_thread(store.keep, store.connect(timeout=5), store.frame_key(round_id), store.outline_key(round_id))
     return True
+
+
+async def attach_frame(cell_id: str, round_id) -> None:
+    """Points a found round's history at its victory picture, once the result itself is recorded."""
+    frame = store.frame_key(round_id)
+    outline = store.outline_key(round_id)
+    async with db.pool().acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            UPDATE round_history
+            SET frame_key = $3, outline_key = $4
+            WHERE round_id = $1 AND cell_id = $2 AND end_reason = 'found' AND frame_key IS NULL
+            RETURNING round_id
+            """,
+            round_id,
+            cell_id,
+            frame,
+            outline,
+        )
+        if row is None:
+            existing = await conn.fetchrow(
+                "SELECT cell_id, end_reason, frame_key FROM round_history WHERE round_id = $1",
+                round_id,
+            )
+            if existing is None:
+                raise FrameNotReady(str(round_id))
+            if existing["cell_id"] != cell_id:
+                raise InvalidResult(f"round {round_id} was already sent by another cell")
+            if existing["end_reason"] != "found":
+                return
+            if existing["frame_key"] is None:
+                raise FrameNotReady(str(round_id))
+    await asyncio.to_thread(store.keep, store.connect(timeout=5), frame, outline)
 
 
 async def ingest(cell_id: str, result: dict) -> dict:

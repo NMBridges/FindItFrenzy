@@ -47,6 +47,8 @@ build(
             field("frame_key", 2, "string"),
             field("outline_key", 3, "string"),
         ],
+        "AttachFrameRequest": [field("cell_id", 1, "string"), field("round_id", 2, "string")],
+        "AttachFrameResponse": [],
     },
     {
         "Leaderboard": [
@@ -54,6 +56,7 @@ build(
             ("Ingest", "IngestRequest", "IngestResponse", False),
             ("ListRounds", "ListRoundsRequest", "RoundList", False),
             ("GetVictory", "VictoryRequest", "VictoryResponse", False),
+            ("AttachFrame", "AttachFrameRequest", "AttachFrameResponse", False),
         ],
     },
 )

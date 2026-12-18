@@ -436,6 +436,16 @@ async def matchmaking_ws(websocket: WebSocket):
                 pass
 
 
+@internal.post("/rounds/{round_id}/frame")
+async def stored_frame(round_id: str, caller: dict = from_cell):
+    await rpc(
+        app.state.board.AttachFrame(
+            leaderboard_pb2.AttachFrameRequest(cell_id=caller["iss"], round_id=round_id)
+        )
+    )
+    return {}
+
+
 @internal.post("/results")
 async def results(request: Request, caller: dict = from_cell):
     body = await request.json()

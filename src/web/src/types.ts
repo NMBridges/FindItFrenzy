@@ -115,6 +115,14 @@ export type RatingsEvent = {
   ratings: Record<string, RatingChange>;
 };
 
+// The winning picture, published once its upload finishes. The round has already ended.
+export type VictoryEvent = {
+  game_id: string;
+  round_id: string;
+  frame_url: string;
+  outline_url: string;
+};
+
 export type Rematch = {
   game_id: string;
   waiting: boolean;
@@ -170,6 +178,7 @@ export type LobbyMessage =
   | ({ type: "countdown_start" } & Countdown)
   | { type: "warming_engine"; game_id?: string }
   | ({ type: "ended" } & RoundResult)
+  | ({ type: "victory" } & VictoryEvent)
   | ({ type: "ratings" } & RatingsEvent)
   | { type: "opponent_left"; game_id?: string; user_id?: string }
   | { type: "participants"; game_id: string; participants: Participant[] }
@@ -196,6 +205,7 @@ export type LobbyHandlers = {
   onWarming: () => void;
   onStarted: (message: Game) => void;
   onEnded: (message: RoundResult) => void;
+  onVictory: (message: VictoryEvent) => void;
   onRatings: (message: RatingsEvent) => void;
   onOpponentLeft: (userId: string) => void;
   onParticipants: (gameId: string, participants: Participant[]) => void;
