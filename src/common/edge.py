@@ -75,7 +75,8 @@ def service(audience: str):
         try:
             return tokens.verify_service(bearer_token(request), audience)
         except Exception as exc:
-            raise HTTPException(status_code=401, detail="Service token required.") from exc
+            # The cell logs this detail. The message distinguishes a bad secret, a future iat, and a missing header.
+            raise HTTPException(status_code=401, detail=f"Service token required: {exc}") from exc
 
     return check
 

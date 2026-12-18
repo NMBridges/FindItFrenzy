@@ -22,6 +22,9 @@ ACCESS_SECONDS = 15 * 60
 ACCOUNT_REFRESH_SECONDS = 7 * 24 * 3600
 GUEST_REFRESH_SECONDS = 12 * 3600
 SERVICE_SECONDS = 60
+# A cell and the global layer can disagree by a few seconds. PyJWT rejects an iat even slightly
+# in the future, which would 401 every call from the clock that is ahead.
+SKEW_SECONDS = 10
 GLOBAL = "global"
 
 
@@ -68,8 +71,8 @@ def access_token(user_id: str, kind: str, name: str = "") -> str:
 def decode_access(token: str) -> dict:
     public = _public_key()
     if public is not None:
-        return jwt.decode(token, public, algorithms=["ES256"])
-    return jwt.decode(token, secret(), algorithms=["HS256"])
+        return jwt.decode(token, public, algorithms=["ES256"], leeway=SKEW_SECONDS)
+    return jwt.decode(token, secret(), algorithms=["HS256"], leeway=SKEW_SECONDS)
 
 
 def service_secret() -> str:
@@ -86,7 +89,7 @@ def service_token(audience: str, issuer: str) -> str:
 
 
 def verify_service(token: str, audience: str) -> dict:
-    return jwt.decode(token, service_secret(), algorithms=["HS256"], audience=audience)
+    return jwt.decode(token, service_secret(), algorithms=["HS256"], audience=audience, leeway=SKEW_SECONDS)
 
 
 def new_refresh() -> str:
