@@ -5,6 +5,7 @@
 .venv/
 __pycache__/
 *.pyc
+.ruff_cache/
 
 # Web
 src/web/node_modules/
