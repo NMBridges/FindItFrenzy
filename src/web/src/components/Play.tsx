@@ -16,8 +16,8 @@ const NSFW_HIT = "#ff4d6a";
 const WINDOW_US = 4_000_000;
 const RESPONSE_US = 500_000;
 // Match the scanner: a find is OBJECT_HITS object hits inside the last OBJECT_WINDOW scans.
-const HIT_LEVELS = 3;
-const SCAN_WINDOW = 5;
+const HIT_LEVELS = 1;
+const SCAN_WINDOW = 1;
 
 type PlayProps = {
   game: Game;

@@ -93,7 +93,9 @@ if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
 fi
 
 export INFERENCE_MODE="${INFERENCE_MODE:-local}"
-export SEGMENTER="${SEGMENTER:-yoloe}"
+export SEGMENTER="${SEGMENTER:-sam3}"
+# 0 skips the NSFW classifier. Set NSFW_ENABLED=1 to turn it back on.
+export NSFW_ENABLED="${NSFW_ENABLED:-0}"
 inference_mode="$INFERENCE_MODE"
 if ! "$python" -c "import modal" >/dev/null 2>&1; then
   echo "installing the modal client into .venv"
@@ -123,7 +125,7 @@ else
   echo "INFERENCE_MODE must be local or modal" >&2
   exit 1
 fi
-echo "scanner inference: $inference_mode ($SEGMENTER)"
+echo "scanner inference: $inference_mode ($SEGMENTER), nsfw $NSFW_ENABLED"
 PYTHONPATH="$cell_path" "$python" -m services.scanner.worker &
 
 npm run dev --prefix src/web -- --host 0.0.0.0 &

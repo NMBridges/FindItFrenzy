@@ -38,8 +38,8 @@ class FrameModel(ABC):
 
 CHANNELS = {
     "object": {
-        "window": int(os.environ.get("OBJECT_WINDOW", "5")),
-        "hits": int(os.environ.get("OBJECT_HITS", "3")),
+        "window": int(os.environ.get("OBJECT_WINDOW", "1")),
+        "hits": int(os.environ.get("OBJECT_HITS", "1")),
         "kind": "win",
         "flag": "won",
     },

@@ -366,20 +366,40 @@ async def serve(models: list[FrameModel], store: Minio, prepare=None) -> None:
     await asyncio.Future()
 
 
+def nsfw_enabled() -> bool:
+    # Unset keeps the classifier on. NSFW_ENABLED=0 (or false/no/off) skips it entirely.
+    raw = os.environ.get("NSFW_ENABLED", "1").strip().lower()
+    return raw not in {"0", "false", "no", "off"}
+
+
 def load_models() -> tuple[list[FrameModel], Callable[[], None] | None]:
     mode = os.environ.get("INFERENCE_MODE", "local").strip().lower()
+    nsfw = nsfw_enabled()
     if mode == "local":
         from services.scanner.batch import BATCH_WAIT_MS, MAX_BATCH, batch_classify, batch_detect
-        from services.scanner.engines import NSFWEngine
         from services.scanner.segmenters import build_segmenter, segmenter_name
 
         # Same window Modal uses, so concurrent tracks share one forward pass per model.
-        log.info("scanner inference local segmenter %s, batch %s / %sms", segmenter_name(), MAX_BATCH, BATCH_WAIT_MS)
-        return [ObjectModel(batch_detect(build_segmenter())), NSFWModel(batch_classify(NSFWEngine()))], None
+        log.info(
+            "scanner inference local segmenter %s, batch %s / %sms, nsfw %s",
+            segmenter_name(),
+            MAX_BATCH,
+            BATCH_WAIT_MS,
+            "on" if nsfw else "off",
+        )
+        models: list[FrameModel] = [ObjectModel(batch_detect(build_segmenter()))]
+        if nsfw:
+            from services.scanner.engines import NSFWEngine
+
+            models.append(NSFWModel(batch_classify(NSFWEngine())))
+        return models, None
     if mode == "modal":
         remote = ModalScanner()
-        log.info("scanner inference modal %s.%s", remote.app_name, remote.class_name)
-        return [ObjectModel(remote.detect), NSFWModel(remote.classify)], remote.warm
+        log.info("scanner inference modal %s.%s, nsfw %s", remote.app_name, remote.class_name, "on" if nsfw else "off")
+        models: list[FrameModel] = [ObjectModel(remote.detect)]
+        if nsfw:
+            models.append(NSFWModel(remote.classify))
+        return models, remote.warm
     raise SystemExit(f"INFERENCE_MODE must be 'local' or 'modal', got {mode!r}")
 
 
